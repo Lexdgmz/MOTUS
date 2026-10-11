@@ -1,10 +1,17 @@
 package com.alexchavarin.motus
 
+import android.content.Context
+import android.graphics.Matrix
+import android.graphics.SurfaceTexture
+import android.media.MediaPlayer
+import android.view.Surface
+import android.view.TextureView
 import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -18,102 +25,182 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import androidx.compose.ui.viewinterop.AndroidView
+import kotlinx.coroutines.launch
 
-/** Accessible, reliable slide-up entrance. No complex liquid-mesh simulation. */
+/** Video fondo silencioso, logotipo dorado y botón con ondas acuáticas. */
 @Composable
 fun LiquidEntranceScreen(onEnter: () -> Unit) {
-    var pull by remember { mutableFloatStateOf(0f) }
-    var opening by remember { mutableStateOf(false) }
-    val onEnterLatest by rememberUpdatedState(onEnter)
-    val movingLight = rememberInfiniteTransition(label = "Reflejo del oro")
-    val shine by movingLight.animateFloat(
-        initialValue = -90f, targetValue = 165f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(5000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ), label = "Oro champagne"
+    val context = LocalContext.current
+    val videoId = remember(context) {
+        context.resources.getIdentifier("motus_welcome", "raw", context.packageName)
+    }
+    val scope = rememberCoroutineScope()
+    val enter by rememberUpdatedState(onEnter)
+    var activated by remember { mutableStateOf(false) }
+    var wavePoint by remember { mutableStateOf(Offset.Zero) }
+    val wave = remember { Animatable(0f) }
+    val goldMotion = rememberInfiniteTransition(label = "Metal")
+    val shine by goldMotion.animateFloat(
+        initialValue = -300f, targetValue = 450f,
+        animationSpec = infiniteRepeatable(tween(5300, easing = LinearEasing), RepeatMode.Reverse),
+        label = "Luz oro"
     )
-    LaunchedEffect(opening) {
-        if (opening) {
-            delay(460)
-            onEnterLatest()
+    val scale by animateFloatAsState(
+        targetValue = if (activated) .975f else 1f,
+        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
+        label = "Boton elastico"
+    )
+    val begin: (Offset) -> Unit = { touch ->
+        if (!activated) {
+            activated = true
+            wavePoint = touch
+            scope.launch {
+                wave.snapTo(0f)
+                wave.animateTo(1f, tween(630, easing = FastOutSlowInEasing))
+                enter()
+            }
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val heightPx = constraints.maxHeight.toFloat()
-        val threshold = heightPx * .25f
-        val maxPull = heightPx * .58f
-        val slideY by animateFloatAsState(
-            targetValue = if (opening) maxPull else pull,
-            animationSpec = spring(
-                dampingRatio = Spring.DampingRatioMediumBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            ), label = "Tarjeta deslizable"
+
+    Box(Modifier.fillMaxSize().background(Color(0xFFF9F8F6))) {
+        Image(
+            painter = painterResource(R.drawable.welcome_embossed),
+            contentDescription = null, modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
         )
-        val ready = pull >= threshold
-        val gold = Brush.linearGradient(
-            listOf(Color(0xFF795632), Color(0xFFC99E5B),
-                Color(0xFFFFF7D9), Color(0xFFBB8745), Color(0xFF82572D)),
-            start = Offset(shine, 0f),
-            end = Offset(430f + shine, 65f)
-        )
-        Image(painter = painterResource(R.drawable.welcome_embossed),
-            contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize())
-        Column(
-            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding()
-                .padding(top = 48.dp, start = 20.dp, end = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text("MOTUS", fontSize = 52.sp, letterSpacing = 5.sp,
-                fontWeight = FontWeight.Light,
-                style = TextStyle(brush = gold,
-                    shadow = Shadow(Color(0x44795731), Offset(0f, 2f), 4f)))
-            Spacer(Modifier.height(12.dp))
-            Text("Bienvenido", color = Color(0xFF56565A),
-                fontSize = 21.sp, fontWeight = FontWeight.Light)
+        if (videoId != 0) {
+            AndroidView(
+                factory = { WelcomeVideoView(it, videoId) },
+                modifier = Modifier.fillMaxSize(),
+                onRelease = { it.release() }
+            )
         }
-        val sheetShape = RoundedCornerShape(38.dp)
-        Column(
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 12.dp)
-                .fillMaxWidth().height(205.dp)
-                .graphicsLayer { translationY = -slideY }
-                .pointerInput(opening, threshold, maxPull) {
-                    if (!opening) detectVerticalDragGestures(
-                        onVerticalDrag = { change, dy ->
-                            change.consume()
-                            pull = (pull - dy).coerceIn(0f, maxPull)
-                        },
-                        onDragEnd = {
-                            if (pull >= threshold) opening = true else pull = 0f
-                        },
-                        onDragCancel = { pull = 0f }
-                    )
-                }
-                .shadow(13.dp, sheetShape)
-                .clip(sheetShape)
+        Text(
+            "MOTUS",
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = 46.dp),
+            fontSize = 53.sp, letterSpacing = 4.sp, fontWeight = FontWeight.Light,
+            style = TextStyle(
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color(0xFF795124), Color(0xFFD8AA56), Color(0xFFFFF0BE),
+                        Color(0xFFA77328), Color(0xFFEECA7A)
+                    ),
+                    start = Offset(shine, 0f), end = Offset(shine + 420f, 120f)
+                ),
+                shadow = Shadow(Color(0x75FFFFFF), Offset(0f, 2f), 6f)
+            )
+        )
+
+        val shape = RoundedCornerShape(100.dp)
+        Box(
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .padding(horizontal = 30.dp, vertical = 44.dp)
+                .fillMaxWidth().height(65.dp)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .shadow(6.dp, shape).clip(shape)
                 .background(Brush.verticalGradient(
-                    listOf(Color(0xD9FFFFFF), Color(0xACEDF0F5), Color(0x9AD1D8E5))))
-                .border(1.2.dp, Color(0xEFFFFFFF), sheetShape)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+                    listOf(Color(0xCFFFFFFF), Color(0x97E5E9F0), Color(0xB9FFFFFF))))
+                .border(1.dp, Color(0xEFFFFFFF), shape)
+                .semantics(mergeDescendants = true) {
+                    role = Role.Button
+                    onClick(label = "Estoy listo para comenzar") {
+                        begin(Offset.Zero); true
+                    }
+                }
+                .pointerInput(activated) {
+                    detectTapGestures(onTap = { begin(it) })
+                },
+            contentAlignment = Alignment.Center
         ) {
-            Text("↑", fontSize = 39.sp, color = Color(0xFF7D6546))
-            Spacer(Modifier.height(8.dp))
-            Text(if (ready) "Suelta para comenzar" else "Desliza para comenzar",
-                fontSize = 19.sp, color = Color(0xFF343947),
-                fontWeight = FontWeight.Medium)
+            if (activated || wave.value > 0f) {
+                Canvas(Modifier.fillMaxSize()) {
+                    val center = if (wavePoint == Offset.Zero)
+                        Offset(size.width / 2f, size.height / 2f) else wavePoint
+                    for (i in 0..2) {
+                        val t = (wave.value - .14f * i).coerceIn(0f, 1f)
+                        if (t > 0f && t < 1f) drawCircle(
+                            Color.White.copy(alpha = (1f - t) * .8f),
+                            radius = t * size.width * 1.2f, center = center,
+                            style = Stroke(width = (3.5f - t * 1.8f).dp.toPx())
+                        )
+                    }
+                }
+            }
+            Text(
+                "Estoy listo para comenzar",
+                color = Color(0xFF4D4539), fontSize = 16.sp,
+                fontWeight = FontWeight.Medium, letterSpacing = .2.sp
+            )
         }
     }
+}
+
+/** Recorta el MP4 horizontal al centro sin estirar la imagen. */
+private class WelcomeVideoView(
+    context: Context, private val resourceId: Int
+) : TextureView(context), TextureView.SurfaceTextureListener {
+    private var player: MediaPlayer? = null
+    private var vw = 0
+    private var vh = 0
+    init { surfaceTextureListener = this }
+
+    override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
+        release()
+        val p = MediaPlayer()
+        try {
+            val fd = context.resources.openRawResourceFd(resourceId)
+            if (fd == null) { p.release(); return }
+            fd.use { p.setDataSource(it.fileDescriptor, it.startOffset, it.length) }
+            val surface = Surface(texture)
+            p.setSurface(surface)
+            surface.release()
+            p.isLooping = true
+            p.setVolume(0f, 0f)
+            p.setOnPreparedListener { mp ->
+                vw = mp.videoWidth
+                vh = mp.videoHeight
+                updateCrop()
+                mp.start()
+            }
+            p.setOnVideoSizeChangedListener { _, w, h ->
+                vw = w
+                vh = h
+                updateCrop()
+            }
+            p.setOnErrorListener { _, _, _ -> true }
+            player = p
+            p.prepareAsync()
+        } catch (_: Exception) {
+            p.release()
+            player = null
+        }
+    }
+    private fun updateCrop() {
+        if (width <= 0 || height <= 0 || vw <= 0 || vh <= 0) return
+        val factor = maxOf(width.toFloat()/vw, height.toFloat()/vh)
+        val transform = Matrix().apply {
+            setScale(factor*vw/width, factor*vh/height, width/2f, height/2f)
+        }
+        setTransform(transform)
+    }
+    override fun onSurfaceTextureSizeChanged(t: SurfaceTexture, w: Int, h: Int) = updateCrop()
+    override fun onSurfaceTextureDestroyed(t: SurfaceTexture): Boolean {
+        release(); return true
+    }
+    override fun onSurfaceTextureUpdated(t: SurfaceTexture) = Unit
+    fun release() { try { player?.release() } catch (_: Exception) {} ; player = null }
 }

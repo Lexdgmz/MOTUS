@@ -1,0 +1,1 @@
+Place motus_welcome.mp4 in this directory. Exact case-sensitive resource name: motus_welcome.mp4. No video? App uses the built-in fallback.
