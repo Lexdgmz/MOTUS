@@ -237,6 +237,7 @@ private fun MotusApp() {
     val restoredSession = remember { MotusStore.getActiveSession(ctx) }
     var screen by rememberSaveable { mutableStateOf(if (restoredSession != null) "home" else "welcome") }
     var sessionActive by remember { mutableStateOf(restoredSession != null) }
+    var miniSessionTucked by rememberSaveable { mutableStateOf(false) }
     val glassCurtain = remember { Animatable(0f) }
     var profile by remember { mutableStateOf(MotusStore.getProfile(ctx)) }
     var minutes by remember { mutableIntStateOf(MotusStore.gymMinutes(ctx)) }
@@ -466,30 +467,47 @@ private fun MotusApp() {
                     onSettings = { screen = "settings" }
                 )
             }
+            // Tiny session indicator, always above the content and never over navigation.
+            // Tuck it into a 40dp dot when even the small capsule feels intrusive.
             if (sessionActive && screen != "session") {
                 Surface(
-                    modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-                        .padding(start = 25.dp, end = 25.dp, bottom = 89.dp)
-                        .fillMaxWidth().liquidClickable { screen = "session" },
-                    shape = RoundedCornerShape(99.dp),
-                    color = MotusStyle.current.glass.copy(alpha = .28f),
-                    border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha = .67f)),
-                    shadowElevation = 10.dp
+                    modifier = Modifier.align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(top = 86.dp, end = 14.dp)
+                        .height(42.dp),
+                    shape = RoundedCornerShape(50),
+                    color = MotusStyle.current.glass.copy(alpha = .36f),
+                    border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha = .72f)),
+                    shadowElevation = 5.dp
                 ) {
-                    Row(Modifier.padding(horizontal = 17.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.FitnessCenter, null, tint = ORANGE)
-                        Spacer(Modifier.width(11.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(if (segment == "rest") "Descanso en curso" else "Entrenamiento en curso",
-                                color = WHITE, fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                            Text(workout.getOrNull(sessionIndex)?.title ?: "Tu rutina",
-                                color = WHITE.copy(alpha = .75f), fontSize = 11.sp, maxLines = 1)
+                    if (miniSessionTucked) {
+                        Box(Modifier.size(42.dp).liquidClickable { screen = "session" },
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Default.PlayArrow, "Retomar entrenamiento",
+                                tint = MotusStyle.current.action, modifier = Modifier.size(21.dp))
                         }
-                        Text("%02d:%02d".format(seconds / 60, seconds % 60),
-                            color = WHITE, fontSize = 17.sp)
-                        Spacer(Modifier.width(8.dp))
-                        Icon(Icons.Default.KeyboardArrowUp, "Volver a la rutina", tint = WHITE)
+                    } else {
+                        Row(Modifier.width(134.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.weight(1f).fillMaxHeight()
+                                .liquidClickable { screen = "session" }
+                                .padding(start = 11.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(if (segment == "rest") Icons.Default.HourglassBottom
+                                     else Icons.Default.FitnessCenter,
+                                    "Volver al entrenamiento", tint = MotusStyle.current.action,
+                                    modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("%02d:%02d".format(seconds / 60, seconds % 60),
+                                    color = WHITE, fontSize = 14.sp,
+                                    fontWeight = FontWeight.Medium, maxLines = 1)
+                            }
+                            IconButton(onClick = { miniSessionTucked = true },
+                                modifier = Modifier.size(30.dp)) {
+                                Icon(Icons.Default.ChevronRight, "Reducir a un círculo",
+                                    tint = WHITE.copy(alpha = .77f), modifier = Modifier.size(17.dp))
+                            }
+                            Spacer(Modifier.width(2.dp))
+                        }
                     }
                 }
             }
