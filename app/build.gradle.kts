@@ -10,10 +10,21 @@ android {
         applicationId = "com.alexchavarin.motus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
+    }
+    // TEST ONLY: fixed debug signing identity for reproducible GitHub builds.
+    // This key is shipped in the repository and MUST NOT sign a public production release.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("../signing/motus-debug-only.jks")
+            storePassword = "motus-debug"
+            keyAlias = "motus-debug"
+            keyPassword = "motus-debug"
+        }
     }
     buildTypes {
+        getByName("debug") { signingConfig = signingConfigs.getByName("debug") }
         release { isMinifyEnabled = false }
     }
     compileOptions {

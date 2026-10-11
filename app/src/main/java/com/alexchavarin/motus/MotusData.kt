@@ -105,8 +105,14 @@ object MotusStore {
     fun setNotificationsEnabled(c: Context, enabled: Boolean) = prefs(c).edit().putBoolean("notifications", enabled).apply()
     fun vibrateEnabled(c: Context) = prefs(c).getBoolean("vibrate", true)
     fun setVibrateEnabled(c: Context, enabled: Boolean) = prefs(c).edit().putBoolean("vibrate", enabled).apply()
-    fun restSeconds(c: Context) = prefs(c).getInt("rest", 60)
-    fun saveRest(c: Context, value: Int) = prefs(c).edit().putInt("rest", value).apply()
+    fun restSeconds(c: Context) = prefs(c).getInt("rest", 60).coerceIn(60, 300)
+    fun saveRest(c: Context, value: Int) = prefs(c).edit().putInt("rest", value.coerceIn(60, 300)).apply()
+    fun exerciseRestSeconds(c: Context) = prefs(c).getInt("rest_exercises", 90).coerceIn(60, 300)
+    fun saveExerciseRest(c: Context, value: Int) = prefs(c).edit().putInt("rest_exercises", value.coerceIn(60, 300)).apply()
+    fun gymMinutes(c: Context) = prefs(c).getInt("gym_minutes", 45).coerceIn(30, 240)
+    fun saveGymMinutes(c: Context, value: Int) = prefs(c).edit().putInt("gym_minutes", value.coerceIn(30, 240)).apply()
+    fun themeId(c: Context) = prefs(c).getString("motus_theme", "sunset") ?: "sunset"
+    fun saveTheme(c: Context, id: String) = prefs(c).edit().putString("motus_theme", id).apply()
     fun hasConsent(c: Context) = prefs(c).getBoolean("gemini_consent", false)
     fun saveConsent(c: Context, agree: Boolean) = prefs(c).edit().putBoolean("gemini_consent", agree).apply()
     fun saveWorkout(c: Context, list: List<WorkoutExercise>) {
@@ -124,7 +130,7 @@ object MotusStore {
             val id = j.optString("id")
             if (id !in ExerciseCatalog.items) return@mapNotNull null
             WorkoutExercise(id, j.optInt("sets", 2).coerceIn(1, 5), j.optString("reps", "10"),
-                j.optInt("work", 45).coerceIn(20, 240), j.optInt("rest", 60).coerceIn(15, 240))
+                j.optInt("work", 45).coerceIn(20, 900), j.optInt("rest", 60).coerceIn(60, 300))
         }
     }
     fun sessions(c: Context) = prefs(c).getInt("session_count", 0)
@@ -193,13 +199,16 @@ fun buildOfflineWorkout(p: FitnessProfile, minutes: Int, rest: Int): List<Workou
     val beginner = p.experience == "Principiante"
     val sets = if (beginner) 2 else 3
     val limit = when {
-        minutes <= 30 -> 4; minutes <= 45 -> 5; minutes <= 60 -> 6
-        minutes <= 75 -> 7; else -> 8
+        minutes <= 30 -> 4
+        minutes <= 45 -> 5
+        minutes <= 60 -> 6
+        minutes <= 90 -> 7
+        else -> 8 // A longer stay does not require excessive exercise volume.
     }
     return ids.take(limit).map { id ->
         val continuous = id in setOf("bike", "treadmill", "elliptical")
         WorkoutExercise(id, if (continuous) 1 else sets,
             if (continuous) "Ritmo suave" else if (id == "plank") "30 s" else "8–12",
-            if (continuous) (minutes * 60 / 5).coerceIn(120, 720) else 45, rest)
+            if (continuous) (minutes * 60 / 6).coerceIn(120, 900) else 45, rest)
     }
 }

@@ -91,7 +91,7 @@ object GeminiService {
             peso=${p.weightKg}kg, grasa=${p.bodyFat ?: "no indicada"}%,
             meta=${p.goal}, experiencia=${p.experience},
             días por semana=${p.daysPerWeek}, limitaciones=${p.limitations.ifBlank { "ninguna indicada" }}.
-            Tiempo=${minutes}min, descanso preferido=${rest}s.
+            Tiempo disponible hasta=${minutes}min (NO llenarlo todo si es innecesario), descanso entre series=${rest}s; se admiten pausas entre ejercicios de 60–300s.
             Elige 3-8 ejercicios; 1-4 series por ejercicio; workSec 25-240 segundos.
             Incluye calentamiento razonable; respeta tiempo y seguridad.
             CATÁLOGO:\n$catalogue
@@ -135,7 +135,7 @@ object GeminiService {
                 WorkoutExercise(id, j.optInt("sets", 2).coerceIn(1, 4),
                     j.optString("reps", "8-12").take(24),
                     j.optInt("workSec", 45).coerceIn(25, 240),
-                    j.optInt("restSec", rest).coerceIn(15, 180))
+                    j.optInt("restSec", rest).coerceIn(60, 300))
             }.distinctBy { it.id }.take(8)
             if (exercises.size >= 3) return exercises
             throw IllegalStateException("La rutina de Gemini llegó incompleta. Conservamos la rutina local.")

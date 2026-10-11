@@ -14,9 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.abs
 
-private val warm = Color(0xFFFECB2E)
-private val mint = Color(0xFF53D769)
-private val snow = Color.White
 
 private data class GoalMetric(
     val current: Float, val baseline: Float, val target: Float,
@@ -29,6 +26,9 @@ private data class GoalMetric(
 
 @Composable
 fun GoalProgressGraphic(profile: FitnessProfile, weeklySessions: Int) {
+    val warm = MotusStyle.current.action
+    val mint = MotusStyle.current.success
+    val snow = MotusStyle.current.text
     val metric: GoalMetric? = when (profile.goal) {
         "Bajar de peso", "Aumentar músculo" -> profile.targetWeightKg?.let { t ->
             GoalMetric(profile.weightKg, profile.initialWeightKg.takeIf { it > 0 } ?: profile.weightKg,

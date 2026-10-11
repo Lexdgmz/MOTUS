@@ -1,119 +1,92 @@
 package com.alexchavarin.motus
 
 import android.Manifest
-import android.app.*
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Handler
-import android.os.IBinder
-import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 
-/** Short foreground service keeps an active rest countdown alive when MOTUS is backgrounded.
- * Rest periods are capped at <= 90 sec in the UI, within Android's shortService limit.
- * Android can still defer delivery when the device is aggressively power-restricted.
+/**
+ * Alarm-based rest completion for 60–300 seconds. No shortService 3-minute limitation.
+ * Inexact fallback may be delayed by Doze; foreground UI always uses elapsedRealtime.
  */
-class WorkoutRestService : Service() {
-    companion object {
-        private const val CHANNEL_ACTIVE = "motus_rest_active"
-        private const val CHANNEL_DONE = "motus_rest_finished"
-        private const val ACTIVE_ID = 7101
-        private const val DONE_ID = 7102
-        private const val EXTRA_SECONDS = "seconds"
-        private const val EXTRA_NEXT = "next"
-        private const val ACTION_STOP = "com.alexchavarin.motus.REST_STOP"
-        private val ICON = android.R.drawable.ic_popup_reminder
+object WorkoutRestService {
+    private const val CHANNEL_VIBRATE = "motus_rest_v03_vibration"
+    private const val CHANNEL_SILENT = "motus_rest_v03_without_vibration"
+    private const val ALARM_REQUEST = 7104
+    private const val DONE_ID = 7102
+    private const val ACTION_REST = "com.alexchavarin.motus.REST_FINISHED"
+    private const val EXTRA_NEXT = "next"
 
-        fun allowed(c: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
-            ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+    fun allowed(c: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
+        ContextCompat.checkSelfPermission(c, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-        fun start(c: Context, seconds: Int, next: String) {
-            if (!MotusStore.notificationsEnabled(c) || !allowed(c)) return
-            val intent = Intent(c, WorkoutRestService::class.java)
-                .putExtra(EXTRA_SECONDS, seconds.coerceIn(1, 90)).putExtra(EXTRA_NEXT, next)
-            runCatching { ContextCompat.startForegroundService(c, intent) }
-        }
+    private fun alarm(c: Context, next: String = ""): PendingIntent = PendingIntent.getBroadcast(
+        c, ALARM_REQUEST, Intent(c, WorkoutRestReceiver::class.java)
+            .setAction(ACTION_REST).putExtra(EXTRA_NEXT, next),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
-        fun cancel(c: Context) {
-            c.stopService(Intent(c, WorkoutRestService::class.java))
-        }
-
-        fun finishInForeground(c: Context, next: String) {
-            cancel(c)
-            if (MotusStore.notificationsEnabled(c) && allowed(c)) {
-                notifyEnd(c, next)
+    fun start(c: Context, seconds: Int, next: String) {
+        cancel(c)
+        if (!MotusStore.notificationsEnabled(c) || !allowed(c)) return
+        val manager = c.getSystemService(AlarmManager::class.java)
+        val trigger = System.currentTimeMillis() + seconds.coerceIn(1, 300) * 1000L
+        runCatching {
+            if (Build.VERSION.SDK_INT >= 31 && manager.canScheduleExactAlarms()) {
+                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, alarm(c, next))
+            } else if (Build.VERSION.SDK_INT in 23..30) {
+                manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, alarm(c, next))
+            } else {
+                manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger, alarm(c, next))
             }
         }
-
-        private fun channels(c: Context) {
-            val manager = c.getSystemService(NotificationManager::class.java)
-            manager.createNotificationChannel(NotificationChannel(CHANNEL_ACTIVE,
-                "Cuenta regresiva del descanso", NotificationManager.IMPORTANCE_LOW))
-            manager.createNotificationChannel(NotificationChannel(CHANNEL_DONE,
-                "Descanso terminado", NotificationManager.IMPORTANCE_HIGH).apply {
-                description = "Aviso cuando es momento de volver a entrenar"
-                enableVibration(MotusStore.vibrateEnabled(c))
-            })
-        }
-
-        private fun openApp(c: Context): PendingIntent {
-            val intent = Intent(c, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            }
-            return PendingIntent.getActivity(c, 0, intent,
-                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-        }
-
-        private fun notifyEnd(c: Context, next: String) {
-            channels(c)
-            val notification = NotificationCompat.Builder(c, CHANNEL_DONE)
-                .setSmallIcon(ICON)
-                .setContentTitle("¡Descanso terminado!")
-                .setContentText("Continúa con: $next")
-                .setStyle(NotificationCompat.BigTextStyle().bigText("Ya puedes continuar con: $next"))
-                .setContentIntent(openApp(c))
-                .setAutoCancel(true)
-                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                .build()
-            runCatching { c.getSystemService(NotificationManager::class.java).notify(DONE_ID, notification) }
-        }
     }
-
-    private val handler = Handler(Looper.getMainLooper())
-    private var finish: Runnable? = null
-    override fun onBind(intent: Intent?): IBinder? = null
-
-    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
-        finish?.let { handler.removeCallbacks(it) }
-        val seconds = (intent?.getIntExtra(EXTRA_SECONDS, 60) ?: 60).coerceIn(1, 90)
-        val next = intent?.getStringExtra(EXTRA_NEXT).orEmpty().ifBlank { "tu siguiente serie" }
-        channels(this)
-        val notification = NotificationCompat.Builder(this, CHANNEL_ACTIVE)
-            .setSmallIcon(ICON)
-            .setContentTitle("MOTUS · Descansando")
-            .setContentText("${seconds}s · Sigue: $next")
-            .setContentIntent(openApp(this))
-            .setOngoing(true)
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .build()
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(ACTIVE_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SHORT_SERVICE)
-        } else startForeground(ACTIVE_ID, notification)
-        finish = Runnable {
-            if (MotusStore.notificationsEnabled(this) && allowed(this)) notifyEnd(this, next)
-            stopSelf()
-        }
-        handler.postDelayed(finish!!, seconds * 1000L)
-        return START_NOT_STICKY
+    fun cancel(c: Context) {
+        val manager = c.getSystemService(AlarmManager::class.java)
+        manager.cancel(alarm(c))
+        alarm(c).cancel()
     }
+    fun finishInForeground(c: Context, next: String) {
+        cancel(c)
+        if (MotusStore.notificationsEnabled(c) && allowed(c)) showFinished(c, next)
+    }
+    fun showFinished(c: Context, next: String) {
+        if (!MotusStore.notificationsEnabled(c) || !allowed(c)) return
+        val nm = c.getSystemService(NotificationManager::class.java)
+        val channel = if (MotusStore.vibrateEnabled(c)) CHANNEL_VIBRATE else CHANNEL_SILENT
+        nm.createNotificationChannel(NotificationChannel(channel,
+            if (MotusStore.vibrateEnabled(c)) "Descansos (vibración)" else "Descansos (sin vibración)",
+            NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Avisa cuando puedes continuar el ejercicio"
+            enableVibration(MotusStore.vibrateEnabled(c))
+        })
+        val intent = Intent(c, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+        }
+        val open = PendingIntent.getActivity(c, 0, intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        nm.notify(DONE_ID, NotificationCompat.Builder(c, channel)
+            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setContentTitle("¡Descanso terminado!")
+            .setContentText("Comienza: $next")
+            .setStyle(NotificationCompat.BigTextStyle().bigText("Ya puedes continuar con: $next"))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true).setContentIntent(open).build())
+    }
+}
 
-    override fun onDestroy() {
-        finish?.let { handler.removeCallbacks(it) }
-        finish = null
-        super.onDestroy()
+class WorkoutRestReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == "com.alexchavarin.motus.REST_FINISHED") {
+            WorkoutRestService.showFinished(context, intent.getStringExtra("next").orEmpty()
+                .ifBlank { "tu siguiente serie" })
+        }
     }
 }

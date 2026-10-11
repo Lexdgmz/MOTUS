@@ -18,6 +18,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
@@ -41,13 +43,15 @@ fun GlassExerciseVisual(exerciseId: String) {
         label = "subtle pose movement")
     Box(Modifier.fillMaxWidth().height(260.dp)
         .clip(RoundedCornerShape(26.dp))
-        .background(Brush.verticalGradient(listOf(Color(0x88FF7A35), Color(0x447E1D11))))) {
+        .background(Brush.verticalGradient(listOf(MotusStyle.current.glow.copy(alpha = .50f), MotusStyle.current.bottom.copy(alpha = .42f))))) {
         Image(painterResource(image), "Figura atlética translúcida para el ejercicio",
             modifier = Modifier.fillMaxWidth().height(270.dp)
                 .graphicsLayer {
                     translationY = drift
                     scaleX = 1.035f
                     scaleY = 1.035f
-                }, contentScale = ContentScale.Crop)
+                }, contentScale = ContentScale.Crop,
+            colorFilter = if (MotusStyle.current.id == "sunset") null else
+                ColorFilter.tint(MotusStyle.current.glow, BlendMode.Modulate))
     }
 }
