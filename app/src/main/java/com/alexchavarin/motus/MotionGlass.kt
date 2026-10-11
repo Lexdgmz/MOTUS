@@ -84,12 +84,12 @@ fun LiquidRestSphere(seconds: Int, totalSeconds: Int) {
                 radius = r * .75f, center = Offset(center.x-r*.17f,center.y-r*.14f))
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("RECUPERA ENERGÍA", color = Color.White.copy(alpha=.88f), fontSize = 10.sp,
+            Text("RECUPERA ENERGÍA", color = palette.text.copy(alpha=.88f), fontSize = 10.sp,
                 letterSpacing = 2.sp)
             Spacer(Modifier.height(10.dp))
-            Text("%02d:%02d".format(seconds / 60, seconds % 60), color = Color.White,
+            Text("%02d:%02d".format(seconds / 60, seconds % 60), color = palette.text,
                 fontWeight = FontWeight.Light, fontSize = 56.sp)
-            Text("${(100f * liquid).toInt()}%", color = Color.White.copy(alpha = .78f), fontSize = 13.sp)
+            Text("${(100f * liquid).toInt()}%", color = palette.text.copy(alpha = .78f), fontSize = 13.sp)
         }
     }
 }

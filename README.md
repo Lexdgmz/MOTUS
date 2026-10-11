@@ -1,67 +1,52 @@
-# MOTUS v0.4 · Actualización para GitHub Actions
+# MOTUS v0.5 · Health Connect + Luz Viva
 
-App de entrenamiento Android en Kotlin y Jetpack Compose. Creada por **Alex Chavarin**, con asistencia de ChatGPT.
+Aplicación Android en Kotlin y Jetpack Compose. Creada por **Alex Chavarin**, con asistencia de ChatGPT. Proyecto privado de pruebas preparado para GitHub Actions.
 
-## Cambios implementados
+## Funcionalidades de esta actualización
 
-- **Bienvenida centrada**: «Bienvenido a MOTUS», «¿Estás listo?», «Hoy es un buen día para entrenar.»; botón Comenzar y transición de pantalla a una capa desenfocada que revela la siguiente pantalla.
-- **Pantalla de perfil**: fotografía de avatar y elección entre los cuatro temas (Solar, Cósmico, Aurora, Atardecer) en el mismo flujo inicial. El usuario puede cambiar el tema después en Configuración.
-- **Inicio**: retrato grande con integración de transparencia y degradado, botón «¡Estoy en el gym!» y controles de música que ya existían en v0.3. El avance y la comparación de objetivos permanecen en Estadísticas.
-- **Liquid press**: compresión y rebote elástico de botones principales y superficies seleccionables. Es una aproximación nativa optimizada inspirada en la referencia, no una copia pixel por pixel ni un shader de refracción física.
-- **Lista del entrenamiento**: botón con flechas en cada ejercicio que permite sustituirlo por otro de una categoría compatible **antes de iniciar la sesión**. El cambio se guarda localmente.
-- **Ejercicio activo**: maniquí minimalista de cristal formado por segmentos articulados que se animan en bucle; proporciona orientación visual, **no** una demostración biomecánica validada de técnica.
-- **Descanso**: esfera de cristal líquido con luz, ondas de energía y transparencia/tono que disminuye al terminar el tiempo, vinculada al contador real. Mantiene notificaciones de descanso y control de música.
-- **Resultados visibles**: nueva galería privada en Estadísticas. Permite abrir la cámara del teléfono y guardar fotos de resolución original en archivos locales privados, verlas y eliminarlas. **No sincroniza ni transmite fotografías**.
-- **Pantallas adaptativas**: contenido centrado con ancho máximo en superficies muy amplias y galería con más columnas en tablets. Permite cambiar el tamaño/orientación y conservar la experiencia en pantallas compactas. **No incluye aún interfaz de navegación con control remoto exclusiva para Android TV**.
-- Se conservan Gemini BYOK con clave cifrada localmente, temas, preferencias, registros de sesiones, tiempos 30–240 minutos y descansos de 1–5 minutos.
+- **Inicio editorial**: foto de perfil a pantalla completa, reflejo de luz animado, una tarjeta translúcida con pasos, distancia, objetivo y rutinas completadas. Navegación flotante Inicio / Gym / Evolución / Historial / Ajustes.
+- **Datos reales y permisos granulares**: conexión opcional con **Health Connect**, con autorización de lectura de pasos y distancia. Hace agregación desde medianoche a la hora actual, sin mezclar dos fuentes para evitar duplicados. Si hay pasos pero no distancia en Health Connect, se ofrece una **estimación** a partir de los pasos y altura.
+- **Alternativa del móvil**: si Health Connect no proporciona datos, MOTUS puede leer el sensor `TYPE_STEP_COUNTER` con permiso `ACTIVITY_RECOGNITION`. El contador comienza con la primera lectura del día mientras la app está observándolo y **no afirma recuperar los pasos de toda la jornada**. La distancia del sensor es siempre una estimación basada en la altura, no GPS.
+- **Cuatro temas completos**: Solar y Aurora (superficies claras); Cósmico y Atardecer (superficies oscuras). Cambian fondos, reflejos, paneles, textos, botones, pictogramas y controles. Tema persistente desde la selección junto a la selfie durante onboarding.
+- **Fondo con luz viva**: degradados animados con manchas radiales desplazándose en bucle de forma suave; la fotografía en Inicio tiene su propio reflejo animado.
+- **Ejercicio minimalista**: sin maniquí en la pantalla activa; temporizador numérico, regla de avance animada, próxima serie/ejercicio, completar serie, saltar ejercicio y módulo de reproducción multimedia. Descansos conservan su esfera líquida.
+- **Historial propio**: entrenamientos registrados, tiempo total y última sesión; Evolución se concentra en progreso de meta y galería fotográfica.
+- Se conservan Gemini con clave cifrada localmente, reordenamiento de ejercicios, registro local, descansos 1-5 min, tiempo disponible 30-240 min, galería fotográfica y alertas.
 
-## Funciones aplazadas
+## Health Connect: aclaración esencial
 
-- **Health Connect**: se integrará en otra versión con selección granular y aprobación de permisos de salud; **no está implementado en v0.4**.
-- La animación de maniquí es una representación simplificada en Compose, no movimiento 3D con articulaciones médicamente precisas.
-- Los botones tienen elasticidad y capas de vidrio, no refracción física avanzada con RuntimeShader.
+Health Connect **no es una cuenta Google Health a la que se ingresa con correo**. Es la plataforma de datos de salud y actividad de Android. Los datos disponibles dependen de los proveedores conectados y los permisos concedidos. Android 14+ puede incluir pasos registrados directamente por el dispositivo en determinadas versiones/SDK Extension; en otros teléfonos puede requerir una app fuente. La falta de datos no se reemplaza por cifras ficticias.
 
-## Actualización desde el repositorio ya creado
+MOTUS pide únicamente `READ_STEPS` y `READ_DISTANCE` para Health Connect, y `ACTIVITY_RECOGNITION` para el sensor. Todos son opcionales. La información se procesa localmente, no se transmite a Gemini ni a un servidor. Fotos y perfil siguen guardados localmente. En Health Connect se pueden revocar los permisos.
+
+Para instalar sobre v0.4: se conservan `applicationId`, archivo de firma de pruebas desde v0.3 y preferencias locales. La instalación sobre el APK firmado con la misma clave debería conservar el perfil y fotos. **No desinstales la versión anterior** si quieres conservar tus datos; si hay conflicto de firma, detente antes de desinstalar.
+
+## Subir MOTUS v0.5 desde GitHub web y Codespaces
 
 Repositorio: `https://github.com/Lexdgmz/MOTUS`
 
-1. Descarga `MOTUS-GitHub-v0.4.zip`.
-2. Sube el archivo ZIP al **directorio raíz** de tu repositorio GitHub en **Code → Add file → Upload files → Commit changes**.
-3. Abre **Code → Codespaces**, inicia un Codespace desde la rama `main` y abre Terminal.
-4. Ejecuta:
+1. Descarga `MOTUS-GitHub-v0.5.zip` y súbelo a la **raíz** del repositorio desde **Code → Add file → Upload files**. Confirma el commit.
+2. Abre **Code → Codespaces**, selecciona un Codespace de `main` y abre una terminal.
+3. **Primero sincroniza el Codespace**, después extrae la actualización:
 
 ```bash
-unzip -o MOTUS-GitHub-v0.4.zip -d .
-rm -f MOTUS-GitHub-v0.4.zip
+git status
+git pull --rebase origin main
+unzip -o MOTUS-GitHub-v0.5.zip -d .
+rm -f MOTUS-GitHub-v0.5.zip
 git add -A
-git commit -m "MOTUS v0.4: glass motion y galería"
+git commit -m "MOTUS v0.5: Health Connect y Luz Viva"
 git push origin main
 ```
 
-5. Entra en **Actions**. Si finaliza correctamente, abre la ejecución y descarga **MOTUS-v0.4-debug-APK** en Artifacts.
-6. Si falla, abre la sección «Compilar APK» y comparte la primera línea `e: ...` o `error: ...` y varias líneas anteriores.
+Si `git status` muestra cambios locales antes del pull, **no ejecutes `git pull --rebase` todavía**: guarda/commitea tus cambios o pide ayuda para resolverlo. Si aparece `CONFLICT`, **detente** antes de continuar. Nunca uses `git push --force` para resolverlo.
 
-> **No basta con subir el ZIP.** GitHub Actions usa la carpeta `app/` y `.github/workflows/android.yml` descomprimidas. Los comandos anteriores reemplazan los archivos y guardan todos los cambios.
+4. Abre **Actions**. Si el workflow termina en verde, descarga `MOTUS-v0.5-debug-APK` desde **Artifacts**. Si falla, comparte la primera línea `e:`/`error:` y contexto del paso «Compilar APK».
 
-## Instalación y datos
+### Estado de pruebas
 
-Se mantiene `applicationId = com.alexchavarin.motus` y la firma de **pruebas** incluida desde v0.3. Si la app instalada fue firmada con el mismo keystore, puedes actualizar conservando perfil e historial. Si Android señala conflicto de firma, **no desinstales** sin respaldar o apuntar tus datos, ya que la desinstalación borra los archivos privados de perfil y fotografías.
+Se verificaron el contenido del ZIP, los XML y el workflow YAML, pero **no se ejecutó una compilación Android completa en este entorno**. Health Connect requiere pruebas de permisos y lectura en un dispositivo Android real. Los datos dependen de sensores, sistema y apps conectadas.
 
-Esta clave de firma de pruebas está incluida en el proyecto y **no debe utilizarse para distribuir la aplicación en producción**. Para publicar necesitarás gestionar una clave privada fuera del repositorio.
+### Publicación
 
-Los datos y fotografías se guardan en el almacenamiento privado local. No se requiere permiso de cámara para abrir la aplicación de cámara externa mediante el contrato Android `TakePicture`; Android concede acceso temporal al URI del archivo. El repositorio no contiene datos personales ni la API key de Gemini.
-
-## Archivos nuevos/actualizados
-
-- `MainActivity.kt`: transiciones, onboarding, interfaz y cambio de ejercicios.
-- `MotionGlass.kt`: esfera de descanso y el rebote líquido.
-- `GlassExerciseVisual.kt`: maniquí articulado nativo.
-- `ExerciseAlternatives.kt`: sustituciones por grupos compatibles.
-- `ProgressGallery.kt`: cámara y galería privada.
-- `res/xml/file_paths.xml`: acceso a archivos mediante FileProvider.
-- `AndroidManifest.xml`: proveedor para fotografía.
-- `.github/workflows/android.yml`: compilación GitHub Actions de v0.4.
-
-## Verificación realizada
-
-Revisado: estructura del proyecto, versiones, rutas, sintaxis de XML, sintaxis de GitHub Actions y contenido de ZIP. La inspección Kotlin local no es una compilación Android debido a la ausencia del SDK y bibliotecas Android/Compose en este entorno. **La compilación real debe verificarse en GitHub Actions antes de confirmar que el APK funciona.**
+`signing/motus-debug-only.jks` es una clave de **pruebas, compartida** para builds privados; nunca distribuir en Google Play ni publicar un APK de producción firmado con esa clave. Usa una clave privada almacenada fuera del repositorio para releases públicas.

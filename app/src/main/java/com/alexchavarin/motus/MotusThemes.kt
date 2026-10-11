@@ -21,27 +21,37 @@ data class MotusPalette(
     val success: Color,
     val danger: Color,
     val text: Color = Color.White,
-    val onLight: Color = Color(0xFF1E1720)
+    val onLight: Color = Color(0xFF1E1720),
+    val glass: Color = Color.White,
+    val glassEdge: Color = Color.White,
+    val glassText: Color = text,
+    val lightStatusIcons: Boolean = false
 )
 
 object MotusStyle {
     val themes = listOf(
-        MotusPalette("sunset", "Solar", "Naranja y terracota",
-            Color(0xFFAF2D19), Color(0xFFEB6324), Color(0xFF54201D),
-            Color(0xFFFFC27E), Color(0xFFFD9426), Color(0xFFFC3158),
-            Color(0xFF5FC9F8), Color(0xFFFECB2E), Color(0xFF53D769), Color(0xFFFC3D39)),
-        MotusPalette("cosmos", "Cósmico", "Índigo, violeta y azul neón",
+        MotusPalette("sunset", "Solar", "Crema, naranja y coral · claro",
+            Color(0xFFFFF7EF), Color(0xFFFAD4B4), Color(0xFFF5E5D9),
+            Color(0xFFFFA66F), Color(0xFFE76D27), Color(0xFFED6572),
+            Color(0xFF398EBA), Color(0xFFD59D20), Color(0xFF2E9B69), Color(0xFFC34B55),
+            text=Color(0xFF35241F), onLight=Color.White, glass=Color.White,
+            glassEdge=Color.White, lightStatusIcons=true),
+        MotusPalette("cosmos", "Cósmico", "Índigo, violeta y azul neón · oscuro",
             Color(0xFF0C153E), Color(0xFF48338A), Color(0xFF10112F),
             Color(0xFFA58AFF), Color(0xFF7367F0), Color(0xFFEF6DDA),
-            Color(0xFF64D1FF), Color(0xFFF5BE70), Color(0xFF54DBAB), Color(0xFFFF667E)),
-        MotusPalette("forest", "Aurora", "Verde bosque, menta y turquesa",
-            Color(0xFF093A3B), Color(0xFF147A69), Color(0xFF102A32),
-            Color(0xFF89F8D3), Color(0xFF27C9A7), Color(0xFFA3E16D),
-            Color(0xFF5FC9F8), Color(0xFFFAD36E), Color(0xFF77E49C), Color(0xFFFF7979)),
-        MotusPalette("rose", "Atardecer", "Borgoña, rosa y coral",
+            Color(0xFF64D1FF), Color(0xFFF5BE70), Color(0xFF54DBAB), Color(0xFFFF667E),
+            text=Color.White, onLight=Color(0xFF10112F)),
+        MotusPalette("forest", "Aurora", "Marfil, menta y turquesa · claro",
+            Color(0xFFF1FFFA), Color(0xFFCEEEE3), Color(0xFFDCF4E8),
+            Color(0xFF7AE7CD), Color(0xFF168E83), Color(0xFF49A9B8),
+            Color(0xFF237CC0), Color(0xFFB7852A), Color(0xFF23845B), Color(0xFFB8435B),
+            text=Color(0xFF163C3A), onLight=Color.White, glass=Color.White,
+            glassEdge=Color.White, lightStatusIcons=true),
+        MotusPalette("rose", "Atardecer", "Borgoña, rosa y coral · oscuro",
             Color(0xFF571637), Color(0xFFC14B71), Color(0xFF31162F),
             Color(0xFFFFAEC5), Color(0xFFFF618F), Color(0xFFFFAD82),
-            Color(0xFF9CD9FF), Color(0xFFFFCD79), Color(0xFF72E1B0), Color(0xFFFF5757))
+            Color(0xFF9CD9FF), Color(0xFFFFCD79), Color(0xFF72E1B0), Color(0xFFFF5757),
+            text=Color.White, onLight=Color(0xFF31162F))
     )
     var current by mutableStateOf(themes.first())
         private set

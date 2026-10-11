@@ -82,9 +82,10 @@ fun MotusMusicPlayer(compact: Boolean = false) {
             delay(1500L)
         }
     }
-    val white = Color.White
+    val white = MotusStyle.current.text
     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(27.dp),
-        color = white.copy(alpha = .14f), border = BorderStroke(1.dp, white.copy(alpha = .30f))) {
+        color = MotusStyle.current.glass.copy(alpha = if (MotusStyle.current.lightStatusIcons) .62f else .18f),
+        border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha = .48f))) {
         Column(Modifier.fillMaxWidth().padding(if (compact) 12.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

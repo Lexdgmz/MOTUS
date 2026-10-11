@@ -56,11 +56,11 @@ fun ProgressGallery(onBack: () -> Unit) {
     }
     val columns = if (LocalConfiguration.current.screenWidthDp >= 700) 4 else 2
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(18.dp)) {
-        TextButton(onClick = onBack) { Text("← Volver", color = Color.White) }
-        Text("Resultados visibles", color = Color.White, fontSize = 28.sp,
+        TextButton(onClick = onBack) { Text("← Volver", color = MotusStyle.current.text) }
+        Text("Resultados visibles", color = MotusStyle.current.text, fontSize = 28.sp,
             fontWeight = FontWeight.Light)
         Text("Tu galería privada de evolución. Usa una iluminación y postura similares en cada foto.",
-            color = Color.White.copy(alpha=.78f), fontSize = 13.sp)
+            color = MotusStyle.current.text.copy(alpha=.78f), fontSize = 13.sp)
         Spacer(Modifier.height(14.dp))
         Button(onClick = {
             try {
@@ -74,13 +74,13 @@ fun ProgressGallery(onBack: () -> Unit) {
             }
         }, colors = ButtonDefaults.buttonColors(containerColor = MotusStyle.current.action),
             modifier = Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.AddAPhoto, null)
+            Icon(Icons.Default.AddAPhoto, null, tint = MotusStyle.current.onLight)
             Spacer(Modifier.width(10.dp))
-            Text("Tomar foto del progreso")
+            Text("Tomar foto del progreso", color = MotusStyle.current.onLight)
         }
-        if (failure.isNotBlank()) Text(failure, color = Color.White)
+        if (failure.isNotBlank()) Text(failure, color = MotusStyle.current.text)
         Spacer(Modifier.height(12.dp))
-        if (photos.isEmpty()) Text("Todavía no hay fotografías guardadas.", color=Color.White)
+        if (photos.isEmpty()) Text("Todavía no hay fotografías guardadas.", color=MotusStyle.current.text)
         LazyVerticalGrid(columns = GridCells.Fixed(columns),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
@@ -90,19 +90,19 @@ fun ProgressGallery(onBack: () -> Unit) {
                         runCatching { BitmapFactory.decodeFile(file.path, it) }.getOrNull()
                     }
                 }
-                Column(Modifier.clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha=.13f))
+                Column(Modifier.clip(RoundedCornerShape(16.dp)).background(MotusStyle.current.glass.copy(alpha=.22f))
                     .clickable { selected = file }.padding(5.dp)) {
                     if (bitmap != null) Image(bitmap.asImageBitmap(), "Foto de progreso",
                         Modifier.fillMaxWidth().aspectRatio(.8f).clip(RoundedCornerShape(13.dp)),
                         contentScale = ContentScale.Crop)
                     else Box(Modifier.fillMaxWidth().aspectRatio(.8f))
                     Text(SimpleDateFormat("dd/MM/yyyy",Locale.getDefault()).format(Date(file.lastModified())),
-                        Modifier.padding(6.dp),color=Color.White,fontSize=12.sp)
+                        Modifier.padding(6.dp),color=MotusStyle.current.text,fontSize=12.sp)
                 }
             }
         }
         Text("Las fotos permanecen en este teléfono y se eliminan al desinstalar MOTUS.",
-            color=Color.White.copy(alpha=.67f),fontSize=11.sp)
+            color=MotusStyle.current.text.copy(alpha=.67f),fontSize=11.sp)
     }
     selected?.let { file ->
         var confirm by remember(file.name) { mutableStateOf(false) }
