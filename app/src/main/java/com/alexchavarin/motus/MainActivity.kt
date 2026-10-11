@@ -1,6 +1,8 @@
 package com.alexchavarin.motus
 
 import android.graphics.BitmapFactory
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.Manifest
 import android.content.pm.PackageManager
@@ -792,35 +794,38 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
     val currentDay = if ((healthDay?.steps ?: 0L) > 0 || (healthDay?.km ?: 0.0) > 0.0)
         healthDay else sensorData
     val light = MotusStyle.current.lightStatusIcons
+    val oledBlend by animateFloatAsState(
+        targetValue = if (MotusStyle.current.oled) 1f else 0f,
+        animationSpec = tween(durationMillis = 520),
+        label = "Transición del retrato a OLED"
+    )
     Box(Modifier.fillMaxSize()) {
-        if (MotusStyle.current.oled) {
-            // Home keeps a discreet portion of the portrait while retaining
-            // solid black behind the cards and all of the lower screen.
-            Box(Modifier.fillMaxSize().background(Color.Black))
-            if (bitmap != null) {
-                Image(bitmap.asImageBitmap(), "Retrato tenue en modo OLED",
-                    Modifier.fillMaxWidth().fillMaxHeight(.47f),
-                    contentScale = ContentScale.Crop)
-                Box(Modifier.fillMaxWidth().fillMaxHeight(.53f)
-                    .background(Brush.verticalGradient(listOf(
-                        Color.Black.copy(alpha = .48f),
-                        Color.Black.copy(alpha = .79f),
-                        Color.Black))))
-            }
+        // Render precisely the SAME image, alignment, scale and crop in both modes.
+        // Only the overlay luminosity changes. Never constrain the picture height.
+        if (bitmap != null) {
+            Image(bitmap.asImageBitmap(), "Fotografía personal de fondo",
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         } else {
-            if (bitmap != null) {
-                Image(bitmap.asImageBitmap(), "Fotografía personal de fondo",
-                    Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            } else {
-                Image(painterResource(R.drawable.glass_biceps_curl), "Silueta deportiva de cristal",
-                    Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
+            Image(painterResource(R.drawable.glass_biceps_curl), "Silueta deportiva de cristal",
+                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        }
+        if (oledBlend < .99f) {
             MovingPortraitSheen()
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+        }
+        Box(Modifier.fillMaxSize().alpha(1f - oledBlend)
+            .background(Brush.verticalGradient(listOf(
                 MotusStyle.current.top.copy(alpha = if (light) .79f else .65f),
                 MotusStyle.current.middle.copy(alpha = if (light) .64f else .48f),
                 MotusStyle.current.bottom.copy(alpha = if (light) .86f else .88f)))))
-        }
+        Box(Modifier.fillMaxSize().alpha(oledBlend)
+            .background(Brush.verticalGradient(
+                colorStops = arrayOf(
+                    0f to Color.Black.copy(alpha = .25f),
+                    .35f to Color.Black.copy(alpha = .53f),
+                    .72f to Color.Black.copy(alpha = .88f),
+                    1f to Color.Black
+                )
+            )))
         Box(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(bottom = 220.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1383,7 +1388,25 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
             if (status.isNotEmpty()) Text(status, color = YELLOW, fontSize = 12.sp)
         }
         Glass(Modifier.fillMaxWidth()) {
-            Text("MOTUS v0.6", color = WHITE, fontSize = 18.sp)
+            Text("Actualizaciones de MOTUS", color = WHITE, fontSize = 20.sp)
+            val installedVersion = remember {
+                runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
+                    .getOrNull().orEmpty()
+            }
+            Text("Versión instalada: " + installedVersion.ifBlank { "desconocida" },
+                color = WHITE.copy(alpha = .88f), fontSize = 13.sp)
+            Text("La distribución todavía es privada. Por ahora GitHub Actions ofrece los APK de prueba; las actualizaciones asistidas llegarán mediante un canal seguro de distribución.",
+                color = WHITE.copy(alpha = .78f), fontSize = 12.sp)
+            MotusButton("Ver nuevas versiones en GitHub ↗", Modifier.fillMaxWidth(),
+                color = MotusStyle.current.action, foreground = MotusStyle.current.onLight) {
+                runCatching {
+                    ctx.startActivity(Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/Lexdgmz/MOTUS/actions/workflows/android.yml")))
+                }.onFailure { status = "No fue posible abrir GitHub desde el teléfono." }
+            }
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("MOTUS", color = WHITE, fontSize = 18.sp)
             Text("Creada por Alex Chavarin · Con asistencia de ChatGPT",
                 color = WHITE.copy(alpha = .8f), fontSize = 12.sp)
         }
