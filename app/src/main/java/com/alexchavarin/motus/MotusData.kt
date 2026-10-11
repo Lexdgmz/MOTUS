@@ -1,0 +1,172 @@
+package com.alexchavarin.motus
+
+import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.KeyStore
+import java.time.LocalDate
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/** Only an age and body metrics are sent to Gemini when the user opts in. */
+data class FitnessProfile(
+    val name: String = "",
+    val age: Int = 25,
+    val heightCm: Int = 170,
+    val weightKg: Float = 70f,
+    val bodyFat: Float? = null,
+    val goal: String = "Aumentar músculo",
+    val experience: String = "Principiante",
+    val daysPerWeek: Int = 3,
+    val limitations: String = ""
+)
+
+data class WorkoutExercise(
+    val id: String,
+    val sets: Int,
+    val reps: String,
+    val workSec: Int,
+    val restSec: Int = 60
+) {
+    val title get() = ExerciseCatalog.items[id]?.first ?: id
+    val tip get() = ExerciseCatalog.items[id]?.second ?: "Haz cada repetición de forma controlada."
+}
+
+object ExerciseCatalog {
+    // Fixed catalogue: the model only chooses identifiers from this list.
+    val items = linkedMapOf(
+        "squat" to ("Sentadilla" to "Rodillas alineadas y espalda neutra."),
+        "goblet_squat" to ("Sentadilla goblet" to "Mantén la mancuerna cerca del pecho."),
+        "leg_press" to ("Prensa de piernas" to "Evita bloquear completamente las rodillas."),
+        "lunge" to ("Zancadas" to "Paso estable y tronco erguido."),
+        "hip_bridge" to ("Puente de glúteos" to "Aprieta los glúteos arriba sin arquear la espalda."),
+        "leg_curl" to ("Curl femoral" to "Sin rebotes; controla el regreso."),
+        "lat_pulldown" to ("Jalón al pecho" to "Lleva la barra al frente sin tirar del cuello."),
+        "cable_row" to ("Remo sentado" to "Espalda neutra y omóplatos hacia atrás."),
+        "chest_press" to ("Press de pecho" to "Hombros estables; usa una carga cómoda."),
+        "incline_pushup" to ("Flexiones inclinadas" to "Cuerpo firme y codos controlados."),
+        "shoulder_press" to ("Press de hombro" to "Evita compensar arqueando la espalda."),
+        "lateral_raise" to ("Elevaciones laterales" to "Sube hasta donde controles sin balancearte."),
+        "biceps_curl" to ("Curl de bíceps" to "Mantén los codos cerca del torso."),
+        "triceps_pushdown" to ("Extensión de tríceps" to "No muevas los hombros al extender."),
+        "plank" to ("Plancha" to "Activa abdomen y respira de forma normal."),
+        "dead_bug" to ("Dead bug" to "Mantén la zona lumbar estable."),
+        "bike" to ("Bicicleta estática" to "Ritmo moderado que permita hablar."),
+        "treadmill" to ("Caminadora" to "Empieza con velocidad cómoda y aumenta gradualmente."),
+        "elliptical" to ("Elíptica" to "Movimiento fluido y hombros relajados.")
+    )
+}
+
+object MotusStore {
+    private const val PREFS = "motus_settings"
+    private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    fun hasProfile(c: Context): Boolean = prefs(c).contains("profile")
+    fun saveProfile(c: Context, p: FitnessProfile) {
+        prefs(c).edit().putString("profile", JSONObject().apply {
+            put("name", p.name); put("age", p.age); put("height", p.heightCm)
+            put("weight", p.weightKg.toDouble()); put("bodyFat", p.bodyFat?.toDouble() ?: JSONObject.NULL)
+            put("goal", p.goal); put("experience", p.experience)
+            put("days", p.daysPerWeek); put("limitations", p.limitations)
+        }.toString()).apply()
+    }
+    fun getProfile(c: Context): FitnessProfile {
+        val j = JSONObject(prefs(c).getString("profile", "{}") ?: "{}")
+        return FitnessProfile(
+            name = j.optString("name", ""), age = j.optInt("age", 25),
+            heightCm = j.optInt("height", 170), weightKg = j.optDouble("weight", 70.0).toFloat(),
+            bodyFat = if (j.isNull("bodyFat") || !j.has("bodyFat")) null else j.optDouble("bodyFat").toFloat(),
+            goal = j.optString("goal", "Aumentar músculo"), experience = j.optString("experience", "Principiante"),
+            daysPerWeek = j.optInt("days", 3), limitations = j.optString("limitations", "")
+        )
+    }
+    fun restSeconds(c: Context) = prefs(c).getInt("rest", 60)
+    fun saveRest(c: Context, value: Int) = prefs(c).edit().putInt("rest", value).apply()
+    fun hasConsent(c: Context) = prefs(c).getBoolean("gemini_consent", false)
+    fun saveConsent(c: Context, agree: Boolean) = prefs(c).edit().putBoolean("gemini_consent", agree).apply()
+    fun saveWorkout(c: Context, list: List<WorkoutExercise>) {
+        val arr = JSONArray()
+        list.forEach { e -> arr.put(JSONObject().apply {
+            put("id", e.id); put("sets", e.sets); put("reps", e.reps)
+            put("work", e.workSec); put("rest", e.restSec)
+        }) }
+        prefs(c).edit().putString("last_workout", arr.toString()).apply()
+    }
+    fun getWorkout(c: Context): List<WorkoutExercise> {
+        val arr = JSONArray(prefs(c).getString("last_workout", "[]"))
+        return (0 until arr.length()).mapNotNull { i ->
+            val j = arr.optJSONObject(i) ?: return@mapNotNull null
+            val id = j.optString("id")
+            if (id !in ExerciseCatalog.items) return@mapNotNull null
+            WorkoutExercise(id, j.optInt("sets", 2).coerceIn(1, 5), j.optString("reps", "10"),
+                j.optInt("work", 45).coerceIn(20, 240), j.optInt("rest", 60).coerceIn(15, 240))
+        }
+    }
+    fun sessions(c: Context) = prefs(c).getInt("session_count", 0)
+    fun minutes(c: Context) = prefs(c).getInt("total_minutes", 0)
+    fun lastDate(c: Context) = prefs(c).getString("last_session", "") ?: ""
+    fun logSession(c: Context, duration: Int) {
+        val p = prefs(c)
+        p.edit().putInt("session_count", sessions(c) + 1)
+            .putInt("total_minutes", minutes(c) + duration)
+            .putString("last_session", LocalDate.now().toString()).apply()
+    }
+}
+
+/** Prototype's BYOK key is encrypted with a non-exportable Android Keystore key.
+ *  Never commit a Gemini API key or add it to BuildConfig: APK secrets are extractable.
+ */
+object LocalKeyVault {
+    private const val ALIAS = "motus-gemini-key"
+    private fun secretKey(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(KeyGenParameterSpec.Builder(ALIAS,
+            KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
+            .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+            .setKeySize(256).build())
+        return generator.generateKey()
+    }
+    fun save(c: Context, value: String) {
+        if (value.isBlank()) { c.getSharedPreferences("motus_key", 0).edit().remove("encrypted").apply(); return }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val bytes = cipher.iv + cipher.doFinal(value.toByteArray(Charsets.UTF_8))
+        c.getSharedPreferences("motus_key", 0).edit().putString("encrypted", Base64.encodeToString(bytes, Base64.NO_WRAP)).apply()
+    }
+    fun read(c: Context): String {
+        return try {
+            val value = c.getSharedPreferences("motus_key", 0).getString("encrypted", "") ?: ""
+            if (value.isEmpty()) return ""
+            val bytes = Base64.decode(value, Base64.NO_WRAP)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, secretKey(), GCMParameterSpec(128, bytes.copyOfRange(0, 12)))
+            String(cipher.doFinal(bytes.copyOfRange(12, bytes.size)), Charsets.UTF_8)
+        } catch (_: Exception) { "" }
+    }
+}
+
+/** Deterministic offline routine when Gemini isn't configured or unavailable. */
+fun buildOfflineWorkout(p: FitnessProfile, minutes: Int, rest: Int): List<WorkoutExercise> {
+    val cardio = p.goal == "Bajar de peso" || p.goal == "Mejorar resistencia"
+    val ids = if (cardio) listOf("treadmill", "goblet_squat", "lat_pulldown", "chest_press", "bike", "dead_bug", "leg_press", "cable_row")
+              else listOf("goblet_squat", "chest_press", "lat_pulldown", "leg_press", "shoulder_press", "cable_row", "biceps_curl", "plank")
+    val beginner = p.experience == "Principiante"
+    val sets = if (beginner) 2 else 3
+    val limit = when {
+        minutes <= 30 -> 4; minutes <= 45 -> 5; minutes <= 60 -> 6
+        minutes <= 75 -> 7; else -> 8
+    }
+    return ids.take(limit).map { id ->
+        val continuous = id in setOf("bike", "treadmill", "elliptical")
+        WorkoutExercise(id, if (continuous) 1 else sets,
+            if (continuous) "Ritmo suave" else if (id == "plank") "30 s" else "8–12",
+            if (continuous) (minutes * 60 / 5).coerceIn(120, 720) else 45, rest)
+    }
+}

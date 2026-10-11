@@ -1,0 +1,710 @@
+package com.alexchavarin.motus
+
+import android.graphics.BitmapFactory
+import android.os.Bundle
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import kotlin.math.roundToInt
+
+private val ORANGE = Color(0xFFFD9426)
+private val CORAL = Color(0xFFFC3158)
+private val BLUE = Color(0xFF5FC9F8)
+private val ROYAL = Color(0xFF147EFB)
+private val GREEN = Color(0xFF53D769)
+private val YELLOW = Color(0xFFFECB2E)
+private val WHITE = Color.White
+private val INK = Color(0xFF23130F)
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        window.statusBarColor = android.graphics.Color.rgb(191, 57, 20)
+        window.navigationBarColor = android.graphics.Color.rgb(54, 20, 19)
+        setContent { MaterialTheme(colorScheme = lightColorScheme(primary = ORANGE)) { MotusApp() } }
+    }
+}
+
+@Composable
+private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
+    Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+        listOf(Color(0xFFC33217),Color(0xFFED6024),Color(0xFFFD9426), Color(0xFF642720))))) {
+        Box(Modifier.fillMaxWidth().height(380.dp).align(Alignment.TopEnd)
+            .background(Brush.radialGradient(listOf(Color(0x88FFDA81),Color.Transparent),
+                center = Offset(850f, 100f), radius = 700f)))
+        Box(Modifier.fillMaxWidth().height(400.dp).align(Alignment.BottomCenter)
+            .background(Brush.radialGradient(listOf(Color(0x66391528),Color.Transparent),
+                center = Offset(100f, 950f), radius = 850f)))
+        content()
+    }
+}
+
+@Composable
+private fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Surface(modifier = modifier, shape = RoundedCornerShape(28.dp),
+        color = Color.White.copy(alpha = .15f),
+        border = BorderStroke(1.dp, Color.White.copy(alpha = .30f))) {
+        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    }
+}
+
+@Composable
+private fun MotusButton(title: String, modifier: Modifier = Modifier, color: Color = WHITE,
+    foreground: Color = INK, enabled: Boolean = true, onClick: () -> Unit) {
+    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 54.dp),
+        shape = RoundedCornerShape(100.dp),
+        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = foreground,
+            disabledContainerColor = Color.White.copy(alpha = .3f), disabledContentColor = WHITE)) {
+        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+    }
+}
+
+@Composable
+private fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(shape = RoundedCornerShape(100.dp),
+        color = if (selected) WHITE else WHITE.copy(alpha = .16f),
+        border = BorderStroke(1.dp, WHITE.copy(alpha = .38f)),
+        modifier = Modifier.clickable(onClick = onClick)) {
+        Text(text, Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
+            color = if (selected) INK else WHITE, fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+    }
+}
+
+@Composable
+private fun Header(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        if (onBack != null) {
+            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)
+                .background(WHITE.copy(alpha = .2f), CircleShape)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = WHITE)
+            }
+            Spacer(Modifier.width(14.dp))
+        }
+        Column {
+            Text(title, color = WHITE, fontSize = 26.sp, fontWeight = FontWeight.Light)
+            if (subtitle != null) Text(subtitle, color = WHITE.copy(alpha = .78f), fontSize = 13.sp)
+        }
+    }
+}
+
+@Composable
+private fun BodyField(label: String, value: String, onChange: (String) -> Unit,
+    keyboardType: KeyboardType = KeyboardType.Text, modifier: Modifier = Modifier) {
+    OutlinedTextField(value = value, onValueChange = onChange,
+        label = { Text(label) }, singleLine = true, modifier = modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        shape = RoundedCornerShape(20.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = WHITE, unfocusedTextColor = WHITE,
+            focusedLabelColor = WHITE, unfocusedLabelColor = WHITE.copy(alpha = .78f),
+            focusedBorderColor = WHITE, unfocusedBorderColor = WHITE.copy(alpha = .35f),
+            cursorColor = WHITE
+        ))
+}
+
+@Composable
+private fun Avatar(size: Int = 62) {
+    val ctx = LocalContext.current
+    val bitmap = remember { runCatching { BitmapFactory.decodeFile(File(ctx.filesDir, "avatar.jpg").path) }.getOrNull() }
+    Box(Modifier.size(size.dp).clip(CircleShape).background(WHITE.copy(alpha = .28f)),
+        contentAlignment = Alignment.Center) {
+        if (bitmap != null) Image(bitmap.asImageBitmap(), "Avatar", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        else Icon(Icons.Default.Person, "Avatar", tint = WHITE, modifier = Modifier.size((size / 2).dp))
+    }
+}
+
+@Composable
+private fun MotusApp() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var screen by remember { mutableStateOf(if (MotusStore.hasProfile(ctx)) "home" else "welcome") }
+    var profile by remember { mutableStateOf(MotusStore.getProfile(ctx)) }
+    var minutes by remember { mutableIntStateOf(45) }
+    var rest by remember { mutableIntStateOf(MotusStore.restSeconds(ctx)) }
+    var workout by remember { mutableStateOf(MotusStore.getWorkout(ctx)) }
+    var generatedByAi by remember { mutableStateOf(false) }
+    var generating by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf("") }
+    var sessionIndex by remember { mutableIntStateOf(0) }
+    var currentSet by remember { mutableIntStateOf(1) }
+    var segment by remember { mutableStateOf("work") }
+    var seconds by remember { mutableIntStateOf(45) }
+    var segmentTotal by remember { mutableIntStateOf(45) }
+    var running by remember { mutableStateOf(false) }
+    var startTime by remember { mutableLongStateOf(0L) }
+    var completedMinutes by remember { mutableIntStateOf(0) }
+    var version by remember { mutableIntStateOf(0) }
+
+    fun startSession() {
+        if (workout.isEmpty()) return
+        sessionIndex = 0; currentSet = 1; segment = "work"
+        seconds = workout[0].workSec; segmentTotal = seconds
+        running = true; startTime = SystemClock.elapsedRealtime(); screen = "session"
+    }
+    fun finishSession() {
+        val elapsed = ((SystemClock.elapsedRealtime() - startTime) / 60000).toInt().coerceAtLeast(1)
+        completedMinutes = elapsed
+        MotusStore.logSession(ctx, elapsed)
+        version += 1; running = false; screen = "done"
+    }
+    fun nextSegment() {
+        val current = workout.getOrNull(sessionIndex) ?: return
+        if (segment == "work") {
+            if (currentSet >= current.sets && sessionIndex >= workout.lastIndex) {
+                finishSession(); return
+            }
+            segment = "rest"
+            seconds = rest; segmentTotal = rest
+        } else {
+            if (currentSet < current.sets) currentSet += 1
+            else { sessionIndex += 1; currentSet = 1 }
+            segment = "work"
+            seconds = workout.getOrNull(sessionIndex)?.workSec ?: 45
+            segmentTotal = seconds
+        }
+    }
+    LaunchedEffect(screen, running, seconds, segment) {
+        if (screen == "session" && running) {
+            delay(1000)
+            if (seconds > 1) seconds -= 1 else nextSegment()
+        }
+    }
+    MotusBackdrop {
+        when (screen) {
+            "welcome" -> WelcomeScreen { screen = "profile" }
+            "profile" -> ProfileScreen(profile, onSave = {
+                profile = it; MotusStore.saveProfile(ctx, it); screen = "home"
+            }, onBack = { screen = if (MotusStore.hasProfile(ctx)) "home" else "welcome" })
+            "home" -> HomeScreen(profile, version,
+                onGym = { screen = "gym" }, onPlan = { screen = "plan" },
+                onSettings = { screen = "settings" }, onProfile = { screen = "profile" },
+                onProgress = { screen = "progress" })
+            "gym" -> GymScreen(minutes, onMinutes = { minutes = it }, error = error,
+                onBack = { screen = "home" }, onNext = {
+                    workout = buildOfflineWorkout(profile, minutes, rest)
+                    MotusStore.saveWorkout(ctx, workout)
+                    generatedByAi = false
+                    error = ""; screen = "plan"
+                })
+            "plan" -> PlanScreen(workout, minutes, generatedByAi, generating, error,
+                onBack = { screen = "home" }, onStart = { startSession() },
+                onRegenerate = {
+                    val key = LocalKeyVault.read(ctx)
+                    when {
+                        key.isBlank() -> { error = "Agrega tu clave de Gemini en Configuración." }
+                        !MotusStore.hasConsent(ctx) -> { error = "Autoriza el envío de datos físicos en Configuración." }
+                        else -> {
+                            generating = true; error = ""
+                            scope.launch {
+                                try {
+                                    val aiWorkout = withContext(Dispatchers.IO) {
+                                        GeminiService.generate(profile, minutes, rest, key)
+                                    }
+                                    workout = aiWorkout; generatedByAi = true
+                                    MotusStore.saveWorkout(ctx, workout)
+                                } catch (e: Exception) {
+                                    error = e.message ?: "No se pudo conectar con Gemini. Conservamos tu rutina local."
+                                } finally { generating = false }
+                            }
+                        }
+                    }
+                }, onSettings = { screen = "settings" })
+            "session" -> SessionScreen(workout.getOrNull(sessionIndex), sessionIndex,
+                workout.size, currentSet, segment, seconds, segmentTotal, running,
+                onPause = { running = !running }, onSkip = { nextSegment() },
+                onExit = { running = false; screen = "home" })
+            "done" -> DoneScreen(completedMinutes, onHome = { screen = "home" }, onProgress = { screen = "progress" })
+            "settings" -> SettingsScreen(rest, onRest = {
+                rest = it; MotusStore.saveRest(ctx, it)
+            }, onBack = { screen = "home" })
+            "progress" -> ProgressScreen(version, onBack = { screen = "home" })
+        }
+    }
+}
+
+@Composable
+private fun WelcomeScreen(onStart: () -> Unit) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally) {
+        Spacer(Modifier.weight(1f))
+        Text("MOTUS", color = WHITE, fontSize = 48.sp, fontWeight = FontWeight.Light,
+            letterSpacing = 10.sp)
+        Spacer(Modifier.height(18.dp))
+        Image(painterResource(R.drawable.motus_icon), "Icono MOTUS",
+            Modifier.size(245.dp).clip(RoundedCornerShape(52.dp)))
+        Spacer(Modifier.height(28.dp))
+        Text("Tu movimiento. Tu ritmo.", color = WHITE, fontSize = 27.sp,
+            fontWeight = FontWeight.Light, textAlign = TextAlign.Center)
+        Text("Entrenamientos que evolucionan contigo.", color = WHITE.copy(alpha = .78f),
+            textAlign = TextAlign.Center, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp))
+        Spacer(Modifier.weight(1f))
+        MotusButton("Comenzar", Modifier.fillMaxWidth(), onClick = onStart)
+        Spacer(Modifier.height(24.dp))
+        Text("Creada por Alex Chavarin", color = WHITE, fontSize = 11.sp)
+        Text("Con asistencia de ChatGPT", color = WHITE.copy(alpha = .65f), fontSize = 10.sp)
+        Spacer(Modifier.height(14.dp))
+    }
+}
+
+@Composable
+private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> Unit, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var name by remember(initial) { mutableStateOf(initial.name) }
+    var age by remember(initial) { mutableStateOf(initial.age.toString()) }
+    var height by remember(initial) { mutableStateOf(initial.heightCm.toString()) }
+    var weight by remember(initial) { mutableStateOf(initial.weightKg.toString()) }
+    var fat by remember(initial) { mutableStateOf(initial.bodyFat?.toString() ?: "") }
+    var goal by remember(initial) { mutableStateOf(initial.goal) }
+    var experience by remember(initial) { mutableStateOf(initial.experience) }
+    var days by remember(initial) { mutableIntStateOf(initial.daysPerWeek) }
+    var limitations by remember(initial) { mutableStateOf(initial.limitations) }
+    var validation by remember { mutableStateOf("") }
+    var avatarVersion by remember { mutableIntStateOf(0) }
+    val avatar = remember(avatarVersion) {
+        runCatching { BitmapFactory.decodeFile(File(ctx.filesDir, "avatar.jpg").path) }.getOrNull()
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) runCatching {
+            ctx.contentResolver.openInputStream(uri)?.use { input ->
+                File(ctx.filesDir, "avatar.jpg").outputStream().use { input.copyTo(it) }
+            }
+            avatarVersion += 1
+        }
+    }
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
+        .imePadding().padding(22.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Header("Tu perfil", "Vamos a conocerte", onBack)
+        Glass(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Box(Modifier.size(84.dp).clip(CircleShape).background(WHITE.copy(alpha = .25f))
+                    .clickable { picker.launch("image/*") }, contentAlignment = Alignment.Center) {
+                    if (avatar == null) Icon(Icons.Default.AddAPhoto, "Añadir fotografía", tint = WHITE)
+                    else Image(avatar.asImageBitmap(), "Fotografía", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+                Spacer(Modifier.width(18.dp))
+                Column { Text("Tu avatar", color = WHITE, fontSize = 17.sp)
+                    Text("Toca el círculo para elegir una foto.", color = WHITE.copy(alpha = .8f), fontSize = 12.sp) }
+            }
+            BodyField("Nombre", name, { name = it })
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BodyField("Edad (años)", age, { age = it }, KeyboardType.Number, Modifier.weight(1f))
+                BodyField("Altura (cm)", height, { height = it }, KeyboardType.Number, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BodyField("Peso (kg)", weight, { weight = it }, KeyboardType.Decimal, Modifier.weight(1f))
+                BodyField("Grasa (%) opcional", fat, { fat = it }, KeyboardType.Decimal, Modifier.weight(1f))
+            }
+        }
+        Text("¿Cuál es tu meta?", color = WHITE, fontSize = 20.sp, fontWeight = FontWeight.Light)
+        Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            listOf("Bajar de peso", "Tonificar", "Mejorar resistencia", "Aumentar músculo").forEach { item ->
+                Glass(Modifier.fillMaxWidth().clickable { goal = item }) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (goal == item) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
+                            null, tint = if (goal == item) YELLOW else WHITE)
+                        Spacer(Modifier.width(12.dp))
+                        Text(item, color = WHITE, fontWeight = if (goal == item) FontWeight.SemiBold else FontWeight.Normal)
+                    }
+                }
+            }
+        }
+        Text("Experiencia", color = WHITE, fontSize = 19.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("Principiante", "Intermedio", "Avanzado").forEach { item ->
+                ChoiceChip(item, experience == item) { experience = item }
+            }
+        }
+        Text("Días de gimnasio por semana: $days", color = WHITE)
+        Slider(value = days.toFloat(), onValueChange = { days = it.roundToInt() },
+            valueRange = 1f..7f, steps = 5,
+            colors = SliderDefaults.colors(thumbColor = WHITE, activeTrackColor = YELLOW))
+        BodyField("Lesiones o limitaciones (si aplica)", limitations, { limitations = it })
+        if (validation.isNotBlank()) Text(validation, color = Color(0xFFFFFFA9), fontSize = 13.sp)
+        MotusButton("Guardar y continuar", Modifier.fillMaxWidth()) {
+            val a = age.toIntOrNull()
+            val h = height.toIntOrNull()
+            val w = weight.replace(',', '.').toFloatOrNull()
+            val bf = fat.replace(',', '.').toFloatOrNull()
+            if (name.isBlank() || a == null || a !in 16..100 || h == null || h !in 110..240 ||
+                w == null || w !in 30f..350f || (fat.isNotBlank() && (bf == null || bf !in 2f..70f))) {
+                validation = "Revisa nombre, edad (16–100), altura (110–240), peso (30–350) y grasa corporal."
+            } else onSave(FitnessProfile(name.trim(), a, h, w, bf,
+                goal, experience, days, limitations.trim()))
+        }
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun HomeScreen(p: FitnessProfile, version: Int,
+    onGym: () -> Unit, onPlan: () -> Unit, onSettings: () -> Unit,
+    onProfile: () -> Unit, onProgress: () -> Unit) {
+    val ctx = LocalContext.current
+    val count = remember(version) { MotusStore.sessions(ctx) }
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.weight(1f)) {
+                Text("MOTUS", color = WHITE, fontSize = 14.sp, letterSpacing = 4.sp)
+                Spacer(Modifier.height(10.dp))
+                Text("¡Hola, ${p.name}!", color = WHITE, fontSize = 30.sp, fontWeight = FontWeight.Light)
+                Text("Hoy es un buen día para moverte.", color = WHITE.copy(alpha = .75f), fontSize = 13.sp)
+            }
+            Box(Modifier.clickable(onClick = onProfile)) { Avatar(60) }
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("TU ENTRENAMIENTO", fontSize = 11.sp, letterSpacing = 2.sp, color = WHITE.copy(alpha = .8f))
+            Spacer(Modifier.height(6.dp))
+            Text("Construye tu mejor versión.", color = WHITE, fontSize = 30.sp, lineHeight = 36.sp,
+                fontWeight = FontWeight.Light)
+            Image(painterResource(R.drawable.motus_icon), "MOTUS", Modifier.fillMaxWidth().height(150.dp),
+                contentScale = ContentScale.Fit)
+            Text("Tu objetivo: ${p.goal}", color = WHITE, fontSize = 14.sp)
+            MotusButton("¡Estoy en el gym!  →", Modifier.fillMaxWidth(), color = ORANGE, foreground = WHITE,
+                onClick = onGym)
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.LocalFireDepartment, null, tint = YELLOW)
+                Spacer(Modifier.width(9.dp))
+                Text("Tu progreso", color = WHITE, fontSize = 18.sp)
+            }
+            Text("$count sesiones completadas", color = WHITE, fontSize = 27.sp)
+            Text("Cada entrenamiento cuenta.", color = WHITE.copy(alpha = .72f), fontSize = 12.sp)
+            TextButton(onClick = onProgress) { Text("Ver estadísticas →", color = WHITE) }
+        }
+        BottomNavigation(onHome = {}, onPlan = onPlan, onProgress = onProgress, onSettings = onSettings)
+    }
+}
+
+@Composable
+private fun BottomNavigation(onHome: () -> Unit, onPlan: () -> Unit,
+    onProgress: () -> Unit, onSettings: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+        listOf(Icons.Default.Home, Icons.Default.FitnessCenter, Icons.Default.BarChart, Icons.Default.Settings)
+            .zip(listOf(onHome, onPlan, onProgress, onSettings)).forEachIndexed { index, (icon, onClick) ->
+                Box(Modifier.size(65.dp).clip(CircleShape)
+                    .background(if (index == 0) WHITE else WHITE.copy(alpha = .18f))
+                    .clickable { onClick() }, contentAlignment = Alignment.Center) {
+                    Icon(icon, null, tint = if (index == 0) INK else WHITE)
+                }
+            }
+    }
+}
+
+@Composable
+private fun GymScreen(minutes: Int, onMinutes: (Int) -> Unit, error: String,
+    onBack: () -> Unit, onNext: () -> Unit) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(23.dp)) {
+        Header("¡Estás en el gym!", "Organicemos tu tiempo", onBack)
+        Spacer(Modifier.height(12.dp))
+        Text("¿Cuánto tiempo tienes hoy?", color = WHITE, fontSize = 34.sp,
+            fontWeight = FontWeight.Light, lineHeight = 40.sp)
+        Text("Adaptaremos la cantidad de ejercicios a tu disponibilidad.",
+            color = WHITE.copy(alpha = .80f))
+        Glass(Modifier.fillMaxWidth()) {
+            Text("DURACIÓN", color = WHITE.copy(alpha = .8f), letterSpacing = 2.sp, fontSize = 11.sp)
+            Text("$minutes min", color = WHITE, fontSize = 68.sp, fontWeight = FontWeight.Light)
+            Slider(value = minutes.toFloat(), onValueChange = { v ->
+                onMinutes(listOf(30,45,60,75,90).minByOrNull { kotlin.math.abs(it - v.roundToInt()) } ?: 45)
+            }, valueRange = 30f..90f, steps = 3,
+                colors = SliderDefaults.colors(activeTrackColor = YELLOW, thumbColor = WHITE))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(30, 45, 60, 75, 90).forEach { time ->
+                    Box(Modifier.weight(1f)) {
+                        ChoiceChip("$time", time == minutes) { onMinutes(time) }
+                    }
+                }
+            }
+        }
+        Text("Calienta antes de empezar y detente ante dolor, mareo o malestar.",
+            color = WHITE.copy(alpha = .80f), fontSize = 13.sp)
+        if (error.isNotBlank()) Text(error, color = YELLOW)
+        MotusButton("Ver mi rutina de hoy →", Modifier.fillMaxWidth(), onClick = onNext)
+    }
+}
+
+@Composable
+private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, generating: Boolean,
+    error: String, onBack: () -> Unit, onStart: () -> Unit,
+    onRegenerate: () -> Unit, onSettings: () -> Unit) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Header("Tu rutina", "$minutes min disponibles · ${if (ai) "Creada con Gemini" else "Plan local"}", onBack)
+        if (list.isEmpty()) {
+            Glass(Modifier.fillMaxWidth()) {
+                Text("Primero pulsa «¡Estoy en el gym!» para elegir el tiempo y crear una rutina.", color = WHITE)
+            }
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("${list.size} ejercicios", color = WHITE, modifier = Modifier
+                    .background(WHITE.copy(alpha = .16f), RoundedCornerShape(60.dp))
+                    .padding(horizontal = 15.dp, vertical = 10.dp))
+                Text("${list.sumOf { it.sets }} series", color = WHITE, modifier = Modifier
+                    .background(WHITE.copy(alpha = .16f), RoundedCornerShape(60.dp))
+                    .padding(horizontal = 15.dp, vertical = 10.dp))
+            }
+            list.forEachIndexed { index, ex ->
+                Glass(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.size(42.dp).background(if (index % 2 == 0) BLUE else YELLOW, CircleShape),
+                            contentAlignment = Alignment.Center) {
+                            Text("${index + 1}", color = INK, fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(ex.title, color = WHITE, fontSize = 18.sp)
+                            Text("${ex.sets} series · ${ex.reps} · ${ex.workSec}s aprox.",
+                                color = WHITE.copy(alpha = .76f), fontSize = 12.sp)
+                        }
+                    }
+                }
+            }
+            if (error.isNotBlank()) Text(error, color = YELLOW, fontSize = 13.sp)
+            MotusButton(if (generating) "Consultando Gemini..." else "Personalizar con Gemini ✦",
+                Modifier.fillMaxWidth(), color = WHITE.copy(alpha = .23f), foreground = WHITE,
+                enabled = !generating, onClick = onRegenerate)
+            TextButton(onClick = onSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Configurar Gemini y descansos", color = WHITE)
+            }
+            MotusButton("Iniciar entrenamiento →", Modifier.fillMaxWidth(), onClick = onStart)
+        }
+        Spacer(Modifier.height(20.dp))
+    }
+}
+
+@Composable
+private fun MotionIllustration(color: Color) {
+    val transition = rememberInfiniteTransition(label = "exercise")
+    val movement by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1100), RepeatMode.Reverse), label = "lift")
+    Canvas(Modifier.fillMaxWidth().height(160.dp)) {
+        val cx = size.width / 2f
+        val top = size.height * .16f
+        val base = size.height * .70f
+        val ink = WHITE.copy(alpha = .9f)
+        drawCircle(ink, radius = 15.dp.toPx(), center = Offset(cx, top))
+        drawLine(ink, Offset(cx, top + 18.dp.toPx()), Offset(cx, base), 6.dp.toPx(), StrokeCap.Round)
+        drawLine(ink, Offset(cx, base), Offset(cx - 35.dp.toPx(), size.height * .93f), 6.dp.toPx(), StrokeCap.Round)
+        drawLine(ink, Offset(cx, base), Offset(cx + 35.dp.toPx(), size.height * .93f), 6.dp.toPx(), StrokeCap.Round)
+        val y = base - movement * 62.dp.toPx()
+        drawLine(ink, Offset(cx, top + 52.dp.toPx()), Offset(cx - 52.dp.toPx(), y), 5.dp.toPx(), StrokeCap.Round)
+        drawLine(ink, Offset(cx, top + 52.dp.toPx()), Offset(cx + 52.dp.toPx(), y), 5.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(cx - 79.dp.toPx(), y), Offset(cx - 29.dp.toPx(), y), 10.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(cx + 29.dp.toPx(), y), Offset(cx + 79.dp.toPx(), y), 10.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+@Composable
+private fun CircularCountdown(seconds: Int, total: Int, isRest: Boolean) {
+    val fraction = (seconds.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val c = if (isRest) BLUE else if (seconds <= 10) CORAL else ORANGE
+    Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            drawCircle(WHITE.copy(alpha = .12f), style = Stroke(16.dp.toPx()))
+            drawArc(c, startAngle = -90f, sweepAngle = 360 * fraction,
+                useCenter = false, style = Stroke(16.dp.toPx(), cap = StrokeCap.Round))
+        }
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(if (isRest) "DESCANSO" else "EN MOVIMIENTO", color = WHITE.copy(alpha = .8f),
+                fontSize = 11.sp, letterSpacing = 2.sp)
+            Text("%02d:%02d".format(seconds / 60, seconds % 60), color = WHITE,
+                fontWeight = FontWeight.Light, fontSize = 58.sp)
+        }
+    }
+}
+
+@Composable
+private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int,
+    segment: String, seconds: Int, segmentTotal: Int, running: Boolean,
+    onPause: () -> Unit, onSkip: () -> Unit, onExit: () -> Unit) {
+    if (ex == null) return
+    val rest = segment == "rest"
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Header(if (rest) "Recupera energía" else ex.title,
+            "Ejercicio ${index + 1} de $total · Serie $set de ${ex.sets}", onExit)
+        Spacer(Modifier.height(6.dp))
+        Glass(Modifier.fillMaxWidth()) {
+            if (rest) {
+                Text("Inhala. Exhala. Estás avanzando.", color = WHITE, fontSize = 20.sp,
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+            } else {
+                MotionIllustration(if (rest) BLUE else YELLOW)
+                Text("${ex.reps} repeticiones · ${ex.tip}", color = WHITE, fontSize = 13.sp)
+                Text("Ilustración orientativa. Consulta la técnica correcta.",
+                    color = WHITE.copy(alpha = .66f), fontSize = 11.sp)
+            }
+        }
+        CircularCountdown(seconds, segmentTotal, rest)
+        Spacer(Modifier.height(2.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MotusButton(if (running) "Pausar" else "Continuar", Modifier.weight(1f),
+                color = WHITE.copy(alpha = .27f), foreground = WHITE, onClick = onPause)
+            MotusButton(if (rest) "Omitir descanso" else "Completar serie", Modifier.weight(1f),
+                color = if (rest) BLUE else WHITE, onClick = onSkip)
+        }
+        Text("Puedes terminar una serie antes de que acabe el tiempo.",
+            color = WHITE.copy(alpha = .7f), textAlign = TextAlign.Center, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+    }
+}
+
+@Composable
+private fun DoneScreen(duration: Int, onHome: () -> Unit, onProgress: () -> Unit) {
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(26.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center) {
+        Icon(Icons.Default.CheckCircle, "Finalizado", tint = GREEN, modifier = Modifier.size(110.dp))
+        Spacer(Modifier.height(26.dp))
+        Text("¡Lo lograste!", fontSize = 38.sp, color = WHITE, fontWeight = FontWeight.Light)
+        Text("Tu entrenamiento quedó registrado.", color = WHITE.copy(alpha = .82f))
+        Spacer(Modifier.height(36.dp))
+        Glass(Modifier.fillMaxWidth()) {
+            Text("Tiempo entrenado", color = WHITE.copy(alpha = .8f))
+            Text("$duration minutos", color = WHITE, fontSize = 35.sp)
+        }
+        Spacer(Modifier.height(30.dp))
+        MotusButton("Volver a inicio", Modifier.fillMaxWidth(), onClick = onHome)
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onProgress) { Text("Ver progreso", color = WHITE) }
+    }
+}
+
+@Composable
+private fun ProgressScreen(version: Int, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val sessions = remember(version) { MotusStore.sessions(ctx) }
+    val mins = remember(version) { MotusStore.minutes(ctx) }
+    val last = remember(version) { MotusStore.lastDate(ctx) }
+    Column(Modifier.fillMaxSize().systemBarsPadding().padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Header("Tu progreso", "Cada sesión suma", onBack)
+        Glass(Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.FitnessCenter, null, tint = BLUE)
+            Text("$sessions", color = WHITE, fontSize = 46.sp, fontWeight = FontWeight.Light)
+            Text("Entrenamientos registrados", color = WHITE.copy(alpha = .85f))
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Icon(Icons.Default.Timer, null, tint = GREEN)
+            Text("$mins min", color = WHITE, fontSize = 46.sp, fontWeight = FontWeight.Light)
+            Text("Tiempo total realizado", color = WHITE.copy(alpha = .85f))
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("Última sesión", color = WHITE.copy(alpha = .75f))
+            Text(last.ifBlank { "Aún sin registros" }, color = WHITE, fontSize = 20.sp)
+        }
+    }
+}
+
+@Composable
+private fun SettingsScreen(rest: Int, onRest: (Int) -> Unit, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var apiKey by remember { mutableStateOf("") }
+    var hasKey by remember { mutableStateOf(LocalKeyVault.read(ctx).isNotBlank()) }
+    var consent by remember { mutableStateOf(MotusStore.hasConsent(ctx)) }
+    var status by remember { mutableStateOf("") }
+    Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()
+        .verticalScroll(rememberScrollState()).padding(22.dp),
+        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        Header("Configuración", "Personaliza tu experiencia", onBack)
+        Glass(Modifier.fillMaxWidth()) {
+            Text("Descanso global", color = WHITE, fontSize = 20.sp)
+            Text("Entre series y ejercicios", color = WHITE.copy(alpha = .78f), fontSize = 12.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf(30, 45, 60, 90).forEach { s ->
+                    ChoiceChip("${s}s", rest == s) { onRest(s) }
+                }
+            }
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("Gemini AI ✦", color = WHITE, fontSize = 21.sp)
+            Text(if (hasKey) "Clave configurada en este teléfono" else "Añade tu clave de Google AI Studio",
+                color = WHITE.copy(alpha = .78f), fontSize = 13.sp)
+            OutlinedTextField(apiKey, { apiKey = it.trim() },
+                label = { Text("Pegar clave (solo en este dispositivo)") },
+                visualTransformation = PasswordVisualTransformation(), singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = WHITE, unfocusedTextColor = WHITE,
+                    focusedLabelColor = WHITE, unfocusedLabelColor = WHITE,
+                    focusedBorderColor = WHITE, unfocusedBorderColor = WHITE.copy(alpha = .35f)))
+            Text("Se cifra con Android Keystore. No se añade al APK ni a GitHub. Para uso personal de prueba.",
+                color = WHITE.copy(alpha = .75f), fontSize = 11.sp)
+            MotusButton("Guardar clave", Modifier.fillMaxWidth(), enabled = apiKey.isNotBlank()) {
+                try {
+                    LocalKeyVault.save(ctx, apiKey); apiKey = ""; hasKey = true
+                    status = "Clave guardada localmente."
+                } catch (_: Exception) { status = "No se pudo guardar la clave." }
+            }
+            TextButton(onClick = {
+                LocalKeyVault.save(ctx, ""); hasKey = false; status = "Clave borrada."
+            }) { Text("Borrar clave", color = WHITE) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = consent, onCheckedChange = {
+                    consent = it; MotusStore.saveConsent(ctx, it)
+                }, colors = CheckboxDefaults.colors(checkedColor = GREEN, uncheckedColor = WHITE))
+                Text("Autorizo enviar mis datos físicos a Gemini para generar rutinas.",
+                    color = WHITE, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            }
+            Text("Se enviarán edad, altura, peso, % de grasa (si se indicó), meta, nivel y limitaciones. " +
+                "Nunca el nombre ni la foto. Google procesará la solicitud según las condiciones de su servicio.",
+                color = WHITE.copy(alpha = .72f), fontSize = 11.sp)
+            if (status.isNotEmpty()) Text(status, color = YELLOW, fontSize = 12.sp)
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("MOTUS v0.1", color = WHITE, fontSize = 18.sp)
+            Text("Creada por Alex Chavarin · Con asistencia de ChatGPT",
+                color = WHITE.copy(alpha = .8f), fontSize = 12.sp)
+        }
+    }
+}
