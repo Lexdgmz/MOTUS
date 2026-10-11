@@ -76,18 +76,56 @@ fun LiquidEntranceScreen(onEnter: () -> Unit) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFFF9F8F6))) {
-        Image(
-            painter = painterResource(R.drawable.welcome_embossed),
-            contentDescription = null, modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
-        )
-        if (videoId != 0) {
+    Box(Modifier.fillMaxSize().background(Color(0xFFF4F4F4))) {
+        if (videoId == 0) {
+            Image(
+                painter = painterResource(R.drawable.welcome_embossed),
+                contentDescription = null, modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            // The original movie is landscape. A central 64% viewport shows
+            // more of the glass mannequin while keeping title and CTA unobscured.
             AndroidView(
                 factory = { WelcomeVideoView(it, videoId) },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.align(Alignment.Center)
+                    .fillMaxWidth().fillMaxHeight(.64f),
                 onRelease = { it.release() }
             )
+            Box(
+                Modifier.align(Alignment.Center)
+                    .fillMaxWidth().fillMaxHeight(.64f)
+                    .background(Brush.verticalGradient(
+                        0f to Color(0xFFF4F4F4),
+                        .13f to Color.Transparent,
+                        .85f to Color.Transparent,
+                        1f to Color(0xFFF4F4F4)
+                    ))
+            )
+        }
+        // Water ripple radiates beyond the button rather than being clipped
+        // inside its rounded outline. It never intercepts tap events.
+        Canvas(Modifier.fillMaxSize()) {
+            if (wave.value > 0f && wave.value < 1f) {
+                val point = Offset(size.width / 2f, size.height - 129.dp.toPx())
+                for (i in 0..2) {
+                    val progress = (wave.value - i * .16f).coerceIn(0f, 1f)
+                    if (progress > 0f && progress < 1f) {
+                        drawCircle(
+                            color = Color.White.copy(alpha = (1f - progress) * .62f),
+                            radius = 42.dp.toPx() + progress * size.height * .68f,
+                            center = point,
+                            style = Stroke(width = (2.8f - progress * 1.2f).dp.toPx())
+                        )
+                        drawCircle(
+                            color = Color(0xFFB9975B).copy(alpha = (1f - progress) * .34f),
+                            radius = 46.dp.toPx() + progress * size.height * .68f,
+                            center = point,
+                            style = Stroke(width = 1.4.dp.toPx())
+                        )
+                    }
+                }
+            }
         }
         Text(
             "MOTUS",
@@ -96,8 +134,8 @@ fun LiquidEntranceScreen(onEnter: () -> Unit) {
             style = TextStyle(
                 brush = Brush.linearGradient(
                     colors = listOf(
-                        Color(0xFF795124), Color(0xFFD8AA56), Color(0xFFFFF0BE),
-                        Color(0xFFA77328), Color(0xFFEECA7A)
+                        Color(0xFF70430D), Color(0xFFC58B31), Color(0xFFFFE6A8),
+                        Color(0xFF925819), Color(0xFFD7A652)
                     ),
                     start = Offset(shine, 0f), end = Offset(shine + 420f, 120f)
                 ),
