@@ -25,7 +25,8 @@ data class MotusPalette(
     val glass: Color = Color.White,
     val glassEdge: Color = Color.White,
     val glassText: Color = text,
-    val lightStatusIcons: Boolean = false
+    val lightStatusIcons: Boolean = false,
+    val oled: Boolean = false
 )
 
 object MotusStyle {
@@ -53,7 +54,34 @@ object MotusStyle {
             Color(0xFF9CD9FF), Color(0xFFFFCD79), Color(0xFF72E1B0), Color(0xFFFF5757),
             text=Color.White, onLight=Color(0xFF31162F))
     )
-    var current by mutableStateOf(themes.first())
+    private var selectedTheme by mutableStateOf(themes.first())
+    var oledEnabled by mutableStateOf(false)
         private set
-    fun select(id: String) { current = themes.firstOrNull { it.id == id } ?: themes.first() }
+
+    // OLED is independent of the selected color palette. The saved theme
+    // supplies the accent while backgrounds are real black and text is ivory.
+    val current: MotusPalette
+        get() {
+            val base = selectedTheme
+            if (!oledEnabled) return base
+            val accessibleAccent = when (base.id) {
+                "sunset" -> Color(0xFFFFB077)
+                "cosmos" -> Color(0xFFC5B5FF)
+                "forest" -> Color(0xFF75E8C7)
+                "rose" -> Color(0xFFFFAAC6)
+                else -> Color(0xFFFFC48F)
+            }
+            return base.copy(
+                top = Color.Black, middle = Color.Black, bottom = Color.Black,
+                glow = accessibleAccent, action = accessibleAccent,
+                text = Color(0xFFFFF8ED), onLight = Color(0xFF17120F),
+                glass = Color(0xFFFFF8ED), glassEdge = Color(0xFFFFE6C9),
+                glassText = Color(0xFFFFF8ED),
+                lightStatusIcons = false, oled = true
+            )
+        }
+    fun select(id: String) {
+        selectedTheme = themes.firstOrNull { it.id == id } ?: themes.first()
+    }
+    fun setOled(enabled: Boolean) { oledEnabled = enabled }
 }

@@ -146,6 +146,9 @@ object MotusStore {
     fun saveGymMinutes(c: Context, value: Int) = prefs(c).edit().putInt("gym_minutes", value.coerceIn(30, 240)).apply()
     fun themeId(c: Context) = prefs(c).getString("motus_theme", "sunset") ?: "sunset"
     fun saveTheme(c: Context, id: String) = prefs(c).edit().putString("motus_theme", id).apply()
+    fun oledEnabled(c: Context) = prefs(c).getBoolean("motus_oled", false)
+    fun saveOled(c: Context, enabled: Boolean) =
+        prefs(c).edit().putBoolean("motus_oled", enabled).apply()
     fun hasConsent(c: Context) = prefs(c).getBoolean("gemini_consent", false)
     fun saveConsent(c: Context, agree: Boolean) = prefs(c).edit().putBoolean("gemini_consent", agree).apply()
     fun saveWorkout(c: Context, list: List<WorkoutExercise>) {
