@@ -8,6 +8,10 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
 import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
+import java.time.DayOfWeek
+import java.time.temporal.TemporalAdjusters
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -23,7 +27,11 @@ data class FitnessProfile(
     val goal: String = "Aumentar músculo",
     val experience: String = "Principiante",
     val daysPerWeek: Int = 3,
-    val limitations: String = ""
+    val limitations: String = "",
+    val targetWeightKg: Float? = null,
+    val targetBodyFat: Float? = null,
+    val initialWeightKg: Float = 0f,
+    val initialBodyFat: Float? = null
 )
 
 data class WorkoutExercise(
@@ -72,6 +80,10 @@ object MotusStore {
             put("weight", p.weightKg.toDouble()); put("bodyFat", p.bodyFat?.toDouble() ?: JSONObject.NULL)
             put("goal", p.goal); put("experience", p.experience)
             put("days", p.daysPerWeek); put("limitations", p.limitations)
+            put("targetWeight", p.targetWeightKg?.toDouble() ?: JSONObject.NULL)
+            put("targetFat", p.targetBodyFat?.toDouble() ?: JSONObject.NULL)
+            put("startWeight", p.initialWeightKg.toDouble())
+            put("startFat", p.initialBodyFat?.toDouble() ?: JSONObject.NULL)
         }.toString()).apply()
     }
     fun getProfile(c: Context): FitnessProfile {
@@ -81,9 +93,18 @@ object MotusStore {
             heightCm = j.optInt("height", 170), weightKg = j.optDouble("weight", 70.0).toFloat(),
             bodyFat = if (j.isNull("bodyFat") || !j.has("bodyFat")) null else j.optDouble("bodyFat").toFloat(),
             goal = j.optString("goal", "Aumentar músculo"), experience = j.optString("experience", "Principiante"),
-            daysPerWeek = j.optInt("days", 3), limitations = j.optString("limitations", "")
+            daysPerWeek = j.optInt("days", 3), limitations = j.optString("limitations", ""),
+            targetWeightKg = if (!j.has("targetWeight") || j.isNull("targetWeight")) null else j.optDouble("targetWeight").toFloat(),
+            targetBodyFat = if (!j.has("targetFat") || j.isNull("targetFat")) null else j.optDouble("targetFat").toFloat(),
+            initialWeightKg = j.optDouble("startWeight", j.optDouble("weight", 70.0)).toFloat(),
+            initialBodyFat = if (j.has("startFat") && !j.isNull("startFat")) j.optDouble("startFat").toFloat()
+                else if (j.has("bodyFat") && !j.isNull("bodyFat")) j.optDouble("bodyFat").toFloat() else null
         )
     }
+    fun notificationsEnabled(c: Context) = prefs(c).getBoolean("notifications", true)
+    fun setNotificationsEnabled(c: Context, enabled: Boolean) = prefs(c).edit().putBoolean("notifications", enabled).apply()
+    fun vibrateEnabled(c: Context) = prefs(c).getBoolean("vibrate", true)
+    fun setVibrateEnabled(c: Context, enabled: Boolean) = prefs(c).edit().putBoolean("vibrate", enabled).apply()
     fun restSeconds(c: Context) = prefs(c).getInt("rest", 60)
     fun saveRest(c: Context, value: Int) = prefs(c).edit().putInt("rest", value).apply()
     fun hasConsent(c: Context) = prefs(c).getBoolean("gemini_consent", false)
@@ -109,11 +130,23 @@ object MotusStore {
     fun sessions(c: Context) = prefs(c).getInt("session_count", 0)
     fun minutes(c: Context) = prefs(c).getInt("total_minutes", 0)
     fun lastDate(c: Context) = prefs(c).getString("last_session", "") ?: ""
+    fun sessionsThisWeek(c: Context): Int {
+        val since = LocalDate.now().with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
+        val history = runCatching { JSONArray(prefs(c).getString("session_history", "[]")) }.getOrDefault(JSONArray())
+        return (0 until history.length()).count { i ->
+            val whenDone = Instant.ofEpochMilli(history.optLong(i))
+                .atZone(ZoneId.systemDefault()).toLocalDate()
+            !whenDone.isBefore(since)
+        }
+    }
     fun logSession(c: Context, duration: Int) {
         val p = prefs(c)
+        val history = runCatching { JSONArray(p.getString("session_history", "[]")) }.getOrDefault(JSONArray())
+        history.put(System.currentTimeMillis())
         p.edit().putInt("session_count", sessions(c) + 1)
             .putInt("total_minutes", minutes(c) + duration)
-            .putString("last_session", LocalDate.now().toString()).apply()
+            .putString("last_session", LocalDate.now().toString())
+            .putString("session_history", history.toString()).apply()
     }
 }
 

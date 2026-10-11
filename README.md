@@ -1,113 +1,73 @@
-# MOTUS | Tu movimiento. Tu ritmo.
-
-Aplicación Android de entrenamiento en Kotlin y Jetpack Compose. **Versión 0.1, prototipo inicial.**
+# MOTUS v0.2 · Android · GitHub Actions
 
 **Creada por Alex Chavarin · Con asistencia de ChatGPT.**
 
-## Lo que funciona ahora
+Proyecto Android en Kotlin + Jetpack Compose, listo para *intentar compilar* en GitHub Actions. El código se ha revisado estáticamente; el APK debe verificarse en tu cuenta GitHub, ya que este entorno no tiene el SDK Android/Gradle para compilarlo.
 
-- Pantalla de bienvenida con icono de mancuerna en vidrio esmerilado.
-- Registro de avatar, nombre, edad, peso, altura, % de grasa opcional, meta, experiencia, días disponibles y limitaciones.
-- Datos del perfil almacenados en el teléfono; no se requiere cuenta.
-- Home con tarjeta «¡Estoy en el gym!».
-- Selección de sesión de 30 a 90 min.
-- Rutina local funcional, aun sin internet, y posibilidad de pedir una nueva a Gemini.
-- Pantalla de entrenamiento: ilustración esquemática animada, series, cuenta regresiva, pausar, completar serie.
-- Descansos con un gran reloj circular color azul, configurables en Ajustes (30/45/60/90 s).
-- Histórico básico de sesiones y minutos, almacenado de forma local.
-- Clave personal de Gemini cifrada con Android Keystore (uso de prueba), sin incluirla en el repositorio.
-- GitHub Actions: compila el APK al recibir un cambio en `main` o al ejecutar manualmente.
+## Cambios frente a v0.1
 
-## Próximas versiones
+- Bienvenida editorial de pantalla completa. Usa la foto del usuario cuando ya se registró y una ilustración de cristal predeterminada antes de tenerla; ahora se muestra al abrir MOTUS y lleva a Home si existe un perfil.
+- Vista grande de la fotografía elegida en Perfil (además del avatar redondo).
+- Se eliminó el icono decorativo de la tarjeta central; ahora hay una gráfica real de **valor inicial / valor actual / meta**. Edita el perfil y añade **peso objetivo** o **porcentaje objetivo de grasa**. Para resistencia, cuenta sesiones registradas en la semana actual.
+- Seis ilustraciones originales de atletas con aspecto de cristal: caminadora, sentadilla, jalón, press, bicicleta y curl. Tienen microanimación de desplazamiento suave, **todavía NO son animaciones anatómicas de cada repetición**. No deben tomarse como instrucciones de técnica.
+- Gemini: consulta `/v1beta/models` con la clave de usuario, verifica `supportedGenerationMethods`, elige modelos compatibles y prueba otro si el anterior devuelve 404. Conserva detalles de error más claros y la rutina local como alternativa. Google puede seguir dando 404 incluso para modelos publicados, o agotar cuotas.
+- Si la clave y el consentimiento están configurados, se consulta Gemini **automáticamente** al seleccionar el tiempo en «¡Estoy en el gym!»; puede volver a intentarse manualmente.
+- Descanso: permiso de notificación Android 13+, notificación persistente durante el descanso y aviso de «Descanso terminado» con nombre del siguiente ejercicio o serie. Implementación con foreground service `shortService` para descansos de 30–90 s. Los sistemas con ahorro agresivo de batería pueden retrasar avisos.
+- Preferencias de avisos y vibración en Configuración; para vibración del canal ya creado, Android puede requerir cambiarla también en Ajustes del sistema.
+- Cuenta regresiva calculada con reloj monotónico, evitando desajustes por recomposiciones mientras el proceso sigue vivo.
+- Conserva el mismo `applicationId` y preferencias locales de v0.1, siempre que Android permita actualizar sin desinstalar.
 
-- Controles reales del reproductor multimedia del teléfono (permiso de acceso a notificaciones/sesiones multimedia cuando proceda).
-- Catálogo de demostraciones específicas para cada ejercicio (la animación v0.1 es genérica y orientativa).
-- Historial detallado de cargas, repeticiones, RPE, calendarios y evolución semanal.
-- Revisión de seguridad y programas progresivos por grupo muscular.
-- Firma persistente de APK, para actualizar sin reinstalar ni perder datos.
-- Integración Gemini apta para distribución mediante Firebase AI Logic + App Check o backend propio.
+## Subirlo a tu repositorio EXISTENTE
 
-## Requisitos de compilación
+Repositorio: `https://github.com/Lexdgmz/MOTUS` (privado).
 
-- GitHub Actions (incluido, **sin necesidad de tener Android Studio**).
-- Java 17, Gradle 8.13, Android SDK 36; GitHub los instala.
-- AGP 8.13.2 + Kotlin 2.2.20 + Compose BOM 2025.09.00.
-- Android 8.0 (API 26) o posterior.
+**Camino A: desde computadora, sin terminal**
+1. Descarga `MOTUS-GitHub-v0.2.zip` y descomprímelo en tu computadora.
+2. Dentro de la carpeta descomprimida, **selecciona su contenido** (archivos y carpetas, incluida `.github`; NO selecciones solo la carpeta padre).
+3. En GitHub: `MOTUS → Code → Add file → Upload files` y arrastra todos los archivos y carpetas al área de subida, sustituyendo los anteriores.
+4. Si la interfaz web impide sobrescribir algún archivo, usa el camino B.
+5. Confirma con `Commit changes` en `main`. Después abre `Actions` y la nueva ejecución.
 
-## Crear el repositorio y subir la app
-
-1. Abre <https://github.com/new> y crea un repositorio **MOTUS** (privado recomendado). No actives «Add a README», `.gitignore` ni licencia: el ZIP ya incluye archivos propios.
-2. Descomprime `MOTUS-GitHub-v0.1.zip` y sube **el contenido** de la carpeta a la raíz del repositorio. Deben verse las rutas `app/`, `.github/workflows/android.yml`, `build.gradle.kts`, etc. No subas el ZIP sin extraer si quieres que GitHub compile.
-3. Confirma los archivos en la rama `main`.
-4. Abre la pestaña **Actions** y entra en **MOTUS · Compilar APK**. Si GitHub pregunta si habilitar flujos de trabajo, autorízalo.
-5. Al terminar en verde, abre la ejecución y baja hasta **Artifacts**. Descarga `MOTUS-v0.1-debug-APK`, descomprime el ZIP del artifact e instala `app-debug.apk` en Android.
-
-### Si estás usando solamente el teléfono
-
-Para trabajar sin computadora, empieza con el repositorio vacío y haz esto:
-
-1. En la página del repositorio, elige **uploading an existing file**, selecciona `MOTUS-GitHub-v0.1.zip` desde la carpeta Descargas y pulsa **Commit changes**. Eso crea la rama `main` con el ZIP.
-2. Abre **Code → Codespaces → Create codespace on main** (si tu cuenta tiene acceso).
-3. En la terminal del Codespace ejecuta estos comandos para extraer todos los archivos en la raíz y subirlos a GitHub:
+**Camino B: fiable con GitHub Codespaces**
+1. En `MOTUS → Code → Add file → Upload files`, sube **solo** `MOTUS-GitHub-v0.2.zip` y confirma el commit.
+2. Abre `Code → Codespaces → Create codespace on main` (puede tener límites/costos según cuenta).
+3. Abre la terminal del Codespace y pega:
 
 ```bash
-unzip -o MOTUS-GitHub-v0.1.zip
-rm MOTUS-GitHub-v0.1.zip
-git add .
-git commit -m "Inicializar MOTUS v0.1"
+unzip -o MOTUS-GitHub-v0.2.zip -d .
+rm -f MOTUS-GitHub-v0.2.zip
+git add -A
+git commit -m "Actualizar MOTUS a v0.2"
 git push origin main
 ```
 
-Si subes el archivo con otro nombre, cambia el nombre en los comandos. En ciertas interfaces móviles, subir carpetas completas desde «Upload files» no funciona; Codespaces permite descomprimir desde la terminal.
+4. Ve a **Actions → MOTUS - Compilar APK**. Si termina en verde, abre la ejecución y descarga `MOTUS-v0.2-debug-APK` en Artifacts. Descomprime el artifact para obtener `app-debug.apk`.
 
-## Gemini
+**Nota:** subir solo el ZIP sin descomprimirlo NO actualiza el código que compila GitHub. Si GitHub ejecuta un workflow al subir inicialmente el ZIP, ignora esa ejecución; la nueva versión se compilará cuando esté extraído y confirmado el proyecto.
 
-1. Genera una clave en <https://aistudio.google.com/api-keys>.
-2. En MOTUS abre **Configuración → Gemini AI**.
-3. Pega tu clave y pulsa **Guardar clave** (permanece cifrada localmente en el teléfono).
-4. Lee y acepta el consentimiento opcional para que se envíen **solo** tus medidas, meta, experiencia y limitaciones.
-5. En **¡Estoy en el gym! → Ver mi rutina → Personalizar con Gemini ✦** se solicita una sesión a Gemini Flash.
+## Gemini y privacidad
 
-**Seguridad:** nunca pegues la clave en un issue, captura, commit o GitHub Actions. Un secreto de GitHub que se incorpore al código/BuildConfig también puede extraerse del APK. La modalidad actual es «bring your own key» para uso personal en prototipo. Para distribuir a terceros, crear integración protegida con cuotas, autenticación y límites de costo. Google procesa los datos enviados bajo sus condiciones de uso.
+- **No subas tu clave** de AI Studio a GitHub, ni como texto en un archivo ni en `BuildConfig`. La introduces dentro de MOTUS en Configuración, con un consentimiento específico para compartir las métricas físicas con Gemini.
+- Se guarda cifrada localmente con Android Keystore para uso individual de pruebas. Las llamadas salen directamente del teléfono usando tu clave. **No es un método adecuado para publicar una app multiusuario.** Para publicar, integrar Firebase AI Logic + App Check o un backend autenticado con límites de gasto.
+- No se envía el nombre ni la fotografía a Gemini. Datos enviados: edad, medidas, objetivo, experiencia, días y limitaciones.
+- Si la API está inaccesible, la sesión local sigue disponible sin Internet.
+- La disponibilidad y facturación de modelos dependen de Google AI Studio y de tu proyecto. Este proyecto **no asegura** que un 404 externo pueda resolverse si el proveedor falla.
 
-Si no hay clave, internet, cuota o consentimiento, funciona la rutina local. La IA solo selecciona IDs de un catálogo validado; la app limita series, descansos y duración.
+## Instalar sin perder los datos
 
-## Notas importantes de v0.1
+El APK debug de GitHub puede estar firmado con una clave distinta en cada runner. Si Android indica «la app no se instaló» por un conflicto de firma, **no desinstales inmediatamente si te importan tus datos**: la desinstalación elimina el perfil, el historial y la clave local. Antes de usar actualizaciones habituales hace falta firma persistente y respaldo/exportación de datos.
 
-- **APK de depuración.** Los runners de GitHub podrían firmar cada APK con un certificado debug diferente: las siguientes compilaciones podrían requerir desinstalar la anterior, lo cual borra los datos locales. Configuraremos firma estable en una versión posterior antes de confiar datos de larga duración.
-- **Sin revisión de ejecución real todavía:** este ZIP está preparado para que GitHub haga la compilación inicial. Si una dependencia o API arroja error en Actions, comparte el registro y lo corregimos.
-- El registro de sesiones cuenta entrenamientos terminados, no ejercicios parciales. El tiempo registrado es el tiempo transcurrido, no el seleccionado.
-- La foto se copia al almacenamiento interno privado de la app y jamás se manda a Gemini.
-- No usar para prescribir ejercicio ante lesiones, embarazo u otras condiciones médicas sin orientación profesional; interrumpe ante dolor o mareos.
-- Al no tener cuenta, los datos no se sincronizan y se pierden si desinstalas la app. La copia de seguridad será una función futura.
+## Archivos principales
 
-## Colores
+- `.github/workflows/android.yml`: compila debug con Java 17, Gradle 8.13 y SDK 36.
+- `app/src/main/java/com/alexchavarin/motus/MainActivity.kt`: pantallas, temporizadores y navegación.
+- `.../MotusData.kt`: perfil y datos persistidos.
+- `.../GoalProgressCard.kt`: comparación cuantitativa de meta y estado actual.
+- `.../GeminiService.kt`: consulta dinámica de modelos + respuesta de rutina segura del catálogo.
+- `.../GlassExerciseVisual.kt`: assets de cristal y efecto suave de movimiento.
+- `.../WorkoutRestService.kt`: notificaciones de descanso con servicio de corta duración.
+- `app/src/main/res/drawable-nodpi/glass_*.webp`: seis ilustraciones de cristal.
 
-| Rol | Color |
-| --- | --- |
-| Naranja principal | `#FD9426` |
-| Azul descanso | `#5FC9F8` |
-| Azul funcional | `#147EFB` |
-| Amarillo aviso | `#FECB2E` |
-| Rosa final de cuenta | `#FC3158` |
-| Verde éxito | `#53D769` |
-| Rojo error | `#FC3D39` |
-| Gris | `#8E8E93` |
+## Notas de seguridad
 
-## Estructura
-
-```
-.github/workflows/android.yml         Compilación en GitHub
-app/build.gradle.kts                 Dependencias y SDK
-app/src/main/AndroidManifest.xml    App Android
-app/src/main/java/com/alexchavarin/motus/
-  MainActivity.kt                    Interfaz y navegación Compose
-  MotusData.kt                       Perfil, progreso, rutinas, cifrado
-  GeminiService.kt                   Solicitud REST a Gemini
-app/src/main/res/drawable-nodpi/     Icono MOTUS
-icono-MOTUS.png                      Icono original incluido
-```
-
-## Creditos
-
-Diseño y concepto: Alex Chavarin. Desarrollo asistido por ChatGPT. Icono de mancuerna en vidrio esmerilado creado para MOTUS.
+Es una herramienta de actividad física general. Las recomendaciones de IA no están validadas individualmente por un profesional. No utilizar ante lesiones o situaciones de riesgo sin consultar a un profesional; detenerse ante dolor o mareo. Las figuras visuales son decorativas e ilustrativas.
