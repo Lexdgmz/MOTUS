@@ -309,6 +309,9 @@ private fun MotusApp() {
         val elapsed = ((System.currentTimeMillis() - startTime) / 60000).toInt().coerceAtLeast(1)
         completedMinutes = elapsed
         WorkoutRestService.cancel(ctx)
+        if (sport == MotusSport.WALK || sport == MotusSport.RUN || sport == MotusSport.CYCLE) {
+            GpsProgressStore.complete(ctx, startTime)
+        }
         MotusStore.logSession(ctx, elapsed)
         version += 1; running = false; sessionActive = false
         MotusStore.clearActiveSession(ctx)
@@ -414,6 +417,7 @@ private fun MotusApp() {
                 })
             "session" -> SessionScreen(workout.getOrNull(sessionIndex), sessionIndex,
                 workout.size, currentSet, segment, seconds, segmentTotal, running,
+                sport, startTime,
                 nextExercise = nextExerciseTitle(), onPause = {
                     if (running) {
                         seconds = ((deadline - System.currentTimeMillis() + 999L) / 1000L)
@@ -882,6 +886,15 @@ private fun HistoryScreen(onBack: () -> Unit, onGym: () -> Unit,
             Text("Última sesión", color=WHITE.copy(alpha=.82f))
             Text(MotusStore.lastDate(ctx).ifBlank { "Sin entrenamientos todavía" }, color=WHITE, fontSize=25.sp)
         }
+        val lastGps = GpsProgressStore.last(ctx)
+        if (lastGps.start > 0L && lastGps.points.isNotEmpty()) {
+            Glass(Modifier.fillMaxWidth()) {
+                Text("ÚLTIMA RUTA GPS", color=WHITE, fontSize=17.sp)
+                Text(String.format(java.util.Locale.getDefault(), "%.2f km registrados", lastGps.meters/1000.0),
+                    color=WHITE, fontSize=27.sp)
+                Text("Distancia registrada desde el teléfono", color=WHITE.copy(alpha=.73f), fontSize=12.sp)
+            }
+        }
         Glass(Modifier.fillMaxWidth()) {
             Text("MEDALLAS", color=WHITE, fontSize=22.sp)
             Text("Se desbloquean con sesiones y minutos registrados.", color=WHITE.copy(alpha=.78f), fontSize=12.sp)
@@ -936,7 +949,7 @@ private fun GymScreen(minutes: Int, sport: MotusSport, onSport: (MotusSport) -> 
             Text("Puedes elegir de 30 minutos a 4 horas, en intervalos de 15 minutos.",
                 color = WHITE.copy(alpha = .79f), fontSize = 12.sp)
         }
-        Text(if (sport == MotusSport.GYM) "Calienta antes de empezar y detente ante dolor, mareo o malestar." else "Alpha: el plan funciona por tiempo. El GPS, los largos y los datos en vivo del reloj se integrarán en otra versión.",
+        Text(if (sport == MotusSport.GYM) "Calienta antes de empezar y detente ante dolor, mareo o malestar." else "Alpha 3: caminar, correr y ciclismo permiten activar GPS en la sesión (solo mientras esa pantalla esté abierta). Natación y Wear OS siguen pendientes.",
             color = WHITE.copy(alpha = .80f), fontSize = 13.sp)
         if (error.isNotBlank()) Text(error, color = YELLOW)
         MotusButton("Ver mi rutina de hoy →", Modifier.fillMaxWidth(), onClick = onNext)
@@ -1041,6 +1054,7 @@ private fun CircularCountdown(seconds: Int, total: Int, isRest: Boolean) {
 @Composable
 private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int,
     segment: String, seconds: Int, segmentTotal: Int, running: Boolean,
+    sport: MotusSport, started: Long,
     nextExercise: String, onPause: () -> Unit, onSkip: () -> Unit,
     onSkipExercise: () -> Unit, onExit: () -> Unit) {
     if (ex == null) return
@@ -1075,6 +1089,7 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                     Text("Saltar este ejercicio →", color=WHITE)
                 }
             }
+        MotusGpsPanel(started, sport, running)
         MotusMusicPlayer(compact=true)
     }
 }
