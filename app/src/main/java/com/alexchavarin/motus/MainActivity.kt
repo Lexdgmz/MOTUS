@@ -367,7 +367,7 @@ private fun MotusApp() {
     MotusBackdrop {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         when (screen) {
-            "welcome" -> WelcomeScreen {
+            "welcome" -> LiquidEntranceScreen {
                 scope.launch {
                     glassCurtain.animateTo(1f, tween(500))
                     screen = if (MotusStore.hasProfile(ctx)) "home" else "profile"

@@ -1,23 +1,24 @@
-# MOTUS v0.6 — Sesiones persistentes + cápsula de cristal
+# MOTUS 1.0 · Alpha 1 (rama alpha-1.0)
 
-Proyecto Android Kotlin + Jetpack Compose listo para subir a GitHub.
+Este es un **primer paquete instalable de pruebas**, construido sobre MOTUS v0.6.
 
-## Cambios
-- El entrenamiento no termina al cambiar de tema o de pestaña: el estado activo se guarda localmente.
-- Cápsula de cristal sobre la navegación para recuperar una sesión minimizada.
-- Se conserva el contador al navegar y se restaura después de reiniciar la aplicación (salvo cambio manual del reloj del sistema).
-- Barra inferior global en Inicio, Gym, Evolución, Historial, Ajustes, sesión y otras vistas. No se duplica; en edición de perfil permanece visible si ya existe perfil.
-- Mismo temporizador minimalista para ejercicio y descanso.
-- Vidrio transparente con borde fino.
-- Bienvenida simplificada a «Bienvenido».
-- Reproductor con portada de álbum difuminada como fondo si la sesión multimedia proporciona la imagen; sin portada se usa el panel del tema.
-- Conserva cuatro temas, cámara local, Health Connect, Gemini y datos guardados de v0.5.
+## Incluye en esta alfa
+- Entrada interactiva con gran superficie de vidrio líquido anclada en toda la base. Arrastra **hacia el centro de la pantalla** hasta revelar «¡Vamos!» y suelta para entrar; un gesto corto vuelve con muelle.
+- Cuatro temas y sus gradientes animados, perfil, rutina de gimnasio local/Gemini, ejercicio, temporizador, música y progreso heredados de v0.6.
+- Persistencia de la sesión y cápsula para retomarla, heredadas de v0.6.
+- Workflow limitado a la rama `alpha-1.0`, sin construir en `main`.
+- APK instalable **junto** a MOTUS estable: usa identificador de aplicación `com.alexchavarin.motus.alpha`. Por ser otra app, no accede a los datos guardados por MOTUS estable.
 
-## Instalación / compilación
-1. Sube este ZIP a la raíz de `Lexdgmz/MOTUS` como archivo temporal.
-2. Abre un Codespace y ejecuta `git pull --rebase origin main` si no hay cambios locales sin guardar.
-3. Ejecuta `unzip -o MOTUS-GitHub-v0.6.zip -d .` y `rm MOTUS-GitHub-v0.6.zip`.
-4. Ejecuta `git add -A && git commit -m "MOTUS v0.6" && git push origin main`.
-5. Revisa Actions > Artifacts y descarga el APK si el build finaliza correctamente.
+## Todavía NO incluye
+- Seguimiento multideporte GPS real, app MOTUS Wear, medallas, logo nuevo de M y reproducción del efecto original por shader. Todo ello está en el PRD y requiere implementación, pruebas y permisos independientes.
+- No es MOTUS 1.0 definitiva, ni una prueba de integración con Galaxy Watch 5.
 
-**Seguridad:** La clave incluida en `signing/` es únicamente de pruebas, no apta para distribuir una versión pública. Evita desinstalar MOTUS antes de revisar que tus datos estén respaldados. **Estado:** comprobación textual, XML y YAML realizada; compilación Android no ejecutada en este entorno.
+## Instalación en GitHub
+1. Selecciona la rama `alpha-1.0` en `Lexdgmz/MOTUS`.
+2. Sube `MOTUS-1.0-Alpha1-GitHub.zip` al directorio raíz del **branch de pruebas**.
+3. En Codespaces abre una terminal con la rama `alpha-1.0`, ejecuta `git status` y comprueba que esté limpio.
+4. Ejecuta `git pull --rebase origin alpha-1.0`, luego `unzip -o MOTUS-1.0-Alpha1-GitHub.zip -d .`, `rm MOTUS-1.0-Alpha1-GitHub.zip`.
+5. Ejecuta `git add -A && git commit -m "MOTUS Alpha 1" && git push origin alpha-1.0`.
+6. Abre Actions, selecciona la ejecución de la rama `alpha-1.0`, descarga el APK de Artifacts después de compilar correctamente.
+
+**Seguridad:** la clave de firma incluida es SOLO de pruebas, nunca la uses en producción. No compartas tu clave de Gemini. El APK se compilará en GitHub; aquí no se dispone de Android SDK para garantizar que el código compila. En caso de fallo, comparte el primer error real de compilación.
