@@ -92,8 +92,10 @@ fun LiquidEntranceScreen(onEnter: () -> Unit) {
     }
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Capture the BoxWithConstraints width here, before entering nested BoxScope.
+        val availableWidthDp = maxWidth
         val density = LocalDensity.current
-        val widthPx = with(density) { maxWidth.toPx() }
+        val widthPx = with(density) { availableWidthDp.toPx() }
         val heightPx = with(density) { maxHeight.toPx() }
         val maxRise = heightPx * .43f
         val progress = (rise / maxRise).coerceIn(0f, 1f)
@@ -120,7 +122,7 @@ fun LiquidEntranceScreen(onEnter: () -> Unit) {
                 end = Offset(465f + glintShift, 74f)
             )
             Text(
-                text = "MOTUS", fontSize = if (maxWidth < 350.dp) 46.sp else 55.sp,
+                text = "MOTUS", fontSize = if (availableWidthDp < 350.dp) 46.sp else 55.sp,
                 letterSpacing = 6.sp, fontWeight = FontWeight.Light,
                 style = TextStyle(
                     brush = metallic,
@@ -251,7 +253,7 @@ fun LiquidEntranceScreen(onEnter: () -> Unit) {
 
             Column(
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .offset(x = ((fingerX - .5f) * maxWidth.value * .28f).dp)
+                    .offset(x = ((fingerX - .5f) * availableWidthDp.value * .28f).dp)
                     .navigationBarsPadding().padding(bottom = 62.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
