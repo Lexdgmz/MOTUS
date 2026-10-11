@@ -73,6 +73,19 @@ object ExerciseCatalog {
     )
 }
 
+
+/** Serialized active workout checkpoint. Kept separate from the user's saved routine. */
+data class ActiveWorkoutState(
+    val exerciseIndex: Int,
+    val setIndex: Int,
+    val segment: String,
+    val remainingSec: Int,
+    val totalSec: Int,
+    val deadlineEpochMs: Long,
+    val running: Boolean,
+    val startedEpochMs: Long
+)
+
 object MotusStore {
     private const val PREFS = "motus_settings"
     private fun prefs(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -135,6 +148,28 @@ object MotusStore {
             WorkoutExercise(id, j.optInt("sets", 2).coerceIn(1, 5), j.optString("reps", "10"),
                 j.optInt("work", 45).coerceIn(20, 900), j.optInt("rest", 60).coerceIn(60, 300))
         }
+    }
+    fun saveActiveSession(c: Context, s: ActiveWorkoutState) {
+        prefs(c).edit().putString("active_workout", JSONObject().apply {
+            put("exercise", s.exerciseIndex); put("set", s.setIndex)
+            put("segment", s.segment); put("seconds", s.remainingSec)
+            put("total", s.totalSec); put("deadline", s.deadlineEpochMs)
+            put("running", s.running); put("started", s.startedEpochMs)
+        }.toString()).apply()
+    }
+    fun getActiveSession(c: Context): ActiveWorkoutState? {
+        val saved = prefs(c).getString("active_workout", null) ?: return null
+        return runCatching {
+            val j = JSONObject(saved)
+            ActiveWorkoutState(
+                j.getInt("exercise"), j.getInt("set"), j.getString("segment"),
+                j.getInt("seconds"), j.getInt("total"), j.getLong("deadline"),
+                j.getBoolean("running"), j.getLong("started")
+            ).takeIf { it.exerciseIndex in getWorkout(c).indices }
+        }.getOrNull()
+    }
+    fun clearActiveSession(c: Context) {
+        prefs(c).edit().remove("active_workout").apply()
     }
     fun sessions(c: Context) = prefs(c).getInt("session_count", 0)
     fun minutes(c: Context) = prefs(c).getInt("total_minutes", 0)

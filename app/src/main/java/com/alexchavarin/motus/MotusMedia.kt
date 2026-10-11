@@ -1,5 +1,6 @@
 package com.alexchavarin.motus
 
+import android.graphics.Bitmap
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -11,6 +12,15 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import android.service.notification.NotificationListenerService
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -31,7 +41,7 @@ import kotlinx.coroutines.delay
 /** System-approved notification listener gives access to active media sessions. */
 class MotusNotificationListener : NotificationListenerService()
 
-data class NowPlaying(val title: String, val artist: String, val isPlaying: Boolean)
+data class NowPlaying(val title: String, val artist: String, val isPlaying: Boolean, val cover: Bitmap?)
 
 object MotusMedia {
     fun granted(context: Context): Boolean =
@@ -52,7 +62,10 @@ object MotusMedia {
             .ifBlank { "Reproducción multimedia" },
             metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST).orEmpty()
                 .ifBlank { c.packageName },
-            c.playbackState?.state == PlaybackState.STATE_PLAYING)
+            c.playbackState?.state == PlaybackState.STATE_PLAYING,
+            metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON))
     }
     fun previous(context: Context) { runCatching { active(context)?.transportControls?.skipToPrevious() } }
     fun toggle(context: Context) { runCatching {
@@ -84,8 +97,17 @@ fun MotusMusicPlayer(compact: Boolean = false) {
     }
     val white = MotusStyle.current.text
     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(27.dp),
-        color = MotusStyle.current.glass.copy(alpha = if (MotusStyle.current.lightStatusIcons) .62f else .18f),
+        color = MotusStyle.current.glass.copy(alpha = if (MotusStyle.current.lightStatusIcons) .30f else .13f),
         border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha = .48f))) {
+        Box(Modifier.fillMaxWidth()) {
+            val artwork = playing?.cover
+            if (artwork != null) {
+                Image(artwork.asImageBitmap(), "Portada del álbum como fondo del reproductor",
+                    Modifier.matchParentSize().blur(22.dp), contentScale = ContentScale.Crop)
+                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
+                    MotusStyle.current.middle.copy(alpha=.78f),
+                    MotusStyle.current.bottom.copy(alpha=.88f)))))
+            }
         Column(Modifier.fillMaxWidth().padding(if (compact) 12.dp else 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -121,6 +143,7 @@ fun MotusMusicPlayer(compact: Boolean = false) {
                     }
                 }
             }
+        }
         }
     }
 }
