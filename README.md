@@ -1,64 +1,67 @@
-# MOTUS v0.3 · Android · GitHub Actions
+# MOTUS v0.4 · Actualización para GitHub Actions
 
-Aplicación fitness nativa para Android, desarrollada en Kotlin y Jetpack Compose. **Creada por Alex Chavarin · Con asistencia de ChatGPT**.
+App de entrenamiento Android en Kotlin y Jetpack Compose. Creada por **Alex Chavarin**, con asistencia de ChatGPT.
 
-## Qué cambia en v0.3
+## Cambios implementados
 
-- **Inicio**: imagen grande del usuario en formato editorial (toque sobre ella para editar el perfil); se eliminan las dos tarjetas redundantes «Tu evolución» y «Tu progreso». Queda acceso directo al gimnasio y controles de música.
-- **Estadísticas («Tu evolución»)**: anillo de progreso y comparación entre punto inicial, estado actual y meta; sesiones completadas, minutos y fecha de último entrenamiento. El progreso sólo se calcula con medidas efectivamente registradas.
-- **Temas**: cambia en Configuración entre **Solar** (naranja/terracota), **Cósmico** (índigo/violeta), **Aurora** (verde/turquesa) y **Atardecer** (borgoña/rosa/coral). Cambian los fondos, botones, acentos, indicadores y otros colores; la selección se guarda en el teléfono.
-- **Música**: reproductor integrado en Inicio, Ejercicio y Configuración. Pausa/reproducción, anterior, siguiente, título y artista de la sesión multimedia activa **si la aplicación de música lo permite**. La primera vez abre los ajustes de Android para autorizar «Acceso a notificaciones» para MOTUS, necesario para acceder a las sesiones multimedia de otras apps. No controla Spotify ni YouTube Music si no publican una sesión compatible; MOTUS no instala ni descarga música.
-- **Estancia en gimnasio**: selector de **30 a 240 minutos** en saltos de 15 minutos, con accesos directos 30, 60, 90, 120, 180 y 240. Se guarda el último valor seleccionado. No significa que debas entrenar durante las cuatro horas; la intensidad se mantiene conservadora.
-- **Descansos**: dos ajustes independientes de **1 a 5 minutos**, uno entre series y otro entre ejercicios. Siguen existiendo temporizador circular y botón de omitir.
-- **Avisos de descanso**: ahora se programan con AlarmManager y BroadcastReceiver, soportando hasta cinco minutos sin el límite de tres minutos de un foreground `shortService`. La app mantiene un contador visual preciso mientras está abierta. **Android puede retrasar las notificaciones en segundo plano** si hay restricciones de batería o no permite alarmas exactas; no se promete puntualidad perfecta.
-- Se mantienen: Gemini mediante clave introducida en la app y consentimiento, rutina local si la IA falla, imágenes de atletas con textura de cristal y guardado local. Las ilustraciones todavía no son tutoriales anatómicos animados completos.
+- **Bienvenida centrada**: «Bienvenido a MOTUS», «¿Estás listo?», «Hoy es un buen día para entrenar.»; botón Comenzar y transición de pantalla a una capa desenfocada que revela la siguiente pantalla.
+- **Pantalla de perfil**: fotografía de avatar y elección entre los cuatro temas (Solar, Cósmico, Aurora, Atardecer) en el mismo flujo inicial. El usuario puede cambiar el tema después en Configuración.
+- **Inicio**: retrato grande con integración de transparencia y degradado, botón «¡Estoy en el gym!» y controles de música que ya existían en v0.3. El avance y la comparación de objetivos permanecen en Estadísticas.
+- **Liquid press**: compresión y rebote elástico de botones principales y superficies seleccionables. Es una aproximación nativa optimizada inspirada en la referencia, no una copia pixel por pixel ni un shader de refracción física.
+- **Lista del entrenamiento**: botón con flechas en cada ejercicio que permite sustituirlo por otro de una categoría compatible **antes de iniciar la sesión**. El cambio se guarda localmente.
+- **Ejercicio activo**: maniquí minimalista de cristal formado por segmentos articulados que se animan en bucle; proporciona orientación visual, **no** una demostración biomecánica validada de técnica.
+- **Descanso**: esfera de cristal líquido con luz, ondas de energía y transparencia/tono que disminuye al terminar el tiempo, vinculada al contador real. Mantiene notificaciones de descanso y control de música.
+- **Resultados visibles**: nueva galería privada en Estadísticas. Permite abrir la cámara del teléfono y guardar fotos de resolución original en archivos locales privados, verlas y eliminarlas. **No sincroniza ni transmite fotografías**.
+- **Pantallas adaptativas**: contenido centrado con ancho máximo en superficies muy amplias y galería con más columnas en tablets. Permite cambiar el tamaño/orientación y conservar la experiencia en pantallas compactas. **No incluye aún interfaz de navegación con control remoto exclusiva para Android TV**.
+- Se conservan Gemini BYOK con clave cifrada localmente, temas, preferencias, registros de sesiones, tiempos 30–240 minutos y descansos de 1–5 minutos.
 
-## Subir a GitHub (repositorio ya existente)
+## Funciones aplazadas
 
-**Repositorio:** `https://github.com/Lexdgmz/MOTUS`.
+- **Health Connect**: se integrará en otra versión con selección granular y aprobación de permisos de salud; **no está implementado en v0.4**.
+- La animación de maniquí es una representación simplificada en Compose, no movimiento 3D con articulaciones médicamente precisas.
+- Los botones tienen elasticidad y capas de vidrio, no refracción física avanzada con RuntimeShader.
 
-**Opción recomendada para sustituir todos los archivos sin errores:**
+## Actualización desde el repositorio ya creado
 
-1. Descarga `MOTUS-GitHub-v0.3.zip` y súbelo a tu repositorio con **Code → Add file → Upload files → Commit changes**.
-2. Ve a **Code → Codespaces → Create codespace on main**, y abre su terminal (Codespaces puede tener límites de uso según tu plan).
-3. Ejecuta:
+Repositorio: `https://github.com/Lexdgmz/MOTUS`
+
+1. Descarga `MOTUS-GitHub-v0.4.zip`.
+2. Sube el archivo ZIP al **directorio raíz** de tu repositorio GitHub en **Code → Add file → Upload files → Commit changes**.
+3. Abre **Code → Codespaces**, inicia un Codespace desde la rama `main` y abre Terminal.
+4. Ejecuta:
 
 ```bash
-unzip -o MOTUS-GitHub-v0.3.zip -d .
-rm -f MOTUS-GitHub-v0.3.zip
+unzip -o MOTUS-GitHub-v0.4.zip -d .
+rm -f MOTUS-GitHub-v0.4.zip
 git add -A
-git commit -m "MOTUS v0.3: temas, música y descansos"
+git commit -m "MOTUS v0.4: glass motion y galería"
 git push origin main
 ```
 
-4. Entra a **Actions**, abre la ejecución más reciente, espera el resultado y descarga `MOTUS-v0.3-debug-APK` desde Artifacts cuando termine en verde.
-5. Si falla, envía la primera línea de error real de la compilación, no únicamente el mensaje final de `BUILD FAILED`.
+5. Entra en **Actions**. Si finaliza correctamente, abre la ejecución y descarga **MOTUS-v0.4-debug-APK** en Artifacts.
+6. Si falla, abre la sección «Compilar APK» y comparte la primera línea `e: ...` o `error: ...` y varias líneas anteriores.
 
-**Alternativa en PC:** descomprime el ZIP y arrastra directamente el contenido de la carpeta (incluyendo `.github` y `signing`) mediante Add file → Upload files. GitHub web puede bloquear las sustituciones; Codespaces suele ser más predecible.
+> **No basta con subir el ZIP.** GitHub Actions usa la carpeta `app/` y `.github/workflows/android.yml` descomprimidas. Los comandos anteriores reemplazan los archivos y guardan todos los cambios.
 
-> **Subir el ZIP sin extraerlo NO actualiza la app.** Siempre debe quedar en el repositorio una carpeta `.github/workflows`, una carpeta `app`, el archivo `build.gradle.kts`, etc.
+## Instalación y datos
 
-## Actualizar desde v0.2 sin perder datos
+Se mantiene `applicationId = com.alexchavarin.motus` y la firma de **pruebas** incluida desde v0.3. Si la app instalada fue firmada con el mismo keystore, puedes actualizar conservando perfil e historial. Si Android señala conflicto de firma, **no desinstales** sin respaldar o apuntar tus datos, ya que la desinstalación borra los archivos privados de perfil y fotografías.
 
-El identificador de la app se mantiene como `com.alexchavarin.motus` y se reutilizan preferencias, perfil y foto. Sin embargo, el APK v0.2 de GitHub puede estar firmado con una clave distinta de la v0.3: **Android entonces rechazará instalarlo sobre el anterior**. No desinstales v0.2 si necesitas conservar esos datos: al desinstalar se borrarán. Anota antes las medidas y datos del perfil. Esta versión añade una clave de *debug* fija en `signing/motus-debug-only.jks` que permite mantener la misma firma entre futuras compilaciones de v0.3 y posteriores (si se conserva exactamente ese archivo).
+Esta clave de firma de pruebas está incluida en el proyecto y **no debe utilizarse para distribuir la aplicación en producción**. Para publicar necesitarás gestionar una clave privada fuera del repositorio.
 
-**Importante:** la clave de firma de pruebas forma parte del proyecto. **NO debe utilizarse para una publicación en Google Play, un APK distribuido públicamente ni un lanzamiento de producción.** En producción habrá que usar una clave privada protegida y otro flujo de firma. La firma v0.3 no recupera la firma anterior.
+Los datos y fotografías se guardan en el almacenamiento privado local. No se requiere permiso de cámara para abrir la aplicación de cámara externa mediante el contrato Android `TakePicture`; Android concede acceso temporal al URI del archivo. El repositorio no contiene datos personales ni la API key de Gemini.
 
-## Gemini y datos personales
+## Archivos nuevos/actualizados
 
-La API key personal de Gemini no va en el código ni en el APK. En MOTUS → Configuración, pega tu clave de AI Studio y da consentimiento para enviar las métricas físicas; se almacena cifrada con Android Keystore. Esta es una configuración BYOK pensada para prueba individual, no apropiada para distribución masiva. Para lanzar MOTUS públicamente usa un backend o Firebase AI Logic/App Check, políticas de privacidad y control de costos.
+- `MainActivity.kt`: transiciones, onboarding, interfaz y cambio de ejercicios.
+- `MotionGlass.kt`: esfera de descanso y el rebote líquido.
+- `GlassExerciseVisual.kt`: maniquí articulado nativo.
+- `ExerciseAlternatives.kt`: sustituciones por grupos compatibles.
+- `ProgressGallery.kt`: cámara y galería privada.
+- `res/xml/file_paths.xml`: acceso a archivos mediante FileProvider.
+- `AndroidManifest.xml`: proveedor para fotografía.
+- `.github/workflows/android.yml`: compilación GitHub Actions de v0.4.
 
-## Archivos principales
+## Verificación realizada
 
-- `app/src/main/java/com/alexchavarin/motus/MainActivity.kt`: pantallas, navegación y entrenamiento.
-- `MotusThemes.kt`: cuatro temas independientes; se guarda selección.
-- `MotusMedia.kt`: control de sesión multimedia activa + acceso de notificaciones.
-- `WorkoutRestService.kt`: programación de alarmas de descanso y aviso final, sin servicio foreground.
-- `GoalProgressCard.kt`: anillo con los datos reales de meta y peso/% grasa.
-- `MotusData.kt`: perfil y preferencias sin romper el almacenamiento de v0.2.
-- `.github/workflows/android.yml`: compilación del APK en GitHub.
-- `signing/motus-debug-only.jks`: firma **de pruebas** estable para futuras versiones.
-
-## Validación
-
-Se comprobaron los archivos XML, el YAML de GitHub Actions, la estructura del proyecto y el keystore; en este entorno no contamos con SDK Android ni las dependencias Compose para compilar un APK completo. **No está comprobado todavía que compile sin errores en GitHub**. La acción del repositorio es la validación definitiva. Este proyecto no diagnostica enfermedades ni sustituye una evaluación profesional del ejercicio.
+Revisado: estructura del proyecto, versiones, rutas, sintaxis de XML, sintaxis de GitHub Actions y contenido de ZIP. La inspección Kotlin local no es una compilación Android debido a la ausencia del SDK y bibliotecas Android/Compose en este entorno. **La compilación real debe verificarse en GitHub Actions antes de confirmar que el APK funciona.**

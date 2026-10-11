@@ -11,6 +11,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -32,6 +39,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,7 +107,11 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
         Box(Modifier.fillMaxWidth().height(400.dp).align(Alignment.BottomCenter)
             .background(Brush.radialGradient(listOf(colors.bottom.copy(alpha = .58f), Color.Transparent),
                 center = Offset(100f, 950f), radius = 850f)))
-        content()
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            // A bounded canvas keeps elements usable in folded, tablet, desktop and TV-sized windows.
+            val usable = if (maxWidth > 960.dp) 960.dp else maxWidth
+            Box(Modifier.width(usable).fillMaxHeight(), content = content)
+        }
     }
 }
 
@@ -115,8 +127,15 @@ private fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScop
 @Composable
 private fun MotusButton(title: String, modifier: Modifier = Modifier, color: Color = WHITE,
     foreground: Color = INK, enabled: Boolean = true, onClick: () -> Unit) {
-    Button(onClick = onClick, enabled = enabled, modifier = modifier.heightIn(min = 54.dp),
-        shape = RoundedCornerShape(100.dp),
+    val press = remember { MutableInteractionSource() }
+    val pushed by press.collectIsPressedAsState()
+    val squish by animateFloatAsState(if (pushed) .935f else 1f,
+        spring(dampingRatio = .47f, stiffness = 420f), label = "liquid button bounce")
+    Button(onClick = onClick, enabled = enabled,
+        interactionSource = press,
+        modifier = modifier.heightIn(min = 54.dp).graphicsLayer {
+            scaleX = squish; scaleY = 1f - (1f - squish) * .65f
+        }, shape = RoundedCornerShape(100.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = foreground,
             disabledContainerColor = Color.White.copy(alpha = .3f), disabledContentColor = WHITE)) {
         Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
@@ -128,7 +147,7 @@ private fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Surface(shape = RoundedCornerShape(100.dp),
         color = if (selected) WHITE else WHITE.copy(alpha = .16f),
         border = BorderStroke(1.dp, WHITE.copy(alpha = .38f)),
-        modifier = Modifier.clickable(onClick = onClick)) {
+        modifier = Modifier.liquidClickable(onClick)) {
         Text(text, Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
             color = if (selected) INK else WHITE, fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
@@ -185,7 +204,8 @@ private fun Avatar(size: Int = 62) {
 private fun MotusApp() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    var screen by remember { mutableStateOf("welcome") }
+    var screen by rememberSaveable { mutableStateOf("welcome") }
+    val glassCurtain = remember { Animatable(0f) }
     var profile by remember { mutableStateOf(MotusStore.getProfile(ctx)) }
     var minutes by remember { mutableIntStateOf(MotusStore.gymMinutes(ctx)) }
     var rest by remember { mutableIntStateOf(MotusStore.restSeconds(ctx)) }
@@ -194,14 +214,14 @@ private fun MotusApp() {
     var generatedByAi by remember { mutableStateOf(false) }
     var generating by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
-    var sessionIndex by remember { mutableIntStateOf(0) }
-    var currentSet by remember { mutableIntStateOf(1) }
-    var segment by remember { mutableStateOf("work") }
-    var seconds by remember { mutableIntStateOf(45) }
-    var segmentTotal by remember { mutableIntStateOf(45) }
-    var deadline by remember { mutableLongStateOf(0L) }
-    var running by remember { mutableStateOf(false) }
-    var startTime by remember { mutableLongStateOf(0L) }
+    var sessionIndex by rememberSaveable { mutableIntStateOf(0) }
+    var currentSet by rememberSaveable { mutableIntStateOf(1) }
+    var segment by rememberSaveable { mutableStateOf("work") }
+    var seconds by rememberSaveable { mutableIntStateOf(45) }
+    var segmentTotal by rememberSaveable { mutableIntStateOf(45) }
+    var deadline by rememberSaveable { mutableLongStateOf(0L) }
+    var running by rememberSaveable { mutableStateOf(false) }
+    var startTime by rememberSaveable { mutableLongStateOf(0L) }
     var completedMinutes by remember { mutableIntStateOf(0) }
     var version by remember { mutableIntStateOf(0) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
@@ -289,8 +309,15 @@ private fun MotusApp() {
         }
     }
     MotusBackdrop {
+        Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         when (screen) {
-            "welcome" -> WelcomeScreen { screen = if (MotusStore.hasProfile(ctx)) "home" else "profile" }
+            "welcome" -> WelcomeScreen {
+                scope.launch {
+                    glassCurtain.animateTo(1f, tween(500))
+                    screen = if (MotusStore.hasProfile(ctx)) "home" else "profile"
+                    glassCurtain.animateTo(0f, tween(780))
+                }
+            }
             "profile" -> ProfileScreen(profile, onSave = {
                 profile = it; MotusStore.saveProfile(ctx, it); screen = "home"
             }, onBack = { screen = if (MotusStore.hasProfile(ctx)) "home" else "welcome" })
@@ -312,7 +339,15 @@ private fun MotusApp() {
                 })
             "plan" -> PlanScreen(workout, minutes, generatedByAi, generating, error,
                 onBack = { screen = "home" }, onStart = { startSession() },
-                onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" })
+                onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" },
+                onReplace = { idx, newId ->
+                    if (idx in workout.indices && newId in ExerciseCatalog.items) {
+                        workout = workout.toMutableList().apply {
+                            this[idx] = this[idx].copy(id = newId)
+                        }
+                        MotusStore.saveWorkout(ctx, workout)
+                    }
+                })
             "session" -> SessionScreen(workout.getOrNull(sessionIndex), sessionIndex,
                 workout.size, currentSet, segment, seconds, segmentTotal, running,
                 nextExercise = nextExerciseTitle(), onPause = {
@@ -334,7 +369,17 @@ private fun MotusApp() {
             }, onExerciseRest = {
                 exerciseRest = it; MotusStore.saveExerciseRest(ctx, it)
             }, onBack = { screen = "home" })
-            "progress" -> ProgressScreen(profile, version, onBack = { screen = "home" })
+            "progress" -> ProgressScreen(profile, version, onBack = { screen = "home" },
+                onGallery = { screen = "gallery" })
+            "gallery" -> ProgressGallery { screen = "progress" }
+        }
+        }
+        if (glassCurtain.value > .01f) {
+            Box(Modifier.fillMaxSize().background(
+                Color.White.copy(alpha = .26f * glassCurtain.value)))
+            // Multiple overlapping panes, like light passing through milky glass.
+            Box(Modifier.fillMaxWidth().height(230.dp).align(Alignment.TopCenter)
+                .blur(48.dp).background(MotusStyle.current.glow.copy(alpha = .33f * glassCurtain.value)))
         }
     }
 }
@@ -360,15 +405,20 @@ private fun WelcomeScreen(onStart: () -> Unit) {
             MotusStyle.current.middle.copy(alpha = .15f),
             MotusStyle.current.bottom.copy(alpha = .94f)))))
         Column(Modifier.fillMaxSize().systemBarsPadding().padding(26.dp),
-            horizontalAlignment = Alignment.Start) {
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Text("MOTUS", color = WHITE, fontSize = 19.sp, letterSpacing = 7.sp,
                 fontWeight = FontWeight.Medium)
             Spacer(Modifier.weight(1f))
             Glass(Modifier.fillMaxWidth()) {
-                Text("Construye tu\nmejor versión.", color = WHITE, fontSize = 34.sp,
-                    lineHeight = 39.sp, fontWeight = FontWeight.Light)
-                Text("Entrena con una rutina que evoluciona con tu objetivo, tu tiempo y tu progreso.",
-                    color = WHITE.copy(alpha = .84f), fontSize = 14.sp, lineHeight = 20.sp)
+                Text("Bienvenido a MOTUS", color = WHITE, fontSize = 32.sp,
+                    fontWeight = FontWeight.Light, modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center)
+                Text("¿Estás listo?", color = WHITE, fontSize = 27.sp,
+                    fontWeight = FontWeight.Light, modifier = Modifier.fillMaxWidth(),
+                    textAlign = TextAlign.Center)
+                Text("Hoy es un buen día para entrenar.", color = WHITE.copy(alpha = .85f),
+                    fontSize = 16.sp, lineHeight = 23.sp,
+                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(6.dp))
                 MotusButton("Comenzar →", Modifier.fillMaxWidth(), color = ORANGE,
                     foreground = WHITE, onClick = onStart)
@@ -416,7 +466,7 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
         Glass(Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Box(Modifier.size(84.dp).clip(CircleShape).background(WHITE.copy(alpha = .25f))
-                    .clickable { picker.launch("image/*") }, contentAlignment = Alignment.Center) {
+                    .liquidClickable { picker.launch("image/*") }, contentAlignment = Alignment.Center) {
                     if (avatar == null) Icon(Icons.Default.AddAPhoto, "Añadir fotografía", tint = WHITE)
                     else Image(avatar.asImageBitmap(), "Fotografía", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
@@ -435,6 +485,32 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
                         color = WHITE, fontSize = 11.sp, letterSpacing = 2.sp)
                 }
             }
+            Text("ELIGE TU ESTILO", color = WHITE, fontSize = 12.sp, letterSpacing = 2.sp)
+            Text("Tu selfie y tu tema definirán el aspecto de MOTUS desde hoy.",
+                color = WHITE.copy(alpha=.76f), fontSize=12.sp)
+            MotusStyle.themes.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    pair.forEach { theme ->
+                        val active = MotusStyle.current.id == theme.id
+                        Surface(modifier = Modifier.weight(1f).liquidClickable {
+                            MotusStyle.select(theme.id); MotusStore.saveTheme(ctx, theme.id)
+                        }, color = theme.middle, shape = RoundedCornerShape(20.dp),
+                            border = BorderStroke(if(active) 2.dp else 1.dp,
+                                Color.White.copy(alpha=if(active) 1f else .35f))) {
+                            Column(Modifier.padding(10.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf(theme.top,theme.action,theme.secondary).forEach {
+                                        Box(Modifier.size(17.dp).background(it,CircleShape))
+                                    }
+                                }
+                                Text(theme.title + if(active) " ✓" else "", color=Color.White,
+                                    fontSize=13.sp)
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(4.dp))
             BodyField("Nombre", name, { name = it })
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BodyField("Edad (años)", age, { age = it }, KeyboardType.Number, Modifier.weight(1f))
@@ -448,7 +524,7 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
         Text("¿Cuál es tu meta?", color = WHITE, fontSize = 20.sp, fontWeight = FontWeight.Light)
         Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
             listOf("Bajar de peso", "Tonificar", "Mejorar resistencia", "Aumentar músculo").forEach { item ->
-                Glass(Modifier.fillMaxWidth().clickable { goal = item }) {
+                Glass(Modifier.fillMaxWidth().liquidClickable { goal = item }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (goal == item) Icons.Default.RadioButtonChecked else Icons.Default.RadioButtonUnchecked,
                             null, tint = if (goal == item) YELLOW else WHITE)
@@ -532,7 +608,7 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
         Box(Modifier.fillMaxWidth().height(290.dp).clip(RoundedCornerShape(31.dp))
             .background(Brush.verticalGradient(listOf(MotusStyle.current.glow,
                 MotusStyle.current.middle, MotusStyle.current.bottom)))
-            .clickable(onClick = onProfile)) {
+            .liquidClickable(onClick = onProfile)) {
             if (bitmap != null) {
                 Image(bitmap.asImageBitmap(), "Tu retrato", Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop)
@@ -544,7 +620,10 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             }
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 Color.Transparent, Color(0x55301321), Color(0xE719121E)))))
-            Column(Modifier.align(Alignment.BottomStart).padding(22.dp)) {
+            Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color.White.copy(alpha=.08f),
+                    MotusStyle.current.middle.copy(alpha=.42f))))
+                .padding(22.dp)) {
                 Text("¡Hola, ${p.name}!", color = WHITE, fontSize = 34.sp,
                     lineHeight = 38.sp, fontWeight = FontWeight.Light)
                 Text("Hoy es un buen día para moverte.", color = WHITE.copy(alpha = .85f),
@@ -580,7 +659,7 @@ private fun BottomNavigation(onHome: () -> Unit, onPlan: () -> Unit,
             .zip(listOf(onHome, onPlan, onProgress, onSettings)).forEachIndexed { index, (icon, onClick) ->
                 Box(Modifier.size(65.dp).clip(CircleShape)
                     .background(if (index == 0) WHITE else WHITE.copy(alpha = .18f))
-                    .clickable { onClick() }, contentAlignment = Alignment.Center) {
+                    .liquidClickable { onClick() }, contentAlignment = Alignment.Center) {
                     Icon(icon, null, tint = if (index == 0) INK else WHITE)
                 }
             }
@@ -627,7 +706,9 @@ private fun GymScreen(minutes: Int, onMinutes: (Int) -> Unit, error: String,
 @Composable
 private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, generating: Boolean,
     error: String, onBack: () -> Unit, onStart: () -> Unit,
-    onRegenerate: () -> Unit, onSettings: () -> Unit) {
+    onRegenerate: () -> Unit, onSettings: () -> Unit,
+    onReplace: (Int, String) -> Unit) {
+    var replaceIndex by remember { mutableStateOf<Int?>(null) }
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Header("Tu rutina", "$minutes min disponibles · ${if (ai) "Creada con Gemini" else "Plan local"}", onBack)
@@ -652,10 +733,13 @@ private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, g
                             Text("${index + 1}", color = INK, fontWeight = FontWeight.Bold)
                         }
                         Spacer(Modifier.width(12.dp))
-                        Column {
+                        Column(Modifier.weight(1f)) {
                             Text(ex.title, color = WHITE, fontSize = 18.sp)
                             Text("${ex.sets} series · ${ex.reps} · ${ex.workSec}s aprox.",
                                 color = WHITE.copy(alpha = .76f), fontSize = 12.sp)
+                        }
+                        IconButton(onClick = { replaceIndex = index }) {
+                            Icon(Icons.Default.SwapHoriz, "Cambiar ejercicio", tint = WHITE)
                         }
                     }
                 }
@@ -670,6 +754,25 @@ private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, g
             MotusButton("Iniciar entrenamiento →", Modifier.fillMaxWidth(), enabled = !generating, onClick = onStart)
         }
         Spacer(Modifier.height(20.dp))
+    }
+    replaceIndex?.let { idx ->
+        val current = list.getOrNull(idx)
+        val replacements = if (current == null) emptyList() else ExerciseAlternatives.forExercise(current.id)
+        AlertDialog(onDismissRequest = { replaceIndex = null },
+            title = { Text("Cambiar ${current?.title ?: "ejercicio"}") },
+            text = {
+                Column(Modifier.heightIn(max = 390.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Elige un movimiento alternativo antes de iniciar la rutina.")
+                    replacements.forEach { alternative ->
+                        TextButton(onClick = {
+                            onReplace(idx, alternative)
+                            replaceIndex = null
+                        }) { Text(ExerciseCatalog.items[alternative]?.first ?: alternative) }
+                    }
+                }
+            },
+            confirmButton = { TextButton(onClick={replaceIndex = null}) { Text("Cancelar") } })
     }
 }
 
@@ -718,7 +821,8 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                     color = WHITE.copy(alpha = .66f), fontSize = 11.sp)
             }
         }
-        CircularCountdown(seconds, segmentTotal, rest)
+        if (rest) LiquidRestSphere(seconds, segmentTotal)
+        else CircularCountdown(seconds, segmentTotal, false)
         Spacer(Modifier.height(2.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MotusButton(if (running) "Pausar" else "Continuar", Modifier.weight(1f),
@@ -755,7 +859,8 @@ private fun DoneScreen(duration: Int, onHome: () -> Unit, onProgress: () -> Unit
 }
 
 @Composable
-private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> Unit) {
+private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> Unit,
+    onGallery: () -> Unit) {
     val ctx = LocalContext.current
     val sessions = remember(version) { MotusStore.sessions(ctx) }
     val mins = remember(version) { MotusStore.minutes(ctx) }
@@ -763,6 +868,12 @@ private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> 
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(22.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Header("Tu evolución", "Tu estado actual frente a tu meta", onBack)
+        Glass(Modifier.fillMaxWidth()) {
+            Text("Resultados visibles", color=WHITE, fontSize=21.sp)
+            Text("Registra tus cambios con fotografías tomadas desde MOTUS.",
+                color=WHITE.copy(alpha=.78f), fontSize=12.sp)
+            MotusButton("Abrir mi galería de progreso →", Modifier.fillMaxWidth(), onClick=onGallery)
+        }
         Glass(Modifier.fillMaxWidth()) {
             Text("TU META PERSONAL", color = WHITE, letterSpacing = 2.sp, fontSize = 11.sp)
             GoalProgressGraphic(profile, MotusStore.sessionsThisWeek(ctx))
@@ -808,7 +919,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { theme ->
                         val selected = MotusStyle.current.id == theme.id
-                        Surface(modifier = Modifier.weight(1f).clickable {
+                        Surface(modifier = Modifier.weight(1f).liquidClickable {
                             MotusStyle.select(theme.id); MotusStore.saveTheme(ctx, theme.id)
                         }, shape = RoundedCornerShape(21.dp),
                             color = theme.middle,
@@ -902,7 +1013,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
             if (status.isNotEmpty()) Text(status, color = YELLOW, fontSize = 12.sp)
         }
         Glass(Modifier.fillMaxWidth()) {
-            Text("MOTUS v0.3", color = WHITE, fontSize = 18.sp)
+            Text("MOTUS v0.4", color = WHITE, fontSize = 18.sp)
             Text("Creada por Alex Chavarin · Con asistencia de ChatGPT",
                 color = WHITE.copy(alpha = .8f), fontSize = 12.sp)
         }
