@@ -69,7 +69,22 @@ object ExerciseCatalog {
         "dead_bug" to ("Dead bug" to "Mantén la zona lumbar estable."),
         "bike" to ("Bicicleta estática" to "Ritmo moderado que permita hablar."),
         "treadmill" to ("Caminadora" to "Empieza con velocidad cómoda y aumenta gradualmente."),
-        "elliptical" to ("Elíptica" to "Movimiento fluido y hombros relajados.")
+        "elliptical" to ("Elíptica" to "Movimiento fluido y hombros relajados."),
+        "walk_warm" to ("Caminar · calentamiento" to "Comienza con pasos cómodos y respiración natural."),
+        "walk_main" to ("Caminar · ritmo sostenido" to "Mantén un paso que te permita conversar."),
+        "walk_cool" to ("Caminar · vuelta a la calma" to "Reduce poco a poco la velocidad."),
+        "run_warm" to ("Correr · calentamiento" to "Empieza caminando rápido o trotando muy suave."),
+        "run_main" to ("Correr · ritmo cómodo" to "Corre a un ritmo sostenible, evitando forzar la respiración."),
+        "run_cool" to ("Correr · vuelta a la calma" to "Baja el ritmo y termina caminando."),
+        "cycle_warm" to ("Ciclismo · calentamiento" to "Pedalea en una marcha ligera."),
+        "cycle_main" to ("Ciclismo · ritmo sostenido" to "Mantén una cadencia cómoda y respeta la seguridad vial."),
+        "cycle_cool" to ("Ciclismo · vuelta a la calma" to "Disminuye gradualmente el esfuerzo."),
+        "swim_warm" to ("Natación · adaptación al agua" to "Comienza con largos suaves. Nada acompañado si es necesario."),
+        "swim_main" to ("Natación · ritmo sostenido" to "Respeta tus pausas y mantén una técnica segura."),
+        "swim_cool" to ("Natación · vuelta a la calma" to "Termina con largos tranquilos."),
+        "free_warm" to ("Actividad libre · preparación" to "Realiza movilidad suave para preparar el cuerpo."),
+        "free_main" to ("Actividad libre · entrenamiento" to "Adapta la intensidad a tu condición física."),
+        "free_cool" to ("Actividad libre · recuperación" to "Reduce el esfuerzo de forma gradual.")
     )
 }
 
@@ -125,6 +140,8 @@ object MotusStore {
     fun saveRest(c: Context, value: Int) = prefs(c).edit().putInt("rest", value.coerceIn(60, 300)).apply()
     fun exerciseRestSeconds(c: Context) = prefs(c).getInt("rest_exercises", 90).coerceIn(60, 300)
     fun saveExerciseRest(c: Context, value: Int) = prefs(c).edit().putInt("rest_exercises", value.coerceIn(60, 300)).apply()
+    fun sportId(c: Context) = prefs(c).getString("sport_mode", "gym") ?: "gym"
+    fun saveSport(c: Context, id: String) = prefs(c).edit().putString("sport_mode", id).apply()
     fun gymMinutes(c: Context) = prefs(c).getInt("gym_minutes", 45).coerceIn(30, 240)
     fun saveGymMinutes(c: Context, value: Int) = prefs(c).edit().putInt("gym_minutes", value.coerceIn(30, 240)).apply()
     fun themeId(c: Context) = prefs(c).getString("motus_theme", "sunset") ?: "sunset"

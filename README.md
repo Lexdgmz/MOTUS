@@ -45,3 +45,8 @@ git push origin alpha-1.0
 - No publiques claves personales de Gemini en el repositorio.
 - La física y los reflejos son 2D; no se pretende refracción física exacta.
 - El proyecto debe compilarse con Android SDK/Gradle en GitHub Actions: aquí se hicieron verificaciones estáticas, no compilación de APK.
+
+
+## MOTUS 1.0 Alpha 2
+
+Añade selección de seis deportes y medallas locales. El alcance y limitaciones están en [docs/ALPHA2-STATUS.md](docs/ALPHA2-STATUS.md). La integración Wear OS sigue en desarrollo.

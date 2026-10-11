@@ -240,6 +240,7 @@ private fun MotusApp() {
     val glassCurtain = remember { Animatable(0f) }
     var profile by remember { mutableStateOf(MotusStore.getProfile(ctx)) }
     var minutes by remember { mutableIntStateOf(MotusStore.gymMinutes(ctx)) }
+    var sport by remember { mutableStateOf(MotusSport.fromId(MotusStore.sportId(ctx))) }
     var rest by remember { mutableIntStateOf(MotusStore.restSeconds(ctx)) }
     var exerciseRest by remember { mutableIntStateOf(MotusStore.exerciseRestSeconds(ctx)) }
     var workout by remember { mutableStateOf(MotusStore.getWorkout(ctx)) }
@@ -381,23 +382,26 @@ private fun MotusApp() {
                 onGym = { screen = if (sessionActive) "session" else "gym" }, onPlan = { screen = "gym" },
                 onSettings = { screen = "settings" }, onProfile = { screen = "profile" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" })
-            "gym" -> GymScreen(minutes, onMinutes = {
+            "gym" -> GymScreen(minutes, sport, onSport = {
+                sport = it; MotusStore.saveSport(ctx, it.id)
+            }, onMinutes = {
                 minutes = it; MotusStore.saveGymMinutes(ctx, it)
             }, error = error,
                 onBack = { screen = "home" }, onNext = {
                     if (sessionActive) {
                         screen = "session"
                     } else {
-                    workout = buildOfflineWorkout(profile, minutes, rest)
+                    workout = if (sport == MotusSport.GYM) buildOfflineWorkout(profile, minutes, rest)
+                              else SportRoutines.create(sport, minutes, rest)
                     MotusStore.saveWorkout(ctx, workout)
                     generatedByAi = false
                     error = ""; screen = "plan"
-                    if (LocalKeyVault.read(ctx).isNotBlank() && MotusStore.hasConsent(ctx)) {
+                    if (sport == MotusSport.GYM && LocalKeyVault.read(ctx).isNotBlank() && MotusStore.hasConsent(ctx)) {
                         requestGeminiRoutine()
                     }
                     }
                 })
-            "plan" -> PlanScreen(workout, minutes, generatedByAi, generating, error,
+            "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
                 onBack = { screen = "home" }, onStart = { startSession() },
                 onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" },
                 onReplace = { idx, newId ->
@@ -798,7 +802,7 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
                     Text("OBJETIVO", color = WHITE.copy(alpha = .70f), fontSize = 11.sp)
                     Text(p.goal.uppercase(), color = WHITE, fontSize = 23.sp, fontWeight = FontWeight.Light)
                     Text("$sessions rutinas completadas", color = WHITE, fontSize = 18.sp)
-                    MotusButton("¡Estoy en el gym! →", Modifier.fillMaxWidth(),
+                    MotusButton("Listo para entrenar →", Modifier.fillMaxWidth(),
                         color = MotusStyle.current.action, foreground = MotusStyle.current.onLight,
                         onClick = onGym)
                 }
@@ -829,7 +833,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
     onProgress: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
     val pages = listOf(
         Triple("home", Icons.Default.Home, "Inicio"),
-        Triple("gym", Icons.Default.FitnessCenter, "Gym"),
+        Triple("gym", Icons.Default.FitnessCenter, "Entrenar"),
         Triple("progress", Icons.Default.BarChart, "Evolución"),
         Triple("history", Icons.Default.History, "Historial"),
         Triple("settings", Icons.Default.Settings, "Ajustes")
@@ -878,20 +882,40 @@ private fun HistoryScreen(onBack: () -> Unit, onGym: () -> Unit,
             Text("Última sesión", color=WHITE.copy(alpha=.82f))
             Text(MotusStore.lastDate(ctx).ifBlank { "Sin entrenamientos todavía" }, color=WHITE, fontSize=25.sp)
         }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("MEDALLAS", color=WHITE, fontSize=22.sp)
+            Text("Se desbloquean con sesiones y minutos registrados.", color=WHITE.copy(alpha=.78f), fontSize=12.sp)
+            MotusAwards.all(ctx).forEach { award ->
+                Text((if (award.unlocked) "✦ " else "◇ ") + award.title +
+                    " · " + award.condition, color=if (award.unlocked) WHITE else WHITE.copy(alpha=.55f), fontSize=14.sp)
+            }
+        }
     }
 }
 
 @Composable
-private fun GymScreen(minutes: Int, onMinutes: (Int) -> Unit, error: String,
+private fun GymScreen(minutes: Int, sport: MotusSport, onSport: (MotusSport) -> Unit,
+    onMinutes: (Int) -> Unit, error: String,
     onBack: () -> Unit, onNext: () -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
         .padding(22.dp).padding(bottom = 145.dp),
         verticalArrangement = Arrangement.spacedBy(23.dp)) {
-        Header("¡Estás en el gym!", "Organicemos tu tiempo", onBack)
+        Header("Listo para entrenar", "Elige una actividad y tu tiempo", onBack)
+        Text("¿Qué vas a practicar?", color = WHITE, fontSize = 24.sp, fontWeight = FontWeight.Light)
+        MotusSport.values().toList().chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                pair.forEach { option ->
+                    Box(Modifier.weight(1f)) {
+                        ChoiceChip(option.label, option == sport) { onSport(option) }
+                    }
+                }
+            }
+        }
+        Text(sport.description, color = WHITE.copy(alpha = .84f), fontSize = 13.sp)
         Spacer(Modifier.height(12.dp))
         Text("¿Cuánto tiempo tienes hoy?", color = WHITE, fontSize = 34.sp,
             fontWeight = FontWeight.Light, lineHeight = 40.sp)
-        Text("Adaptaremos la cantidad de ejercicios a tu disponibilidad.",
+        Text("Adaptaremos la sesión a tu actividad y tiempo disponible.",
             color = WHITE.copy(alpha = .80f))
         Glass(Modifier.fillMaxWidth()) {
             Text("DURACIÓN", color = WHITE.copy(alpha = .8f), letterSpacing = 2.sp, fontSize = 11.sp)
@@ -912,7 +936,7 @@ private fun GymScreen(minutes: Int, onMinutes: (Int) -> Unit, error: String,
             Text("Puedes elegir de 30 minutos a 4 horas, en intervalos de 15 minutos.",
                 color = WHITE.copy(alpha = .79f), fontSize = 12.sp)
         }
-        Text("Calienta antes de empezar y detente ante dolor, mareo o malestar.",
+        Text(if (sport == MotusSport.GYM) "Calienta antes de empezar y detente ante dolor, mareo o malestar." else "Alpha: el plan funciona por tiempo. El GPS, los largos y los datos en vivo del reloj se integrarán en otra versión.",
             color = WHITE.copy(alpha = .80f), fontSize = 13.sp)
         if (error.isNotBlank()) Text(error, color = YELLOW)
         MotusButton("Ver mi rutina de hoy →", Modifier.fillMaxWidth(), onClick = onNext)
@@ -920,7 +944,7 @@ private fun GymScreen(minutes: Int, onMinutes: (Int) -> Unit, error: String,
 }
 
 @Composable
-private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, generating: Boolean,
+private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: Int, ai: Boolean, generating: Boolean,
     error: String, onBack: () -> Unit, onStart: () -> Unit,
     onRegenerate: () -> Unit, onSettings: () -> Unit,
     onReplace: (Int, String) -> Unit) {
@@ -928,10 +952,10 @@ private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, g
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
         .padding(22.dp).padding(bottom = 145.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Header("Tu rutina", "$minutes min disponibles · ${if (ai) "Creada con Gemini" else "Plan local"}", onBack)
+        Header("Tu rutina", "${sport.label} · $minutes min · ${if (ai) "Gemini" else "Plan local"}", onBack)
         if (list.isEmpty()) {
             Glass(Modifier.fillMaxWidth()) {
-                Text("Primero pulsa «¡Estoy en el gym!» para elegir el tiempo y crear una rutina.", color = WHITE)
+                Text("Elige una actividad y su duración para crear una sesión.", color = WHITE)
             }
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -952,7 +976,7 @@ private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, g
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(ex.title, color = WHITE, fontSize = 18.sp)
-                            Text("${ex.sets} series · ${ex.reps} · ${ex.workSec}s aprox.",
+                            Text("${ex.sets} bloque(s) · ${ex.reps} · ${ex.workSec / 60} min aprox.",
                                 color = WHITE.copy(alpha = .76f), fontSize = 12.sp)
                         }
                         IconButton(onClick = { replaceIndex = index }) {
@@ -962,11 +986,13 @@ private fun PlanScreen(list: List<WorkoutExercise>, minutes: Int, ai: Boolean, g
                 }
             }
             if (error.isNotBlank()) Text(error, color = YELLOW, fontSize = 13.sp)
-            MotusButton(if (generating) "Consultando Gemini..." else "Personalizar con Gemini ✦",
-                Modifier.fillMaxWidth(), color = WHITE.copy(alpha = .23f), foreground = WHITE,
-                enabled = !generating, onClick = onRegenerate)
-            TextButton(onClick = onSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text("Configurar Gemini y descansos", color = WHITE)
+            if (sport == MotusSport.GYM) {
+                MotusButton(if (generating) "Consultando Gemini..." else "Personalizar con Gemini ✦",
+                    Modifier.fillMaxWidth(), color = WHITE.copy(alpha = .23f), foreground = WHITE,
+                    enabled = !generating, onClick = onRegenerate)
+                TextButton(onClick = onSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Configurar Gemini y descansos", color = WHITE)
+                }
             }
             MotusButton("Iniciar entrenamiento →", Modifier.fillMaxWidth(), enabled = !generating, onClick = onStart)
         }
