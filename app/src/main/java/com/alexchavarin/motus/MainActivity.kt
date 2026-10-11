@@ -310,7 +310,8 @@ private fun MotusApp() {
         val elapsed = ((System.currentTimeMillis() - startTime) / 60000).toInt().coerceAtLeast(1)
         completedMinutes = elapsed
         WorkoutRestService.cancel(ctx)
-        if (sport == MotusSport.WALK || sport == MotusSport.RUN || sport == MotusSport.CYCLE) {
+        if (MotusGpsService.supported(sport)) {
+            MotusGpsService.stop(ctx)
             GpsProgressStore.complete(ctx, startTime)
         }
         MotusStore.logSession(ctx, elapsed)
@@ -424,10 +425,12 @@ private fun MotusApp() {
                         seconds = ((deadline - System.currentTimeMillis() + 999L) / 1000L)
                             .coerceAtLeast(1L).toInt()
                         running = false
+                        if (MotusGpsService.supported(sport)) MotusGpsService.pause(ctx)
                         if (segment == "rest") WorkoutRestService.cancel(ctx)
                     } else {
                         running = true
                         deadline = System.currentTimeMillis() + seconds * 1000L
+                        if (MotusGpsService.supported(sport)) MotusGpsService.resume(ctx)
                         if (segment == "rest") WorkoutRestService.start(ctx, seconds, nextExerciseTitle())
                     }
                 }, onSkip = { nextSegment(skipped = true) },
@@ -967,7 +970,7 @@ private fun GymScreen(minutes: Int, sport: MotusSport, onSport: (MotusSport) -> 
             Text("Puedes elegir de 30 minutos a 4 horas, en intervalos de 15 minutos.",
                 color = WHITE.copy(alpha = .79f), fontSize = 12.sp)
         }
-        Text(if (sport == MotusSport.GYM) "Calienta antes de empezar y detente ante dolor, mareo o malestar." else "Alpha 3: caminar, correr y ciclismo permiten activar GPS en la sesión (solo mientras esa pantalla esté abierta). Natación y Wear OS siguen pendientes.",
+        Text(if (sport == MotusSport.GYM) "Calienta antes de empezar y detente ante dolor, mareo o malestar." else "Alpha 3.1: GPS opcional con notificación para caminar, correr y ciclismo, incluso con pantalla bloqueada. Natación y Wear OS siguen pendientes.",
             color = WHITE.copy(alpha = .80f), fontSize = 13.sp)
         if (error.isNotBlank()) Text(error, color = YELLOW)
         MotusButton("Ver mi rutina de hoy →", Modifier.fillMaxWidth(), onClick = onNext)

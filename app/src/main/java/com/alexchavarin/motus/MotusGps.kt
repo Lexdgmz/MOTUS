@@ -4,8 +4,6 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.location.Location
-import android.location.LocationListener
-import android.location.LocationManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
@@ -14,7 +12,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
@@ -29,7 +26,10 @@ data class GpsProgress(
     val meters: Double = 0.0,
     val speedKph: Double = 0.0,
     val altitude: Double? = null,
-    val points: List<Pair<Double, Double>> = emptyList()
+    val points: List<Pair<Double, Double>> = emptyList(),
+    val tracking: Boolean = false,
+    val paused: Boolean = false,
+    val noSignal: Boolean = false
 )
 
 /** Stores only on-device route data. No data is sent to Gemini. */
@@ -50,7 +50,9 @@ object GpsProgressStore {
         }
         GpsProgress(
             obj.optLong("start"), obj.optDouble("meters"), obj.optDouble("speed"),
-            if (obj.isNull("altitude")) null else obj.optDouble("altitude"), items
+            if (obj.isNull("altitude")) null else obj.optDouble("altitude"), items,
+            obj.optBoolean("tracking", false), obj.optBoolean("paused", false),
+            obj.optBoolean("noSignal", false)
         )
     }.getOrDefault(GpsProgress())
     private fun write(c: Context, key: String, d: GpsProgress) {
@@ -59,6 +61,9 @@ object GpsProgressStore {
         j.put("meters", d.meters)
         j.put("speed", d.speedKph)
         j.put("altitude", d.altitude ?: JSONObject.NULL)
+        j.put("tracking", d.tracking)
+        j.put("paused", d.paused)
+        j.put("noSignal", d.noSignal)
         val route = org.json.JSONArray()
         d.points.forEach { (lat, lon) ->
             route.put(org.json.JSONArray().put(lat).put(lon))
@@ -66,12 +71,23 @@ object GpsProgressStore {
         j.put("points", route)
         prefs(c).edit().putString(key, j.toString()).apply()
     }
-    fun ensure(c: Context, start: Long) {
+    @Synchronized fun ensure(c: Context, start: Long) {
         if (read(c).start != start) write(c, "current", GpsProgress(start = start))
     }
-    fun update(c: Context, start: Long, location: Location): GpsProgress {
+    @Synchronized fun setTracking(c: Context, start: Long, active: Boolean, paused: Boolean) {
+        val value = read(c)
+        if (value.start == start) write(c, "current", value.copy(
+            tracking = active, paused = paused, speedKph = if (paused || !active) 0.0 else value.speedKph
+        ))
+    }
+    @Synchronized fun setSignal(c: Context, start: Long, noSignal: Boolean) {
+        val value = read(c)
+        if (value.start == start) write(c, "current", value.copy(noSignal = noSignal))
+    }
+    @Synchronized fun update(c: Context, start: Long, location: Location): GpsProgress {
         val old = read(c)
-        if (old.start != start || !location.hasAccuracy() || location.accuracy > 35f) return old
+        if (old.start != start || !old.tracking || old.paused ||
+            !location.hasAccuracy() || location.accuracy > 35f) return old
         val last = old.points.lastOrNull()
         val meters = if (last == null) 0f else FloatArray(1).also {
             Location.distanceBetween(last.first, last.second, location.latitude, location.longitude, it)
@@ -94,7 +110,7 @@ object GpsProgressStore {
         write(c, "current", next)
         return next
     }
-    fun complete(c: Context, start: Long) {
+    @Synchronized fun complete(c: Context, start: Long) {
         val current = read(c)
         if (current.start == start && current.start != 0L) {
             write(c, "last", current)
@@ -103,78 +119,104 @@ object GpsProgressStore {
     }
 }
 
+/** Live GPS UI is a reader; the foreground service owns location updates. */
 @Composable
 fun MotusGpsPanel(sessionStart: Long, sport: MotusSport, running: Boolean) {
-    if (sport !in listOf(MotusSport.WALK, MotusSport.RUN, MotusSport.CYCLE)) return
+    if (!MotusGpsService.supported(sport)) return
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    fun hasLocation(): Boolean =
-        ContextCompat.checkSelfPermission(ctx, Manifest.permission.ACCESS_FINE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
-    var allowed by remember { mutableStateOf(hasLocation()) }
+    var allowed by remember { mutableStateOf(MotusGpsService.hasPermission(ctx)) }
     var snapshot by remember(sessionStart) { mutableStateOf(GpsProgressStore.read(ctx)) }
-    val ask = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted -> allowed = granted }
-    DisposableEffect(ctx, sessionStart, allowed, running) {
-        val manager = ctx.getSystemService(Context.LOCATION_SERVICE) as LocationManager
-        var listener: LocationListener? = null
-        if (allowed && running && sessionStart > 0) {
-            GpsProgressStore.ensure(ctx, sessionStart)
-            listener = object : LocationListener {
-                override fun onLocationChanged(location: Location) {
-                    snapshot = GpsProgressStore.update(ctx, sessionStart, location)
-                }
-            }
-            try {
-                if (manager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                    manager.requestLocationUpdates(LocationManager.GPS_PROVIDER, 2000L, 5f, listener!!)
-                }
-            } catch (_: SecurityException) { allowed = false }
-        }
-        onDispose { listener?.let { manager.removeUpdates(it) } }
+    var status by remember { mutableStateOf("") }
+
+    val beginTracking: () -> Unit = {
+        GpsProgressStore.ensure(ctx, sessionStart)
+        if (MotusGpsService.start(ctx, sessionStart)) {
+            status = "Activando ubicación..."
+        } else status = "No fue posible iniciar el GPS. Comprueba el permiso y la ubicación."
+        snapshot = GpsProgressStore.read(ctx)
     }
+
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        allowed = granted
+        if (granted) beginTracking()
+        else status = "Sin permiso GPS. El temporizador seguirá funcionando."
+    }
+
     LaunchedEffect(sessionStart) {
         while (true) {
             snapshot = GpsProgressStore.read(ctx)
-            delay(1400L)
+            delay(1200L)
         }
     }
+
     val colors = MotusStyle.current
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-        Text("GPS · " + sport.label, color = colors.text, fontSize = 19.sp)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("RUTA GPS · " + sport.label, color = colors.text, fontSize = 19.sp)
+        Text(when {
+            !allowed -> "Puedes activar el GPS si quieres guardar tu recorrido."
+            snapshot.tracking && snapshot.paused -> "Ubicación en pausa. Puedes reanudar la sesión."
+            snapshot.tracking && snapshot.noSignal -> "GPS activo, pero la ubicación del teléfono está desactivada."
+            snapshot.tracking && snapshot.points.isEmpty() -> "Buscando señal GPS al aire libre..."
+            snapshot.tracking -> "Grabando ruta. Puedes bloquear el teléfono o cambiar de pantalla."
+            else -> "El GPS está detenido. Tus ejercicios siguen disponibles sin ubicación."
+        }, color = colors.text.copy(alpha = .8f), fontSize = 12.sp)
+
         if (!allowed) {
-            Text("Permite ubicación precisa para medir distancia y ruta.", color = colors.text)
-            TextButton(onClick = { ask.launch(Manifest.permission.ACCESS_FINE_LOCATION) }) {
+            TextButton(onClick = { permissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION) }) {
                 Text("Activar GPS", color = colors.action)
             }
+        } else if (!snapshot.tracking) {
+            TextButton(onClick = beginTracking) {
+                Text("Iniciar seguimiento GPS", color = colors.action)
+            }
         } else {
-            Text("Solo registra mientras esta pantalla está abierta y el temporizador activo.",
-                color = colors.text.copy(alpha = .7f), fontSize = 12.sp)
-            Text(String.format(Locale.getDefault(), "%.2f km · %.1f km/h",
-                snapshot.meters / 1000.0, if (running) snapshot.speedKph else 0.0),
-                color = colors.text, fontSize = 24.sp)
-            Text("Altitud GPS: " + (snapshot.altitude?.let {
-                String.format(Locale.getDefault(), "%.0f m", it)
-            } ?: "sin señal"),
-                color = colors.text.copy(alpha = .8f), fontSize = 13.sp)
-            if (snapshot.points.size > 1) {
-                Canvas(Modifier.fillMaxWidth().height(145.dp)) {
-                    val points = snapshot.points
-                    val minLon = points.minOf { it.second }
-                    val minLat = points.minOf { it.first }
-                    val xSpan = (points.maxOf { it.second } - minLon).coerceAtLeast(.0000001)
-                    val ySpan = (points.maxOf { it.first } - minLat).coerceAtLeast(.0000001)
-                    val route = Path()
-                    points.forEachIndexed { index, pair ->
-                        val x = size.width * (.08f + .84f * ((pair.second - minLon) / xSpan).toFloat())
-                        val y = size.height * (.92f - .84f * ((pair.first - minLat) / ySpan).toFloat())
-                        if (index == 0) route.moveTo(x, y) else route.lineTo(x, y)
-                    }
-                    drawPath(route, colors.info, style = Stroke(4.dp.toPx()))
-                }
-                Text("Recorrido GPS orientativo, sin mapa cartográfico.",
-                    color = colors.text.copy(alpha = .7f), fontSize = 11.sp)
+            TextButton(onClick = {
+                MotusGpsService.stop(ctx)
+                status = "Seguimiento detenido por el usuario."
+            }) {
+                Text("Detener seguimiento GPS", color = colors.danger)
             }
         }
+        if (status.isNotEmpty()) Text(status, color = colors.text.copy(alpha = .7f), fontSize = 11.sp)
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Column {
+                Text("DISTANCIA", color = colors.text.copy(alpha = .75f), fontSize = 10.sp)
+                Text(String.format(Locale.getDefault(), "%.2f km", snapshot.meters / 1000.0),
+                    color = colors.text, fontSize = 25.sp)
+            }
+            Column {
+                Text("VELOCIDAD", color = colors.text.copy(alpha = .75f), fontSize = 10.sp)
+                Text(String.format(Locale.getDefault(), "%.1f km/h",
+                    if (running && snapshot.tracking && !snapshot.paused) snapshot.speedKph else 0.0),
+                    color = colors.text, fontSize = 25.sp)
+            }
+        }
+        Text("Altitud GPS: " + (snapshot.altitude?.let {
+            String.format(Locale.getDefault(), "%.0f m", it)
+        } ?: "sin medición"), color = colors.text.copy(alpha = .8f), fontSize = 13.sp)
+
+        if (snapshot.points.size > 1) {
+            Canvas(Modifier.fillMaxWidth().height(145.dp)) {
+                val points = snapshot.points
+                val minLon = points.minOf { it.second }
+                val minLat = points.minOf { it.first }
+                val xSpan = (points.maxOf { it.second } - minLon).coerceAtLeast(.0000001)
+                val ySpan = (points.maxOf { it.first } - minLat).coerceAtLeast(.0000001)
+                val route = Path()
+                points.forEachIndexed { index, pair ->
+                    val x = size.width * (.08f + .84f * ((pair.second - minLon) / xSpan).toFloat())
+                    val y = size.height * (.92f - .84f * ((pair.first - minLat) / ySpan).toFloat())
+                    if (index == 0) route.moveTo(x, y) else route.lineTo(x, y)
+                }
+                drawPath(route, colors.info, style = Stroke(4.dp.toPx()))
+            }
+            Text("Trayecto orientativo a partir de posiciones GPS; no es un mapa.",
+                color = colors.text.copy(alpha = .7f), fontSize = 11.sp)
+        }
+        Text("MOTUS no envía tus coordenadas a Gemini. El seguimiento se detiene al terminar o cuando lo desactivas.",
+            color = colors.text.copy(alpha = .65f), fontSize = 11.sp)
     }
 }
