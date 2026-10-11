@@ -1,50 +1,47 @@
-# MOTUS 1.0 · Alpha 1.1 — Liquid Entrance Fix
+# MOTUS 1.0 · Alpha 1.2
 
-Actualización puntual sobre Alpha 1, diseñada para probar una entrada más orgánica. **No es la versión completa MOTUS 1.0**.
+**Actualización puntual de la bienvenida** sobre Alpha 1.1. La aplicación continúa siendo una versión experimental, no MOTUS 1.0 completo.
 
-## Qué cambió
+## Cambios principales
 
-- La masa de cristal sigue anclada a todo el borde inferior y ahora sigue horizontalmente la posición del dedo.
-- La membrana se estira con cintura flexible y curvas de tensión; los laterales mantienen su anclaje.
-- Al soltarla antes del umbral, vuelve mediante un muelle con rebote.
-- Brillos y ondulaciones suaves se mueven sobre la superficie; la forma ya no es un lomo simétrico rígido.
-- Al completar el gesto aparece **«¡Vamos!»** y un florecimiento líquido cubre la pantalla antes de abrir la interfaz.
-- Conserva el resto de características ya presentes en Alpha 1; identificador Android independiente `com.alexchavarin.motus.alpha` y firma de pruebas previa.
-- El workflow de GitHub Actions construye solo en la rama `alpha-1.0` y genera `MOTUS-1.0-Alpha1.1-APK`.
+- Imagen original del usuario como fondo de bienvenida, con anillos en relieve gris.
+- Título MOTUS en oro champagne, con destello que reacciona al arrastre.
+- Subtítulo **«Bienvenido»**, sin repetir el nombre de MOTUS.
+- Burbuja de cristal transparente ocupando el borde inferior completo, ahora con una curva continua sin picos rígidos.
+- Superficie que se estira hacia la posición horizontal del dedo y vuelve con un rebote elástico al soltar antes del umbral.
+- Texto **«¡Vamos!»** durante el gesto y revelación de Inicio al completar el arrastre.
+- El resto de MOTUS no cambia. Perfil, datos y rutinas existentes en la Alpha se mantienen si Android instala la actualización sobre la misma firma.
 
-**Nota visual:** La física es una aproximación animada con curvas Bézier y resortes de Compose, no una simulación de fluidos 3D ni refracción real por shader.
+## Subir a GitHub (solo la rama alpha-1.0)
 
-## Actualizar la rama alpha-1.0
-
-1. Descarga `MOTUS-1.0-Alpha1.1-GitHub.zip` y súbelo a la **raíz** de la rama `alpha-1.0` mediante GitHub → Add file → Upload files.
-2. Abre Codespaces en el repositorio y comprueba que `git status` no muestre cambios locales pendientes.
-3. En la terminal:
+1. Sube el archivo `MOTUS-1.0-Alpha1.2-GitHub.zip` a la raíz de la rama `alpha-1.0` mediante GitHub → Add file → Upload files.
+2. Abre Codespaces, comprueba que `git status` no tenga cambios pendientes, y ejecuta:
 
 ```bash
 git fetch origin
 git switch alpha-1.0
 git pull --rebase origin alpha-1.0
-unzip -o MOTUS-1.0-Alpha1.1-GitHub.zip -d .
-rm MOTUS-1.0-Alpha1.1-GitHub.zip
+unzip -o MOTUS-1.0-Alpha1.2-GitHub.zip -d .
+rm MOTUS-1.0-Alpha1.2-GitHub.zip
 git add -A
-git commit -m "MOTUS Alpha 1.1: burbuja elastica"
+git commit -m "MOTUS Alpha 1.2: bienvenida oro y cristal liquido"
 git push origin alpha-1.0
 ```
 
-4. En **Actions**, selecciona la ejecución de la rama `alpha-1.0`. Si la compilación termina correctamente, descarga el APK de `Artifacts` e instálalo sobre la Alpha 1 existente.
+3. Abre GitHub Actions, selecciona la ejecución de la rama `alpha-1.0` y descarga el artifact `MOTUS-1.0-Alpha1.2-APK` cuando compile correctamente.
 
-## Qué probar
+## Pruebas en el teléfono
 
-1. Arrastrar desde el extremo izquierdo, centro y extremo derecho de la burbuja. La cresta debe seguir el dedo y los lados deben deformarse.
-2. Arrastrar un poco y soltar: la burbuja regresa rebotando sin entrar.
-3. Arrastrar hasta el centro y soltar: aparece «¡Vamos!», la superficie se expande y entra a Inicio.
-4. Tras la actualización, el perfil y las rutinas Alpha 1 anteriores deben conservarse, siempre que Android confirme una actualización con el mismo identificador y firma.
-5. Probar en vertical y con otro tema; vigilar saltos, parpadeos y consumo excesivo de batería.
+- Arrastra la burbuja desde la izquierda, el centro y la derecha: la cresta debe seguir el dedo sin picos agudos.
+- Suelta a poca altura: debe retroceder con un muelle sin entrar.
+- Llega aproximadamente al centro y suelta: debe aparecer «¡Vamos!» y abrir Inicio.
+- Comprueba el oro metálico en reposo y moviendo el dedo: el brillo debe cambiar.
+- Cambia de tema y revisa las demás pantallas: sus fondos anteriores no deben cambiar.
+- Confirma que el APK se instala sobre Alpha 1.1 sin eliminar el perfil (misma firma de debug de pruebas).
 
-## Verificación
+## Notas técnicas
 
-Se verificaron la estructura del ZIP, manifest, Gradle XML y YAML; **no hay compilación completa de Android en este entorno**. Los tests de compilación/ejecución reales corresponden a GitHub Actions y al teléfono.
-
-## Seguridad
-
-La clave en `signing/` es exclusivamente de depuración. No debe utilizarse para publicar MOTUS. No subas claves de Gemini ni contraseñas personales.
+- Firma incluida en `signing/` **solo para pruebas**, no para producción.
+- No publiques claves personales de Gemini en el repositorio.
+- La física y los reflejos son 2D; no se pretende refracción física exacta.
+- El proyecto debe compilarse con Android SDK/Gradle en GitHub Actions: aquí se hicieron verificaciones estáticas, no compilación de APK.
