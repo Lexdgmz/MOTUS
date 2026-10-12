@@ -35,7 +35,7 @@ fun MotusSportPill(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) .955f else 1f,
         spring(dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMediumHigh),
+            stiffness = Spring.StiffnessMedium),
         label = "Deporte: rebote de cristal")
     Surface(
         modifier = modifier.scale(scale).heightIn(min = 67.dp),
