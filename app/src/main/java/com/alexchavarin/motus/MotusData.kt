@@ -84,7 +84,14 @@ object ExerciseCatalog {
         "swim_cool" to ("Natación · vuelta a la calma" to "Termina con largos tranquilos."),
         "free_warm" to ("Actividad libre · preparación" to "Realiza movilidad suave para preparar el cuerpo."),
         "free_main" to ("Actividad libre · entrenamiento" to "Adapta la intensidad a tu condición física."),
-        "free_cool" to ("Actividad libre · recuperación" to "Reduce el esfuerzo de forma gradual.")
+        "free_cool" to ("Actividad libre · recuperación" to "Reduce el esfuerzo de forma gradual."),
+        "box_track" to ("Boxeo · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
+        "hike_track" to ("Senderismo · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
+        "tennis_track" to ("Tenis · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
+        "golf_track" to ("Golf · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
+        "aerobics_track" to ("Aeróbics · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
+        "dance_track" to ("Baile · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
+        "free_track" to ("Actividad libre · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series.")
     )
 }
 
@@ -169,7 +176,7 @@ object MotusStore {
             val id = j.optString("id")
             if (id !in ExerciseCatalog.items) return@mapNotNull null
             WorkoutExercise(id, j.optInt("sets", 2).coerceIn(1, 5), j.optString("reps", "10"),
-                j.optInt("work", 45).coerceIn(20, 900), j.optInt("rest", 60).coerceIn(60, 300))
+                j.optInt("work", 45).coerceIn(20, 14400), j.optInt("rest", 60).coerceIn(60, 300))
         }
     }
     fun saveActiveSession(c: Context, s: ActiveWorkoutState) {

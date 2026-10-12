@@ -456,7 +456,7 @@ private fun MotusApp() {
             "home" -> HomeScreen(profile, version,
                 onSettings = { screen = "settings" }, onProfile = { screen = "profile" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" })
-            "gym" -> GymScreen(minutes, sport, onSport = {
+            "gym" -> GymScreen(minutes, sport, onWeather = { screen = "weather" }, onSport = {
                 sport = it; MotusStore.saveSport(ctx, it.id)
             }, onMinutes = {
                 minutes = it; MotusStore.saveGymMinutes(ctx, it)
@@ -475,6 +475,7 @@ private fun MotusApp() {
                     }
                     }
                 })
+            "weather" -> MotusWeatherScreen(sport, onBack = { screen = "gym" })
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
                 onBack = { screen = "home" }, onStart = { startSession() },
                 onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" },
@@ -488,7 +489,7 @@ private fun MotusApp() {
                 })
             "session" -> SessionScreen(workout.getOrNull(sessionIndex), sessionIndex,
                 workout.size, currentSet, segment, seconds, segmentTotal, running,
-                sport, startTime,
+                sport, startTime, profile,
                 nextExercise = nextExerciseTitle(), onPause = {
                     if (running) {
                         seconds = ((deadline - System.currentTimeMillis() + 999L) / 1000L)
@@ -506,7 +507,8 @@ private fun MotusApp() {
                 onSkipExercise = { skipCurrentExercise() },
                 onCancel = { confirmCancelSession = true },
                 onExit = { screen = "home" })
-            "done" -> DoneScreen(completedMinutes, onHome = { screen = "home" }, onProgress = { screen = "progress" })
+            "done" -> DoneScreen(completedMinutes, sport, profile,
+                onHome = { screen = "home" }, onProgress = { screen = "progress" })
             "settings" -> SettingsScreen(rest, exerciseRest, onRest = {
                 rest = it; MotusStore.saveRest(ctx, it)
             }, onExerciseRest = {
@@ -537,7 +539,7 @@ private fun MotusApp() {
             Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp)) {
                 BottomNavigation(
                     selected = when (screen) {
-                        "session", "plan", "gym" -> "gym"
+                        "session", "plan", "gym", "weather" -> "gym"
                         "gallery", "progress" -> "progress"
                         "history" -> "history"
                         "settings" -> "settings"
@@ -901,6 +903,16 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
         animationSpec = tween(durationMillis = 520),
         label = "Transición del retrato a OLED"
     )
+    if (LocalConfiguration.current.screenWidthDp >= 840) {
+        WideHomeScreen(profile = p, bitmap = bitmap, sessions = sessions, activity = currentDay,
+            healthAuthorized = healthAuthorized, healthAvailable = MotusHealth.available(ctx),
+            sensorsGranted = sensorAllowed,
+            onProfile = onProfile, onProgress = onProgress, onHistory = onHistory,
+            onRefresh = { refresh++ },
+            onConnectHealth = { healthLauncher.launch(MotusHealth.permissions) },
+            onSensorPermission = { sensorLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION) })
+        return
+    }
     Box(Modifier.fillMaxSize()) {
         // Render precisely the SAME image, alignment, scale and crop in both modes.
         // Only the overlay luminosity changes. Never constrain the picture height.
@@ -1095,9 +1107,13 @@ private fun HistoryScreen(onBack: () -> Unit, onGym: () -> Unit,
 }
 
 @Composable
-private fun GymScreen(minutes: Int, sport: MotusSport, onSport: (MotusSport) -> Unit,
-    onMinutes: (Int) -> Unit, error: String,
+private fun GymScreen(minutes: Int, sport: MotusSport, onWeather: () -> Unit,
+    onSport: (MotusSport) -> Unit, onMinutes: (Int) -> Unit, error: String,
     onBack: () -> Unit, onNext: () -> Unit) {
+    if (LocalConfiguration.current.screenWidthDp >= 840) {
+        WideGymScreen(minutes, sport, onSport, onMinutes, error, onBack, onNext, onWeather)
+        return
+    }
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
         .padding(22.dp).padding(bottom = 145.dp),
         verticalArrangement = Arrangement.spacedBy(23.dp)) {
@@ -1107,7 +1123,10 @@ private fun GymScreen(minutes: Int, sport: MotusSport, onSport: (MotusSport) -> 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 pair.forEach { option ->
                     Box(Modifier.weight(1f)) {
-                        ChoiceChip(option.label, option == sport) { onSport(option) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            SportGlyph(option, Modifier.size(29.dp))
+                            ChoiceChip(option.label, option == sport) { onSport(option) }
+                        }
                     }
                 }
             }
@@ -1137,10 +1156,18 @@ private fun GymScreen(minutes: Int, sport: MotusSport, onSport: (MotusSport) -> 
             Text("Puedes elegir de 30 minutos a 4 horas, en intervalos de 15 minutos.",
                 color = WHITE.copy(alpha = .79f), fontSize = 12.sp)
         }
-        Text(if (sport == MotusSport.GYM) "Calienta antes de empezar y detente ante dolor, mareo o malestar." else "Alpha 3.1: GPS opcional con notificación para caminar, correr y ciclismo, incluso con pantalla bloqueada. Natación y Wear OS siguen pendientes.",
+        Text(if (sport.trackingOnly)
+                "Seguimiento de tiempo, pulso y calorías aproximadas, sin series obligatorias."
+            else "Calienta antes de empezar y detente ante dolor, mareo o malestar.",
             color = WHITE.copy(alpha = .80f), fontSize = 13.sp)
+        TextButton(onClick = onWeather) {
+            Icon(Icons.Default.Cloud, null, tint = MotusStyle.current.info)
+            Spacer(Modifier.width(8.dp))
+            Text("Clima y condiciones para entrenar afuera →", color = WHITE, fontSize = 13.sp)
+        }
         if (error.isNotBlank()) Text(error, color = YELLOW)
-        MotusButton("Ver mi rutina de hoy →", Modifier.fillMaxWidth(), onClick = onNext)
+        MotusButton(if (sport.trackingOnly) "Comenzar seguimiento →" else
+            "Ver mi rutina de hoy →", Modifier.fillMaxWidth(), onClick = onNext)
     }
 }
 
@@ -1159,6 +1186,22 @@ private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: 
                 Text("Elige una actividad y su duración para crear una sesión.", color = WHITE)
             }
         } else {
+            if (sport.trackingOnly) {
+                Glass(Modifier.fillMaxWidth()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        SportGlyph(sport, Modifier.size(58.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Column {
+                            Text("Seguimiento de " + sport.label, color = WHITE, fontSize = 20.sp)
+                            Text("Una sesión continua sin series artificiales · " + minutes + " min",
+                                color = WHITE.copy(alpha = .78f), fontSize = 12.sp)
+                        }
+                    }
+                    Text("Se registrarán tiempo, pulso disponible y calorías estimadas. El GPS es opcional cuando corresponda.",
+                        color = WHITE.copy(alpha = .77f), fontSize = 12.sp)
+                }
+                MotusButton("Iniciar seguimiento →", Modifier.fillMaxWidth(), onClick = onStart)
+            } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${list.size} ejercicios", color = WHITE, modifier = Modifier
                     .background(WHITE.copy(alpha = .16f), RoundedCornerShape(60.dp))
@@ -1196,6 +1239,7 @@ private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: 
                 }
             }
             MotusButton("Iniciar entrenamiento →", Modifier.fillMaxWidth(), enabled = !generating, onClick = onStart)
+            }
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -1242,7 +1286,7 @@ private fun CircularCountdown(seconds: Int, total: Int, isRest: Boolean) {
 @Composable
 private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int,
     segment: String, seconds: Int, segmentTotal: Int, running: Boolean,
-    sport: MotusSport, started: Long,
+    sport: MotusSport, started: Long, profile: FitnessProfile,
     nextExercise: String, onPause: () -> Unit, onSkip: () -> Unit,
     onSkipExercise: () -> Unit, onCancel: () -> Unit, onExit: () -> Unit) {
     if (ex == null) return
@@ -1251,7 +1295,8 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
         .padding(18.dp).padding(bottom = 125.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Header(if (rest) "Descanso" else ex.title,
-            "Ejercicio ${index + 1} de $total · Serie $set de ${ex.sets}", onExit)
+            if (sport.trackingOnly) "Seguimiento continuo · " + sport.label
+            else "Ejercicio ${index + 1} de $total · Serie $set de ${ex.sets}", onExit)
         Spacer(Modifier.height(8.dp))
         Glass(Modifier.fillMaxWidth()) {
                 Text(if (rest) "descanso" else ex.title.lowercase(), modifier = Modifier.fillMaxWidth(),
@@ -1261,21 +1306,32 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                     color = WHITE, fontSize = 68.sp, fontWeight = FontWeight.Light)
                 MotusWorkoutPulse()
+                if (sport.trackingOnly) {
+                    Text("≈ " + MotusCalories.estimate(sport, profile.weightKg,
+                        (segmentTotal - seconds).coerceAtLeast(0) / 60.0) +
+                        " kcal estimadas · " + sport.label,
+                        color = WHITE.copy(alpha = .84f), fontSize = 14.sp,
+                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+                }
                 Spacer(Modifier.height(6.dp))
                 MinimalTimeRuler(seconds, segmentTotal)
-                Text(if (rest) "Respira y recupera energía" else "Serie $set · ${ex.reps} repeticiones", color = WHITE.copy(alpha=.75f),
+                Text(if (rest) "Respira y recupera energía"
+                    else if (sport.trackingOnly) "Actividad libre · tiempo y pulso"
+                    else "Serie $set · ${ex.reps} repeticiones", color = WHITE.copy(alpha=.75f),
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 Spacer(Modifier.height(12.dp))
-                Text("SIGUIENTE · $nextExercise", color = WHITE.copy(alpha=.85f), fontSize=12.sp)
+                if (!sport.trackingOnly)
+                    Text("SIGUIENTE · $nextExercise", color = WHITE.copy(alpha=.85f), fontSize=12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MotusButton(if (running) "Pausar" else "Continuar", Modifier.weight(1f),
                         color = MotusStyle.current.glass.copy(alpha=.30f), foreground=WHITE,
                         onClick=onPause)
-                    MotusButton(if (rest) "Siguiente" else "Completar serie", Modifier.weight(1f),
+                    MotusButton(if (sport.trackingOnly) "Finalizar actividad"
+                        else if (rest) "Siguiente" else "Completar serie", Modifier.weight(1f),
                         color=MotusStyle.current.action,
                         foreground=MotusStyle.current.onLight, onClick=onSkip)
                 }
-                if (!rest) TextButton(onClick=onSkipExercise, modifier=Modifier.fillMaxWidth()) {
+                if (!rest && !sport.trackingOnly) TextButton(onClick=onSkipExercise, modifier=Modifier.fillMaxWidth()) {
                     Text("Saltar este ejercicio →", color=WHITE)
                 }
                 TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
@@ -1309,7 +1365,8 @@ private fun MinimalTimeRuler(seconds: Int, total: Int) {
 }
 
 @Composable
-private fun DoneScreen(duration: Int, onHome: () -> Unit, onProgress: () -> Unit) {
+private fun DoneScreen(duration: Int, sport: MotusSport, profile: FitnessProfile,
+    onHome: () -> Unit, onProgress: () -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().padding(26.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
@@ -1321,6 +1378,10 @@ private fun DoneScreen(duration: Int, onHome: () -> Unit, onProgress: () -> Unit
         Glass(Modifier.fillMaxWidth()) {
             Text("Tiempo entrenado", color = WHITE.copy(alpha = .8f))
             Text("$duration minutos", color = WHITE, fontSize = 35.sp)
+            if (sport.trackingOnly) Text("≈ " +
+                MotusCalories.estimate(sport, profile.weightKg, duration.toDouble()) +
+                " kcal · cálculo aproximado (MET), no dato medido",
+                color = WHITE.copy(alpha = .8f), fontSize = 12.sp)
         }
         Spacer(Modifier.height(30.dp))
         MotusButton("Volver a inicio", Modifier.fillMaxWidth(), onClick = onHome)
@@ -1378,7 +1439,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
         Header("Configuración", "Personaliza tu experiencia", onBack)
         Glass(Modifier.fillMaxWidth()) {
             Text("Escoge tu estilo", color = WHITE, fontSize = 20.sp)
-            Text("Cuatro paletas de acento; el modo OLED también funciona con todas.",
+            Text("Seis paletas completas que cambian todos los colores. OLED funciona con todas.",
                 color = WHITE.copy(alpha = .80f), fontSize = 12.sp)
             MotusStyle.themes.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

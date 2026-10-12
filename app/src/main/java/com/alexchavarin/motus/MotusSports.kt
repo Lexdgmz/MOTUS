@@ -1,25 +1,45 @@
 package com.alexchavarin.motus
 
-/** Alpha 2 uses time-based plans. GPS tracks and wearable metrics are NOT yet implemented. */
-enum class MotusSport(val id: String, val label: String, val description: String) {
-    GYM("gym", "Gimnasio", "Fuerza y máquinas, con posibilidad de personalizar mediante Gemini."),
-    WALK("walk", "Caminar", "Bloques de caminata por tiempo, desde ritmo suave hasta vuelta a la calma."),
-    RUN("run", "Correr", "Calentamiento, carrera a ritmo cómodo y recuperación."),
-    CYCLE("cycle", "Ciclismo", "Pedaleo suave, segmento principal y vuelta a la calma."),
-    SWIM("swim", "Natación", "Sesión de piscina por tiempo. El conteo de largos con reloj está pendiente."),
-    FREE("free", "Actividad libre", "Actividad general adaptada al tiempo disponible.");
+/** Mode chosen by user. Tracking-only sports do not invent sets or repetitions. */
+enum class MotusSport(
+    val id: String, val label: String, val description: String,
+    val met: Double, val trackingOnly: Boolean = false, val outdoors: Boolean = false
+) {
+    GYM("gym", "Gimnasio", "Fuerza y máquinas, con posibilidad de personalizar mediante Gemini.", 4.5),
+    WALK("walk", "Caminar", "Calentamiento, caminata sostenida y recuperación.", 3.5, outdoors = true),
+    RUN("run", "Correr", "Calentamiento, carrera y vuelta a la calma.", 8.0, outdoors = true),
+    CYCLE("cycle", "Ciclismo", "Pedaleo suave, tramo principal y recuperación.", 6.8, outdoors = true),
+    SWIM("swim", "Natación", "Sesión por tiempo. Los largos con reloj están pendientes.", 6.0),
+    FREE("free", "Actividad libre", "Seguimiento general adaptado al tiempo disponible.", 3.5, trackingOnly = true),
+    BOX("box", "Boxeo", "Registra tiempo y pulso de entrenamiento de boxeo, sin imponer rounds.", 7.8, trackingOnly = true),
+    HIKE("hike", "Senderismo", "Tiempo, ruta GPS opcional, distancia y elevación.", 6.0, trackingOnly = true, outdoors = true),
+    TENNIS("tennis", "Tenis", "Partido libre: duración y pulso, sin series inventadas.", 7.3, trackingOnly = true, outdoors = true),
+    GOLF("golf", "Golf", "Recorrido libre: duración y seguimiento estimado.", 4.3, trackingOnly = true, outdoors = true),
+    AEROBICS("aerobics", "Aeróbics", "Sesión libre con tiempo y gasto energético orientativo.", 6.5, trackingOnly = true),
+    DANCE("dance", "Baile", "Sigue la duración y tu pulso mientras bailas.", 5.0, trackingOnly = true);
     companion object {
         fun fromId(id: String) = values().firstOrNull { it.id == id } ?: GYM
     }
 }
 
+/** MET estimates are NOT measured calories. Exercise intensity varies per person. */
+object MotusCalories {
+    fun estimate(sport: MotusSport, bodyKg: Float, activeMinutes: Double): Int =
+        (sport.met * 3.5 * bodyKg.coerceIn(25f, 300f) / 200.0 *
+            activeMinutes.coerceAtLeast(0.0)).toInt().coerceAtLeast(0)
+}
+
+/** A single duration-based tracker for free activities, not a fabricated routine. */
 object SportRoutines {
     fun create(sport: MotusSport, minutes: Int, restSeconds: Int): List<WorkoutExercise> {
         require(sport != MotusSport.GYM)
-        val prefix = sport.id
         val totalSec = minutes.coerceIn(30, 240) * 60
+        if (sport.trackingOnly) {
+            return listOf(WorkoutExercise(sport.id + "_track", 1, "Seguimiento libre",
+                totalSec, restSeconds))
+        }
+        val prefix = sport.id
         val startSec = (totalSec / 8).coerceIn(180, 420)
-        val endSec = startSec
         val result = mutableListOf<WorkoutExercise>()
         fun blocks(id: String, duration: Int) {
             var remain = duration
@@ -30,8 +50,8 @@ object SportRoutines {
             }
         }
         blocks(prefix + "_warm", startSec)
-        blocks(prefix + "_main", totalSec - startSec - endSec)
-        blocks(prefix + "_cool", endSec)
+        blocks(prefix + "_main", totalSec - 2 * startSec)
+        blocks(prefix + "_cool", startSec)
         return result
     }
 }

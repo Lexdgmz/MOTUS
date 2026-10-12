@@ -52,7 +52,18 @@ object MotusStyle {
             Color(0xFF571637), Color(0xFFC14B71), Color(0xFF31162F),
             Color(0xFFFFAEC5), Color(0xFFFF618F), Color(0xFFFFAD82),
             Color(0xFF9CD9FF), Color(0xFFFFCD79), Color(0xFF72E1B0), Color(0xFFFF5757),
-            text=Color.White, onLight=Color(0xFF31162F))
+            text=Color.White, onLight=Color(0xFF31162F)),
+        MotusPalette("pastel", "Aurora pastel", "Blanco, amarillo suave, azul cielo y rosa claro",
+            Color(0xFFFBFCFF), Color(0xFFFFF1CC), Color(0xFFF8DCEB),
+            Color(0xFF91D8FD), Color(0xFF3886BA), Color(0xFFEB9EC4),
+            Color(0xFF4B9AC4), Color(0xFFCB9A27), Color(0xFF298872), Color(0xFFB94F6B),
+            text=Color(0xFF273850), onLight=Color.White, glass=Color.White,
+            glassEdge=Color.White, lightStatusIcons=true),
+        MotusPalette("inferno", "Eclipse", "Negro, rojo, naranja y amarillo · oscuro",
+            Color(0xFF050507), Color(0xFF2E090B), Color(0xFF100406),
+            Color(0xFFFF652B), Color(0xFFFF8435), Color(0xFFEA3038),
+            Color(0xFFFFBE54), Color(0xFFFFD36A), Color(0xFF8FDB85), Color(0xFFFF5B58),
+            text=Color(0xFFFFF5E9), onLight=Color(0xFF14090A))
     )
     private var selectedTheme by mutableStateOf(themes.first())
     var oledEnabled by mutableStateOf(false)
@@ -69,6 +80,8 @@ object MotusStyle {
                 "cosmos" -> Color(0xFFC5B5FF)
                 "forest" -> Color(0xFF75E8C7)
                 "rose" -> Color(0xFFFFAAC6)
+                "pastel" -> Color(0xFFABDFFF)
+                "inferno" -> Color(0xFFFFA141)
                 else -> Color(0xFFFFC48F)
             }
             return base.copy(

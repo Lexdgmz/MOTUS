@@ -16,7 +16,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.blur
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.asImageBitmap
@@ -41,7 +41,7 @@ import kotlinx.coroutines.delay
 /** System-approved notification listener gives access to active media sessions. */
 class MotusNotificationListener : NotificationListenerService()
 
-data class NowPlaying(val title: String, val artist: String, val isPlaying: Boolean, val cover: Bitmap?)
+data class NowPlaying(val title: String, val artist: String, val isPlaying: Boolean, val cover: Bitmap?, val packageName: String)
 
 object MotusMedia {
     fun granted(context: Context): Boolean =
@@ -65,7 +65,17 @@ object MotusMedia {
             c.playbackState?.state == PlaybackState.STATE_PLAYING,
             metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON))
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON),
+            c.packageName)
+    }
+    fun openSource(context: Context) {
+        val controller = active(context) ?: return
+        runCatching {
+            controller.sessionActivity?.send()
+                ?: context.packageManager.getLaunchIntentForPackage(controller.packageName)?.let {
+                    context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }
+        }
     }
     fun previous(context: Context) { runCatching { active(context)?.transportControls?.skipToPrevious() } }
     fun toggle(context: Context) { runCatching {
@@ -95,20 +105,24 @@ fun MotusMusicPlayer(compact: Boolean = false) {
             delay(1500L)
         }
     }
-    val white = MotusStyle.current.text
+    // Keep the cover sharp: no background blur, colour gradients or opaque veil.
+    val albumVisible = playing?.cover != null
+    val white = if (albumVisible) Color.White else MotusStyle.current.text
     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(27.dp),
         color = MotusStyle.current.glass.copy(alpha = if (MotusStyle.current.lightStatusIcons) .30f else .13f),
         border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha = .48f))) {
         Box(Modifier.fillMaxWidth()) {
             val artwork = playing?.cover
             if (artwork != null) {
-                Image(artwork.asImageBitmap(), "Portada del álbum como fondo del reproductor",
-                    Modifier.matchParentSize().blur(22.dp), contentScale = ContentScale.Crop)
-                Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
-                    MotusStyle.current.middle.copy(alpha=.78f),
-                    MotusStyle.current.bottom.copy(alpha=.88f)))))
+                Image(artwork.asImageBitmap(), "Portada nítida del álbum. Toca para abrir la aplicación musical.",
+                    Modifier.matchParentSize().clickable { MotusMedia.openSource(context) },
+                    contentScale = ContentScale.Crop)
             }
-        Column(Modifier.fillMaxWidth().padding(if (compact) 12.dp else 16.dp),
+        Column(Modifier.fillMaxWidth()
+            .padding(if (compact) 12.dp else 16.dp)
+            .background(if (albumVisible) Color.Black.copy(alpha = .63f) else Color.Transparent,
+                RoundedCornerShape(19.dp))
+            .padding(if (albumVisible) 11.dp else 0.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.MusicNote, null, tint = MotusStyle.current.info)
