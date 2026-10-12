@@ -157,7 +157,7 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
 }
 
 @Composable
-private fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Surface(modifier = modifier, shape = RoundedCornerShape(28.dp),
         color = MotusStyle.current.glass.copy(alpha =
             if (MotusStyle.current.oled) .085f
@@ -868,6 +868,7 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             Spacer(Modifier.height(105.dp))
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                MotusWearPanel(compact = true)
                 Glass(Modifier.fillMaxWidth()) {
                     Text("RESUMEN GENERAL", color = WHITE, letterSpacing = 2.sp, fontSize = 19.sp,
                         fontWeight = FontWeight.Light)
@@ -1202,6 +1203,7 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                 }
             }
         MotusGpsPanel(started, sport, running)
+        MotusWearPanel(compact = true)
         MotusMusicPlayer(compact=true)
     }
 }
@@ -1359,6 +1361,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
             Text("Selecciona de 1 a 5 minutos para cada tipo de pausa.",
                 color = WHITE.copy(alpha = .74f), fontSize = 12.sp)
         }
+        MotusWearPanel()
         MotusMusicPlayer()
         Glass(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
