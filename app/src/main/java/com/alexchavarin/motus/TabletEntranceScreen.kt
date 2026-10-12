@@ -93,9 +93,12 @@ internal fun TabletEntranceScreen(videoId: Int, onEnter: () -> Unit) {
             }
 
             Column(
-                Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                Modifier.weight(1f).fillMaxHeight(),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
             ) {
+                Column(Modifier.weight(1f).fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("BIENVENIDO", color = Color(0xFF676879), fontSize = 11.sp,
                     letterSpacing = 2.8.sp)
                 Text("Tu espacio para moverte.", color = Color(0xFF283044),
@@ -106,7 +109,8 @@ internal fun TabletEntranceScreen(videoId: Int, onEnter: () -> Unit) {
                     else Color(0xFF1B2230), RoundedCornerShape(24.dp))) {
                     MotusMusicPlayer(compact = true)
                 }
-                Spacer(Modifier.height(3.dp))
+                }
+                // Keep the primary action visible even on short landscape tablets.
                 Surface(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
                     onClick = {
