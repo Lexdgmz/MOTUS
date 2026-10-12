@@ -135,6 +135,7 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
         infiniteRepeatable(tween(21900, easing = androidx.compose.animation.core.LinearEasing),
             RepeatMode.Reverse), label = "Luz vertical")
     BoxWithConstraints(Modifier.fillMaxSize()) {
+        val wideViewport = maxWidth >= 840.dp
         val motion = maxWidth.coerceAtMost(1550.dp)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             listOf(colors.top, colors.middle, colors.bottom))))
@@ -157,7 +158,7 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
         // Large screens use the entire width. The old 1100dp limit caused
         // black side bands on tablets and kept the whole dashboard too small.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Box(if (maxWidth >= 840.dp) Modifier.fillMaxSize()
+            Box(if (wideViewport) Modifier.fillMaxSize()
                 else Modifier.widthIn(max = 700.dp).fillMaxSize(),
                 content = content)
         }
