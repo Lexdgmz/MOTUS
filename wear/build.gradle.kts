@@ -47,5 +47,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.2")
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.health:health-services-client:1.1.0")
+    // Health Services exposes ListenableFuture from Guava.
+    implementation("com.google.guava:guava:33.4.8-android")
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
 }
