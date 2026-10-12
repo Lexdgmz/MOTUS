@@ -110,6 +110,9 @@ object GpsProgressStore {
         write(c, "current", next)
         return next
     }
+    @Synchronized fun discard(c: Context, start: Long) {
+        if (read(c).start == start) prefs(c).edit().remove("current").apply()
+    }
     @Synchronized fun complete(c: Context, start: Long) {
         val current = read(c)
         if (current.start == start && current.start != 0L) {

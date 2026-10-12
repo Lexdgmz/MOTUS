@@ -183,7 +183,21 @@ object MotusWearStore {
 class MotusWearListener : WearableListenerService() {
     override fun onMessageReceived(message: MessageEvent) {
         super.onMessageReceived(message)
+        if (message.path != "/motus/v1/heart_rate") return
         MotusWearStore.accept(applicationContext, message.path, message.data)
+        // Acknowledge actual processing to distinguish arrival from a queued send.
+        runCatching {
+            val json = JSONObject(String(message.data, StandardCharsets.UTF_8))
+            val timestamp = json.optLong("measuredAt", 0L)
+            val stored = MotusWearStore.lastReceived(applicationContext)
+            if (timestamp > 0L && stored?.measuredAtMs == timestamp) {
+                val reply = JSONObject().put("measuredAt", timestamp).toString()
+                    .toByteArray(StandardCharsets.UTF_8)
+                Wearable.getMessageClient(applicationContext).sendMessage(
+                    message.sourceNodeId, "/motus/v1/ack", reply
+                )
+            }
+        }
     }
 }
 
@@ -261,6 +275,13 @@ fun MotusWearPanel(compact: Boolean = false) {
                 false -> "Revisa la conexión del Galaxy Watch 5 en Galaxy Wearable."
                 null -> "Comprobando conexión con Wear OS..."
             }, color = palette.text.copy(alpha = .8f), fontSize = 12.sp)
+            val latestSaved = MotusWearStore.lastReceived(context)
+            if (live == null && latestSaved != null) {
+                Text("Última señal recibida del reloj: " +
+                    java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT)
+                        .format(java.util.Date(latestSaved.receivedAtMs)),
+                    color = palette.text.copy(alpha = .78f), fontSize = 12.sp)
+            }
             Text("Las lecturas dejan de ser en vivo después de 35 segundos sin datos.",
                 color = palette.text.copy(alpha = .7f), fontSize = 11.sp)
         }

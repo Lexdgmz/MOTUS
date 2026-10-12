@@ -44,6 +44,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -60,6 +61,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ColorFilter
@@ -259,6 +263,11 @@ private fun MotusApp() {
     var screen by rememberSaveable { mutableStateOf(if (restoredSession != null) "home" else "welcome") }
     var sessionActive by remember { mutableStateOf(restoredSession != null) }
     var miniSessionTucked by rememberSaveable { mutableStateOf(false) }
+    var confirmCancelSession by remember { mutableStateOf(false) }
+    var capsuleDragPx by remember { mutableFloatStateOf(0f) }
+    val cancelDragThreshold = with(LocalDensity.current) {
+        LocalConfiguration.current.screenHeightDp.dp.toPx() * .48f
+    }
     val glassCurtain = remember { Animatable(0f) }
     var profile by remember { mutableStateOf(MotusStore.getProfile(ctx)) }
     var minutes by remember { mutableIntStateOf(MotusStore.gymMinutes(ctx)) }
@@ -343,6 +352,20 @@ private fun MotusApp() {
         MotusStore.clearActiveSession(ctx)
         screen = "done"
         announce("¡Entrenamiento completado! Excelente trabajo.")
+    }
+    fun cancelSession() {
+        if (!sessionActive) return
+        WorkoutRestService.cancel(ctx)
+        MotusGpsService.stop(ctx)
+        GpsProgressStore.discard(ctx, startTime)
+        MotusStore.clearActiveSession(ctx)
+        voiceCoach.stop()
+        running = false
+        sessionActive = false
+        startTime = 0L
+        capsuleDragPx = 0f
+        confirmCancelSession = false
+        screen = "home"
     }
     fun skipCurrentExercise() {
         WorkoutRestService.cancel(ctx)
@@ -481,6 +504,7 @@ private fun MotusApp() {
                     }
                 }, onSkip = { nextSegment(skipped = true) },
                 onSkipExercise = { skipCurrentExercise() },
+                onCancel = { confirmCancelSession = true },
                 onExit = { screen = "home" })
             "done" -> DoneScreen(completedMinutes, onHome = { screen = "home" }, onProgress = { screen = "progress" })
             "settings" -> SettingsScreen(rest, exerciseRest, onRest = {
@@ -529,10 +553,42 @@ private fun MotusApp() {
             // Tiny session indicator, always above the content and never over navigation.
             // Tuck it into a 40dp dot when even the small capsule feels intrusive.
             if (sessionActive && screen != "session") {
+                if (capsuleDragPx > 35f) {
+                    Surface(modifier = Modifier.align(Alignment.BottomCenter)
+                        .navigationBarsPadding().padding(bottom = 116.dp),
+                        shape = RoundedCornerShape(44.dp),
+                        color = MotusStyle.current.danger.copy(
+                            alpha = if (capsuleDragPx >= cancelDragThreshold) .75f else .3f),
+                        border = BorderStroke(1.dp, MotusStyle.current.danger)) {
+                        Row(Modifier.padding(horizontal = 23.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.DeleteForever, null, tint = WHITE)
+                            Spacer(Modifier.width(8.dp))
+                            Text(if (capsuleDragPx >= cancelDragThreshold) "Suelta para eliminar"
+                                else "Arrastra aquí para eliminar",
+                                color = WHITE, fontSize = 13.sp)
+                        }
+                    }
+                }
                 Surface(
                     modifier = Modifier.align(Alignment.TopEnd)
                         .statusBarsPadding()
                         .padding(top = 86.dp, end = 14.dp)
+                        .graphicsLayer { translationY = capsuleDragPx }
+                        .pointerInput(sessionActive, cancelDragThreshold) {
+                            detectDragGesturesAfterLongPress(
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    capsuleDragPx = (capsuleDragPx + amount.y).coerceAtLeast(0f)
+                                },
+                                onDragEnd = {
+                                    if (capsuleDragPx >= cancelDragThreshold)
+                                        confirmCancelSession = true
+                                    capsuleDragPx = 0f
+                                },
+                                onDragCancel = { capsuleDragPx = 0f }
+                            )
+                        }
                         .height(42.dp),
                     shape = RoundedCornerShape(50),
                     color = MotusStyle.current.glass.copy(alpha = .36f),
@@ -570,6 +626,23 @@ private fun MotusApp() {
                     }
                 }
             }
+        }
+        if (confirmCancelSession) {
+            AlertDialog(
+                onDismissRequest = { confirmCancelSession = false },
+                title = { Text("¿Eliminar entrenamiento?") },
+                text = { Text("Se cancelará la sesión actual sin contarla como completada. El progreso de esta rutina no se podrá recuperar.") },
+                confirmButton = {
+                    TextButton(onClick = { cancelSession() }) {
+                        Text("Eliminar", color = MotusStyle.current.danger)
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { confirmCancelSession = false }) {
+                        Text("Conservar entrenamiento")
+                    }
+                }
+            )
         }
         if (glassCurtain.value > .01f) {
             Box(Modifier.fillMaxSize().background(
@@ -1171,7 +1244,7 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
     segment: String, seconds: Int, segmentTotal: Int, running: Boolean,
     sport: MotusSport, started: Long,
     nextExercise: String, onPause: () -> Unit, onSkip: () -> Unit,
-    onSkipExercise: () -> Unit, onExit: () -> Unit) {
+    onSkipExercise: () -> Unit, onCancel: () -> Unit, onExit: () -> Unit) {
     if (ex == null) return
     val rest = segment == "rest"
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
@@ -1204,6 +1277,12 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                 }
                 if (!rest) TextButton(onClick=onSkipExercise, modifier=Modifier.fillMaxWidth()) {
                     Text("Saltar este ejercicio →", color=WHITE)
+                }
+                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Default.DeleteOutline, "Eliminar rutina",
+                        tint = MotusStyle.current.danger, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Eliminar entrenamiento", color = MotusStyle.current.danger, fontSize = 12.sp)
                 }
             }
         MotusGpsPanel(started, sport, running)

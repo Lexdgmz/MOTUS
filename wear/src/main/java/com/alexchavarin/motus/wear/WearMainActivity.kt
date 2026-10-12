@@ -9,7 +9,6 @@ import androidx.activity.compose.setContent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -29,100 +28,28 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.health.services.client.HealthServices
-import androidx.health.services.client.data.DataPointContainer
-import androidx.health.services.client.data.DataType
-import androidx.health.services.client.data.DeltaDataType
-import androidx.health.services.client.data.Availability
-import androidx.health.services.client.MeasureCallback
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.google.android.gms.wearable.Wearable
+import com.google.android.gms.wearable.MessageEvent
+import com.google.android.gms.wearable.WearableListenerService
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import java.nio.charset.StandardCharsets
 
-private val Foreground = Color(0xFFFFF8F0)
-private val Accent = Color(0xFFFFAA65)
-private val Background = Color(0xFF03060B)
+private val foreground = Color(0xFFFFF8F0)
+private val accent = Color(0xFFFFAA65)
+private val background = Color(0xFF03060B)
 
-/** Heart rate while the Wear app is foregrounded, not an all-day workout tracker. */
-class WearPulseMonitor(private val context: Context) {
-    private val measureClient = HealthServices.getClient(context).measureClient
-    var bpm by mutableStateOf<Int?>(null)
-        private set
-    var listening by mutableStateOf(false)
-        private set
-    var message by mutableStateOf("Presiona iniciar para medir tu pulso")
-        private set
-    private var requested = false
-    private var lastSentAtMs = 0L
-    private val callback = object : MeasureCallback {
-        override fun onAvailabilityChanged(dataType: DeltaDataType<*, *>, availability: Availability) {
-            // An unavailable sensor returns no reading, rather than an invented value.
-        }
-        override fun onDataReceived(data: DataPointContainer) {
-            if (!listening) return
-            val sample = data.getData(DataType.HEART_RATE_BPM).lastOrNull() ?: return
-            val value = sample.value.toInt()
-            if (value !in 35..230) return
-            bpm = value
-            message = "Medición en vivo · desde Galaxy Watch"
-            val now = System.currentTimeMillis()
-            if (now - lastSentAtMs >= 2500L) {
-                lastSentAtMs = now
-                transmit(value, now)
-            }
-        }
-    }
-
-    fun start() {
-        if (requested || listening) return
-        requested = true
-        message = "Verificando sensor cardíaco..."
-        val future = measureClient.getCapabilitiesAsync()
-        future.addListener({
-            if (!requested) return@addListener
-            try {
-                val capabilities = future.get()
-                if (DataType.HEART_RATE_BPM !in capabilities.supportedDataTypesMeasure) {
-                    message = "Este reloj no ofrece medición mediante Health Services."
-                    requested = false
-                    return@addListener
-                }
-                measureClient.registerMeasureCallback(DataType.HEART_RATE_BPM, callback)
-                listening = true
-                message = "Buscando señal... ajusta el reloj a tu muñeca."
-            } catch (_: Exception) {
-                requested = false
-                listening = false
-                message = "No se pudo iniciar el sensor. Comprueba los permisos."
-            }
-        }, ContextCompat.getMainExecutor(context))
-    }
-
-    fun stop() {
-        requested = false
-        if (listening) {
-            runCatching {
-                measureClient.unregisterMeasureCallbackAsync(DataType.HEART_RATE_BPM, callback)
-            }
-        }
-        listening = false
-        bpm = null
-        message = "Medición detenida"
-    }
-
-    private fun transmit(value: Int, timestamp: Long) {
-        val payload = JSONObject().put("bpm", value).put("measuredAt", timestamp)
-            .toString().toByteArray(StandardCharsets.UTF_8)
-        Wearable.getNodeClient(context).connectedNodes.addOnSuccessListener { nodes ->
-            if (listening) {
-                nodes.forEach { node ->
-                    Wearable.getMessageClient(context)
-                        .sendMessage(node.id, "/motus/v1/heart_rate", payload)
-                }
-            }
+/** Phone must send an acknowledgement, not merely accept the outgoing MessageClient task. */
+class WearAckListener : WearableListenerService() {
+    override fun onMessageReceived(message: MessageEvent) {
+        if (message.path != "/motus/v1/ack" || message.data.size > 512) return
+        runCatching {
+            val json = JSONObject(String(message.data, StandardCharsets.UTF_8))
+            val confirmed = json.optLong("measuredAt")
+            if (confirmed <= 0L) return
+            WearHeartService.preferences(this).edit()
+                .putLong("ack", System.currentTimeMillis())
+                .putString("connection", "✓ Teléfono recibió tus pulsaciones")
+                .apply()
         }
     }
 }
@@ -130,19 +57,15 @@ class WearPulseMonitor(private val context: Context) {
 class WearMainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
-        val monitor = WearPulseMonitor(applicationContext)
         setContent {
-            val owner = LocalLifecycleOwner.current
-            DisposableEffect(owner) {
-                val observer = LifecycleEventObserver { _, event ->
-                    if (event == Lifecycle.Event.ON_STOP) monitor.stop()
-                }
-                owner.lifecycle.addObserver(observer)
-                onDispose {
-                    owner.lifecycle.removeObserver(observer)
-                    monitor.stop()
-                }
-            }
+            val app = applicationContext
+            val prefs = remember { WearHeartService.preferences(app) }
+            var active by remember { mutableStateOf(prefs.getBoolean("active", false)) }
+            var bpm by remember { mutableStateOf<Int?>(null) }
+            var status by remember { mutableStateOf(prefs.getString("status", "Presiona Medir pulso") ?: "") }
+            var connection by remember { mutableStateOf(prefs.getString("connection", "Esperando al teléfono") ?: "") }
+            var nodes by remember { mutableIntStateOf(prefs.getInt("nodes", 0)) }
+            var lastAck by remember { mutableLongStateOf(prefs.getLong("ack", 0L)) }
             val permission = if (Build.VERSION.SDK_INT >= 36)
                 "android.permission.health.READ_HEART_RATE"
             else Manifest.permission.BODY_SENSORS
@@ -154,61 +77,84 @@ class WearMainActivity : ComponentActivity() {
                 ActivityResultContracts.RequestPermission()
             ) { granted ->
                 permitted = granted
-                if (granted) monitor.start()
+                if (granted) runCatching { WearHeartService.start(app) }
+                else status = "Permiso de pulso denegado"
             }
 
+            LaunchedEffect(Unit) {
+                while (true) {
+                    active = prefs.getBoolean("active", false)
+                    val stamp = prefs.getLong("measured", 0L)
+                    bpm = prefs.getInt("bpm", 0).takeIf {
+                        it in 35..230 && stamp > 0 &&
+                            System.currentTimeMillis() - stamp in 0L..35_000L
+                    }
+                    status = prefs.getString("status", "Sin seguimiento") ?: ""
+                    connection = prefs.getString("connection", "Esperando al teléfono") ?: ""
+                    nodes = prefs.getInt("nodes", 0)
+                    lastAck = prefs.getLong("ack", 0L)
+                    delay(1000L)
+                }
+            }
             MaterialTheme {
-                Box(
-                    Modifier.fillMaxSize().background(Brush.verticalGradient(
-                        listOf(Color(0xFF101D2A), Background, Color.Black)
-                    )), contentAlignment = Alignment.Center
-                ) {
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                    listOf(Color(0xFF112235), background, Color.Black)
+                )), contentAlignment = Alignment.Center) {
                     Column(
                         Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                            .padding(horizontal = 28.dp, vertical = 14.dp),
+                            .padding(horizontal = 25.dp, vertical = 12.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        Text("MOTUS", fontSize = 20.sp, color = Foreground,
+                        Text("MOTUS", fontSize = 19.sp, color = foreground,
                             letterSpacing = 3.sp, fontWeight = FontWeight.Light)
-                        Text("WEAR · ALPHA 4.1", fontSize = 9.sp, color = Accent,
-                            letterSpacing = 2.sp)
+                        Text("WEAR · ALPHA 4.2", fontSize = 9.sp, color = accent,
+                            letterSpacing = 1.5.sp)
                         Box(
-                            modifier = Modifier.padding(top = 3.dp)
-                                .size(106.dp).background(
-                                    Brush.radialGradient(
-                                        listOf(Color(0xFF573723), Color(0xFF15212B), Color(0xFF0A101B))
-                                    ), CircleShape),
+                            Modifier.padding(top = 2.dp).size(98.dp)
+                                .background(Brush.radialGradient(
+                                    listOf(Color(0xFF6F3F2E), Color(0xFF193047), Color(0xFF09111C))
+                                ), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(monitor.bpm?.toString() ?: "—",
-                                    fontSize = 43.sp, fontWeight = FontWeight.Light,
-                                    color = Foreground, textAlign = TextAlign.Center)
-                                Text("LPM ♥", fontSize = 11.sp, color = Accent)
+                                Text(bpm?.toString() ?: "—",
+                                    fontSize = 42.sp, color = foreground,
+                                    fontWeight = FontWeight.Light)
+                                Text("LPM ♥", fontSize = 10.sp, color = accent)
                             }
                         }
-                        Text(monitor.message, fontSize = 11.sp,
-                            color = Foreground.copy(alpha = .84f),
-                            textAlign = TextAlign.Center, lineHeight = 14.sp)
+                        Text(status, fontSize = 10.sp, color = foreground.copy(alpha = .86f),
+                            textAlign = TextAlign.Center, lineHeight = 13.sp, maxLines = 2)
                         Button(
                             onClick = {
-                                if (monitor.listening) monitor.stop()
-                                else if (permitted) monitor.start()
+                                if (active) WearHeartService.stop(app)
+                                else if (permitted) runCatching { WearHeartService.start(app) }
+                                    .onFailure { status = "Error: " + (it.message ?: "reintenta") }
                                 else request.launch(permission)
                             },
                             colors = ButtonDefaults.buttonColors(
-                                containerColor = if (monitor.listening) Color(0xFF41444A) else Accent,
-                                contentColor = if (monitor.listening) Foreground else Color(0xFF18110E)
-                            ), shape = RoundedCornerShape(40.dp),
-                            modifier = Modifier.fillMaxWidth().height(40.dp)
+                                containerColor = if (active) Color(0xFF45484E) else accent,
+                                contentColor = if (active) foreground else Color(0xFF18110E)
+                            ),
+                            shape = RoundedCornerShape(40.dp),
+                            modifier = Modifier.fillMaxWidth().height(38.dp)
                         ) {
-                            Text(if (monitor.listening) "Detener" else "Medir pulso",
+                            Text(if (active) "Detener pulso" else "Medir pulso",
                                 fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                         }
-                        Text("Envía lecturas al teléfono vinculado. Se detiene al salir de esta pantalla.",
-                            fontSize = 9.sp, color = Foreground.copy(alpha = .59f),
-                            lineHeight = 12.sp, textAlign = TextAlign.Center)
+                        Text(if (lastAck > 0L && System.currentTimeMillis() - lastAck < 35_000L)
+                                "✓ Sincronizado con teléfono"
+                            else if (nodes == 0) "Teléfono no detectado"
+                            else connection,
+                            color = if (lastAck > 0L &&
+                                System.currentTimeMillis() - lastAck < 35_000L)
+                                Color(0xFF79E5B5) else foreground.copy(alpha = .76f),
+                            fontSize = 9.sp, maxLines = 2, lineHeight = 12.sp,
+                            textAlign = TextAlign.Center)
+                        Text("Con el seguimiento activo, puedes apagar la pantalla. Usa Detener al acabar.",
+                            fontSize = 8.sp, lineHeight = 11.sp, color = foreground.copy(alpha = .59f),
+                            textAlign = TextAlign.Center)
                     }
                 }
             }
