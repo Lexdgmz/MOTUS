@@ -64,6 +64,14 @@ class WearHeartService : Service() {
     private var lastSent = 0L
 
     private val callback = object : ExerciseUpdateCallback {
+        override fun onRegistered() {
+            preferences(this@WearHeartService).edit()
+                .putString("status", "Sensor de Health Services registrado").apply()
+        }
+        override fun onRegistrationFailed(throwable: Throwable) {
+            putState(false, "Error al registrar pulso: " + (throwable.message ?: "sin detalles"))
+            shutDown(endExercise = false)
+        }
         override fun onExerciseUpdateReceived(update: ExerciseUpdate) {
             if (update.exerciseStateInfo.state.isEnded) {
                 putState(false, "Seguimiento terminado por Health Services")
