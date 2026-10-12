@@ -1429,6 +1429,8 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
                 )
             }
         }
+        // Alpha 4.3: local-only sync scopes; no account or network access yet.
+        MotusSyncPanel()
         Glass(Modifier.fillMaxWidth()) {
             Text("Descansos personalizados", color = WHITE, fontSize = 20.sp)
             Text("Entre series: ${rest / 60} min", color = WHITE)
