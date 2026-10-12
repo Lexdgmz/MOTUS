@@ -35,8 +35,8 @@ fun WideHomeScreen(
 ) {
     val pal = MotusStyle.current
     Row(Modifier.fillMaxSize().systemBarsPadding()
-        .padding(horizontal=24.dp, vertical=14.dp),
-        horizontalArrangement=Arrangement.spacedBy(17.dp)) {
+        .padding(horizontal=18.dp, vertical=12.dp),
+        horizontalArrangement=Arrangement.spacedBy(16.dp)) {
         Box(Modifier.weight(.88f).fillMaxHeight().clip(RoundedCornerShape(28.dp))) {
             if(bitmap != null) Image(bitmap.asImageBitmap(), "Foto de perfil",
                 Modifier.fillMaxSize(), contentScale=ContentScale.Crop)
@@ -51,7 +51,7 @@ fun WideHomeScreen(
                 Icon(Icons.Default.Edit, "Editar perfil",tint=Color.White)
             }
             Text("Tu movimiento, tu historia.",
-                Modifier.align(Alignment.BottomStart).padding(28.dp),
+                Modifier.align(Alignment.BottomStart).padding(start = 27.dp, bottom = 112.dp),
                 color=Color.White,fontSize=21.sp)
         }
         Glass(Modifier.weight(1.12f).fillMaxHeight()) {
@@ -104,6 +104,11 @@ fun WideHomeScreen(
                         Text("Historial →",color=pal.text)
                     }
                 }
+                HorizontalDivider(color = pal.text.copy(alpha = .16f))
+                Text("TU MÚSICA", color = pal.text.copy(alpha = .78f),
+                    fontSize = 11.sp, letterSpacing = 1.2.sp)
+                MotusMusicPlayer(compact = true)
+                Spacer(Modifier.height(85.dp))
             }
         }
     }

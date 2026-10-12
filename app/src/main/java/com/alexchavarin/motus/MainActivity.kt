@@ -135,7 +135,7 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
         infiniteRepeatable(tween(21900, easing = androidx.compose.animation.core.LinearEasing),
             RepeatMode.Reverse), label = "Luz vertical")
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val motion = maxWidth.coerceAtMost(1100.dp)
+        val motion = maxWidth.coerceAtMost(1550.dp)
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             listOf(colors.top, colors.middle, colors.bottom))))
         // Slowly wandering reflected light, composed without bitmap animation assets.
@@ -154,8 +154,12 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
             }.background(Brush.radialGradient(listOf(
                 colors.secondary.copy(alpha = if (colors.oled) .065f else .23f),
                 Color.Transparent))))
+        // Large screens use the entire width. The old 1100dp limit caused
+        // black side bands on tablets and kept the whole dashboard too small.
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Box(Modifier.widthIn(max = 1100.dp).fillMaxSize(), content = content)
+            Box(if (maxWidth >= 840.dp) Modifier.fillMaxSize()
+                else Modifier.widthIn(max = 700.dp).fillMaxSize(),
+                content = content)
         }
     }
 }
@@ -536,7 +540,9 @@ private fun MotusApp() {
         }
         }
         if (screen != "welcome" && (screen != "profile" || MotusStore.hasProfile(ctx))) {
-            Box(Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 8.dp)) {
+            Box(Modifier.align(Alignment.BottomCenter)
+                .widthIn(max = 1050.dp).fillMaxWidth()
+                .navigationBarsPadding().padding(bottom = 8.dp)) {
                 BottomNavigation(
                     selected = when (screen) {
                         "session", "plan", "gym", "weather" -> "gym"

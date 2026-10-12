@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -41,9 +42,23 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.launch
 
-/** Video fondo silencioso, logotipo dorado y botón con ondas acuáticas. */
+/** Full-width tablet screen and original mobile entry share the same video and start callback. */
 @Composable
 fun LiquidEntranceScreen(onEnter: () -> Unit) {
+    if (LocalConfiguration.current.screenWidthDp >= 840) {
+        val context = LocalContext.current
+        val resourceId = remember(context) {
+            context.resources.getIdentifier("motus_welcome", "raw", context.packageName)
+        }
+        TabletEntranceScreen(resourceId, onEnter)
+    } else {
+        MobileEntranceScreen(onEnter)
+    }
+}
+
+/** Video fondo silencioso, logotipo dorado y botón con ondas acuáticas. */
+@Composable
+private fun MobileEntranceScreen(onEnter: () -> Unit) {
     val context = LocalContext.current
     val videoId = remember(context) {
         context.resources.getIdentifier("motus_welcome", "raw", context.packageName)
@@ -84,8 +99,7 @@ fun LiquidEntranceScreen(onEnter: () -> Unit) {
                 contentScale = ContentScale.Crop
             )
         } else {
-            // The original movie is landscape. A central 64% viewport shows
-            // more of the glass mannequin while keeping title and CTA unobscured.
+            // Keep the full frame visible. The tablet has its own wide welcome layout.
             AndroidView(
                 factory = { WelcomeVideoView(it, videoId) },
                 modifier = Modifier.align(Alignment.Center)
@@ -187,14 +201,17 @@ fun LiquidEntranceScreen(onEnter: () -> Unit) {
     }
 }
 
-/** Recorta el MP4 horizontal al centro sin estirar la imagen. */
-private class WelcomeVideoView(
+/** FIT_CENTER: preserves every video frame, with letterboxing instead of cropping. */
+internal class WelcomeVideoView(
     context: Context, private val resourceId: Int
 ) : TextureView(context), TextureView.SurfaceTextureListener {
     private var player: MediaPlayer? = null
     private var vw = 0
     private var vh = 0
-    init { surfaceTextureListener = this }
+    init {
+        setOpaque(false)
+        surfaceTextureListener = this
+    }
 
     override fun onSurfaceTextureAvailable(texture: SurfaceTexture, width: Int, height: Int) {
         release()
@@ -229,7 +246,7 @@ private class WelcomeVideoView(
     }
     private fun updateCrop() {
         if (width <= 0 || height <= 0 || vw <= 0 || vh <= 0) return
-        val factor = maxOf(width.toFloat()/vw, height.toFloat()/vh)
+        val factor = minOf(width.toFloat()/vw, height.toFloat()/vh)
         val transform = Matrix().apply {
             setScale(factor*vw/width, factor*vh/height, width/2f, height/2f)
         }
