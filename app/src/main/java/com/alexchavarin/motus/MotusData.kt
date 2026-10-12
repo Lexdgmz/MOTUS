@@ -151,7 +151,7 @@ object MotusStore {
     fun saveSport(c: Context, id: String) = prefs(c).edit().putString("sport_mode", id).apply()
     fun gymMinutes(c: Context) = prefs(c).getInt("gym_minutes", 45).coerceIn(30, 240)
     fun saveGymMinutes(c: Context, value: Int) = prefs(c).edit().putInt("gym_minutes", value.coerceIn(30, 240)).apply()
-    fun themeId(c: Context) = prefs(c).getString("motus_theme", "sunset") ?: "sunset"
+    fun themeId(c: Context) = prefs(c).getString("motus_theme", "pastel") ?: "pastel"
     fun saveTheme(c: Context, id: String) = prefs(c).edit().putString("motus_theme", id).apply()
     fun oledEnabled(c: Context) = prefs(c).getBoolean("motus_oled", false)
     fun saveOled(c: Context, enabled: Boolean) =

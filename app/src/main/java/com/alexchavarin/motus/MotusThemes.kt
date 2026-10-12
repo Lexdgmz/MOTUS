@@ -65,7 +65,7 @@ object MotusStyle {
             Color(0xFFFFBE54), Color(0xFFFFD36A), Color(0xFF8FDB85), Color(0xFFFF5B58),
             text=Color(0xFFFFF5E9), onLight=Color(0xFF14090A))
     )
-    private var selectedTheme by mutableStateOf(themes.first())
+    private var selectedTheme by mutableStateOf(themes.first { it.id == "pastel" })
     var oledEnabled by mutableStateOf(false)
         private set
 
@@ -94,7 +94,8 @@ object MotusStyle {
             )
         }
     fun select(id: String) {
-        selectedTheme = themes.firstOrNull { it.id == id } ?: themes.first()
+        selectedTheme = themes.firstOrNull { it.id == id }
+            ?: themes.first { it.id == "pastel" }
     }
     fun setOled(enabled: Boolean) { oledEnabled = enabled }
 }

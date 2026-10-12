@@ -1115,46 +1115,26 @@ private fun GymScreen(minutes: Int, sport: MotusSport, onWeather: () -> Unit,
         return
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-        .padding(22.dp).padding(bottom = 145.dp),
-        verticalArrangement = Arrangement.spacedBy(23.dp)) {
-        Header("Listo para entrenar", "Elige una actividad y tu tiempo", onBack)
-        Text("¿Qué vas a practicar?", color = WHITE, fontSize = 24.sp, fontWeight = FontWeight.Light)
+        .padding(horizontal = 18.dp, vertical = 16.dp).padding(bottom = 150.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Header("Listo para entrenar", "Escoge tu actividad y el tiempo", onBack)
+        Text("¿Qué vas a practicar?", color = WHITE, fontSize = 22.sp,
+            fontWeight = FontWeight.Light)
         MotusSport.values().toList().chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 pair.forEach { option ->
-                    Box(Modifier.weight(1f)) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            SportGlyph(option, Modifier.size(29.dp))
-                            ChoiceChip(option.label, option == sport) { onSport(option) }
-                        }
+                    MotusSportPill(option, option == sport, Modifier.weight(1f)) {
+                        onSport(option)
                     }
                 }
             }
         }
-        Text(sport.description, color = WHITE.copy(alpha = .84f), fontSize = 13.sp)
-        Spacer(Modifier.height(12.dp))
-        Text("¿Cuánto tiempo tienes hoy?", color = WHITE, fontSize = 34.sp,
-            fontWeight = FontWeight.Light, lineHeight = 40.sp)
-        Text("Adaptaremos la sesión a tu actividad y tiempo disponible.",
-            color = WHITE.copy(alpha = .80f))
+        Text(sport.description, color = WHITE.copy(alpha = .82f), fontSize = 12.sp)
         Glass(Modifier.fillMaxWidth()) {
-            Text("DURACIÓN", color = WHITE.copy(alpha = .8f), letterSpacing = 2.sp, fontSize = 11.sp)
-            Text("$minutes min", color = WHITE, fontSize = 68.sp, fontWeight = FontWeight.Light)
-            Slider(value = minutes.toFloat(), onValueChange = { v ->
-                onMinutes(((v / 15f).roundToInt() * 15).coerceIn(30, 240))
-            }, valueRange = 30f..240f, steps = 13,
-                colors = SliderDefaults.colors(activeTrackColor = YELLOW, thumbColor = WHITE))
-            listOf(listOf(30, 60, 90), listOf(120, 180, 240)).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { time ->
-                        Box(Modifier.weight(1f)) {
-                            ChoiceChip("${time}m", time == minutes) { onMinutes(time) }
-                        }
-                    }
-                }
-            }
-            Text("Puedes elegir de 30 minutos a 4 horas, en intervalos de 15 minutos.",
-                color = WHITE.copy(alpha = .79f), fontSize = 12.sp)
+            MotusTimePicker(minutes = minutes, onMinutesChange = onMinutes,
+                title = "¿CUÁNTO TIEMPO TIENES HOY?")
+            Text("De 30 minutos a 4 horas. Cada marca equivale a 15 minutos.",
+                color = WHITE.copy(alpha = .72f), fontSize = 11.sp)
         }
         Text(if (sport.trackingOnly)
                 "Seguimiento de tiempo, pulso y calorías aproximadas, sin series obligatorias."

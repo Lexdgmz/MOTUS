@@ -75,48 +75,21 @@ fun WideGymScreen(
                 MotusSport.values().toList().chunked(3).forEach { trio ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         trio.forEach { item ->
-                            Surface(
-                                onClick={onSport(item)}, modifier=Modifier.weight(1f),
-                                shape=RoundedCornerShape(16.dp),
-                                color=if(item==sport) palette.action.copy(alpha=.3f)
-                                    else palette.glass.copy(alpha=.12f),
-                                border=BorderStroke(1.dp, if(item==sport) palette.action
-                                    else palette.glassEdge.copy(alpha=.42f))
-                            ) {
-                                Column(Modifier.heightIn(min=76.dp).padding(5.dp),
-                                    horizontalAlignment=Alignment.CenterHorizontally,
-                                    verticalArrangement=Arrangement.Center) {
-                                    SportGlyph(item, Modifier.size(33.dp))
-                                    Text(item.label, color=palette.text, fontSize=11.sp,
-                                        maxLines=1, textAlign=TextAlign.Center)
-                                }
+                            MotusSportPill(item, item == sport, Modifier.weight(1f)) {
+                                onSport(item)
                             }
                         }
-                        repeat(3-trio.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(3 - trio.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
                 Text(sport.description, color=palette.text.copy(alpha=.79f), fontSize=12.sp)
                 if (sport.trackingOnly)
                     Text("Seguimiento libre: tiempo, pulso y calorías estimadas sin rutina impuesta.",
                         color=palette.action, fontSize=12.sp)
-                Text("¿Cuánto tiempo tienes hoy?", fontSize=18.sp, color=palette.text)
-                Row(verticalAlignment=Alignment.CenterVertically) {
-                    Text(minutes.toString()+" min", fontSize=39.sp,
-                        color=palette.text, fontWeight=FontWeight.Light,
-                        modifier=Modifier.weight(1f))
-                    listOf(30,60,120,240).forEach { value ->
-                        TextButton(onClick={onMinutes(value)}) {
-                            Text(value.toString()+"m", color=palette.text, fontSize=12.sp)
-                        }
-                    }
-                }
-                Slider(value=minutes.toFloat(), onValueChange={
-                    onMinutes(((it/15f).roundToInt()*15).coerceIn(30,240))
-                }, valueRange=30f..240f, steps=13,
-                    colors=SliderDefaults.colors(activeTrackColor=palette.action,
-                        thumbColor=palette.text))
+                MotusTimePicker(minutes = minutes, onMinutesChange = onMinutes,
+                    title = "DURACIÓN DE TU ENTRENAMIENTO", compact = true)
                 Text("De 30 minutos a 4 horas · intervalos de 15 min.",
-                    color=palette.text.copy(alpha=.73f), fontSize=11.sp)
+                    color = palette.text.copy(alpha = .73f), fontSize = 11.sp)
                 TextButton(onClick=onWeather) {
                     Icon(Icons.Default.Cloud,null,tint=palette.info)
                     Spacer(Modifier.width(6.dp))
