@@ -249,6 +249,12 @@ private fun Avatar(size: Int = 62) {
 private fun MotusApp() {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
+    val voiceCoach = remember(ctx) { MotusVoiceCoach(ctx.applicationContext) }
+    var voiceEnabled by remember { mutableStateOf(MotusStore.voiceEnabled(ctx)) }
+    DisposableEffect(voiceCoach) { onDispose { voiceCoach.close() } }
+    fun announce(message: String) {
+        if (voiceEnabled) voiceCoach.say(message)
+    }
     val restoredSession = remember { MotusStore.getActiveSession(ctx) }
     var screen by rememberSaveable { mutableStateOf(if (restoredSession != null) "home" else "welcome") }
     var sessionActive by remember { mutableStateOf(restoredSession != null) }
@@ -320,6 +326,7 @@ private fun MotusApp() {
         requestNotificationAccess()
         MotusStore.saveActiveSession(ctx, ActiveWorkoutState(0, 1, "work", seconds, segmentTotal, deadline, true, startTime))
         screen = "session"
+        announce("¿Listo para iniciar? Comenzamos con " + workout[0].title + ".")
     }
     fun finishSession() {
         val elapsed = ((System.currentTimeMillis() - startTime) / 60000).toInt().coerceAtLeast(1)
@@ -333,6 +340,7 @@ private fun MotusApp() {
         version += 1; running = false; sessionActive = false
         MotusStore.clearActiveSession(ctx)
         screen = "done"
+        announce("¡Entrenamiento completado! Excelente trabajo.")
     }
     fun skipCurrentExercise() {
         WorkoutRestService.cancel(ctx)
@@ -344,6 +352,7 @@ private fun MotusApp() {
         segmentTotal = seconds
         deadline = System.currentTimeMillis() + seconds * 1000L
         running = true
+        announce("El siguiente ejercicio es " + workout[sessionIndex].title + ".")
     }
     fun nextSegment(skipped: Boolean = false) {
         val current = workout.getOrNull(sessionIndex) ?: return
@@ -356,6 +365,7 @@ private fun MotusApp() {
             segmentTotal = seconds
             deadline = System.currentTimeMillis() + seconds * 1000L
             WorkoutRestService.start(ctx, seconds, nextExerciseTitle())
+            announce("Serie terminada. Tienes " + (seconds / 60) + " minutos de descanso.")
         } else {
             // Show an alert only after a naturally completed rest; manual skipping is silent.
             if (skipped) WorkoutRestService.cancel(ctx)
@@ -366,6 +376,14 @@ private fun MotusApp() {
             seconds = workout.getOrNull(sessionIndex)?.workSec ?: 45
             segmentTotal = seconds
             deadline = System.currentTimeMillis() + seconds * 1000L
+            val upcoming = workout.getOrNull(sessionIndex)
+            if (upcoming != null) {
+                when {
+                    currentSet == 1 -> announce("El siguiente ejercicio es " + upcoming.title + ".")
+                    currentSet == upcoming.sets -> announce("Es tu última serie de " + upcoming.title + ". ¡Vamos!")
+                    else -> announce("Continuamos con la serie " + currentSet + " de " + upcoming.title + ".")
+                }
+            }
         }
     }
     // Workout owns its clock, not the screen. Navigation and theme changes never reset it.
@@ -467,7 +485,16 @@ private fun MotusApp() {
                 rest = it; MotusStore.saveRest(ctx, it)
             }, onExerciseRest = {
                 exerciseRest = it; MotusStore.saveExerciseRest(ctx, it)
-            }, onBack = { screen = "home" }, onGym = { screen = "gym" },
+            }, voiceEnabled = voiceEnabled,
+                onVoiceEnabled = {
+                    voiceEnabled = it
+                    MotusStore.saveVoiceEnabled(ctx, it)
+                    if (it) voiceCoach.say("Entrenador por voz activado. ¡Vamos a entrenar!")
+                    else voiceCoach.stop()
+                }, onPreviewVoice = {
+                    voiceCoach.say("¿Listo para iniciar? El siguiente ejercicio es sentadillas. ¡Vamos!")
+                },
+                onBack = { screen = "home" }, onGym = { screen = "gym" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" })
             "progress" -> ProgressScreen(profile, version, onBack = { screen = "home" },
                 onGallery = { screen = "gallery" },
@@ -1249,7 +1276,9 @@ private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> 
 
 @Composable
 private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
-    onExerciseRest: (Int) -> Unit, onBack: () -> Unit, onGym: () -> Unit,
+    onExerciseRest: (Int) -> Unit,
+    voiceEnabled: Boolean, onVoiceEnabled: (Boolean) -> Unit, onPreviewVoice: () -> Unit,
+    onBack: () -> Unit, onGym: () -> Unit,
     onProgress: () -> Unit, onHistory: () -> Unit) {
     val ctx = LocalContext.current
     var apiKey by remember { mutableStateOf("") }
@@ -1332,6 +1361,28 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
         }
         MotusMusicPlayer()
         Glass(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.RecordVoiceOver, contentDescription = null,
+                    tint = MotusStyle.current.action, modifier = Modifier.size(29.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Entrenador por voz", color = WHITE, fontSize = 20.sp)
+                    Text("Avisos en español al comenzar, cambiar de ejercicio, llegar a la última serie y terminar.",
+                        color = WHITE.copy(alpha = .82f), fontSize = 12.sp)
+                }
+                Switch(checked = voiceEnabled, onCheckedChange = onVoiceEnabled)
+            }
+            Text("Utiliza la voz del teléfono, sin micrófono ni clave API. También funciona con rutinas locales. Puedes desactivarlo cuando quieras.",
+                color = WHITE.copy(alpha = .74f), fontSize = 11.sp)
+            if (voiceEnabled) {
+                TextButton(onClick = onPreviewVoice) {
+                    Icon(Icons.Default.VolumeUp, null, tint = MotusStyle.current.action)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Escuchar una demostración", color = MotusStyle.current.action)
+                }
+            }
+        }
+        Glass(Modifier.fillMaxWidth()) {
             Text("Avisos del gimnasio", color = WHITE, fontSize = 20.sp)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = notifs, onCheckedChange = {
@@ -1353,7 +1404,14 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
                 color = WHITE.copy(alpha = .77f), fontSize = 12.sp)
         }
         Glass(Modifier.fillMaxWidth()) {
-            Text("Gemini AI ✦", color = WHITE, fontSize = 21.sp)
+            Text("Acceso a IA con tu cuenta", color = WHITE, fontSize = 20.sp)
+            Text("En preparación: continuar con Google para generar rutinas mediante la configuración de Firebase de MOTUS; también evaluaremos el acceso oficial con ChatGPT. No necesitarás introducir una clave personal cuando estas conexiones estén habilitadas.",
+                color = WHITE.copy(alpha = .80f), fontSize = 12.sp)
+            Text("Por ahora se mantiene el modo experimental de Gemini con clave propia para no perder ninguna función que ya utilizas.",
+                color = WHITE.copy(alpha = .69f), fontSize = 11.sp)
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("Gemini AI · Modo de prueba", color = WHITE, fontSize = 21.sp)
             Text(if (hasKey) "Clave configurada en este teléfono" else "Añade tu clave de Google AI Studio",
                 color = WHITE.copy(alpha = .78f), fontSize = 13.sp)
             OutlinedTextField(apiKey, { apiKey = it.trim() },
