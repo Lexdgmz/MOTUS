@@ -3,7 +3,7 @@ package com.alexchavarin.motus
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.LockOutline
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Switch
@@ -84,7 +84,7 @@ fun MotusSyncPanel() {
 
         HorizontalDivider(color = colors.text.copy(alpha = .23f))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.LockOutline, contentDescription = null,
+            Icon(Icons.Default.Lock, contentDescription = null,
                 tint = colors.action, modifier = Modifier.size(17.dp))
             Spacer(Modifier.width(7.dp))
             Text("DATOS PRIVADOS · DESACTIVADOS POR DEFECTO", fontSize = 10.sp,
