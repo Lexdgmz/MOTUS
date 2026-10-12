@@ -337,6 +337,8 @@ private fun MotusApp() {
             GpsProgressStore.complete(ctx, startTime)
         }
         MotusStore.logSession(ctx, elapsed)
+        // Keep the received heart-rate samples associated with this workout.
+        MotusWearStore.markWorkoutFinished(ctx, startTime)
         version += 1; running = false; sessionActive = false
         MotusStore.clearActiveSession(ctx)
         screen = "done"
@@ -1185,6 +1187,8 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                 Text("%02d:%02d".format(seconds / 60, seconds % 60),
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
                     color = WHITE, fontSize = 68.sp, fontWeight = FontWeight.Light)
+                MotusWorkoutPulse()
+                Spacer(Modifier.height(6.dp))
                 MinimalTimeRuler(seconds, segmentTotal)
                 Text(if (rest) "Respira y recupera energía" else "Serie $set · ${ex.reps} repeticiones", color = WHITE.copy(alpha=.75f),
                     modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
@@ -1203,7 +1207,6 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                 }
             }
         MotusGpsPanel(started, sport, running)
-        MotusWearPanel(compact = true)
         MotusMusicPlayer(compact=true)
     }
 }
@@ -1271,6 +1274,7 @@ private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> 
             Text("Actualiza tus medidas desde Perfil para reflejar nuevos avances.",
                 color = WHITE.copy(alpha = .79f), fontSize = 12.sp)
         }
+        MotusWearEvolution()
         Text("Para ver entrenamientos, duración y fechas, abre Historial.",
             color = WHITE.copy(alpha = .75f), fontSize = 12.sp)
     }

@@ -171,7 +171,7 @@ class WearMainActivity : ComponentActivity() {
                     ) {
                         Text("MOTUS", fontSize = 20.sp, color = Foreground,
                             letterSpacing = 3.sp, fontWeight = FontWeight.Light)
-                        Text("WEAR · ALPHA 4", fontSize = 9.sp, color = Accent,
+                        Text("WEAR · ALPHA 4.1", fontSize = 9.sp, color = Accent,
                             letterSpacing = 2.sp)
                         Box(
                             modifier = Modifier.padding(top = 3.dp)
