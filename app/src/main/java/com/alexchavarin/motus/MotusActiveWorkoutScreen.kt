@@ -56,8 +56,38 @@ private val RoseEdge = Color.White.copy(alpha = .26f)
 
 /** Animated soft-focus aurora inspired by the supplied pastel light studies.
  * The pink/coral glow remains isolated inside MotusHeroTime. */
+/** Android drawable explicitly chosen for the *current series*.
+ * Use an exercise illustration where available; otherwise use a sport-specific
+ * background instead of showing an unrelated gym movement. */
+private fun motusWorkoutArtwork(exerciseId: String, sport: MotusSport): Int = when {
+    exerciseId in setOf("squat", "goblet_squat", "leg_press", "lunge",
+        "hip_bridge", "leg_curl") -> R.drawable.glass_squat
+    exerciseId in setOf("lat_pulldown", "cable_row", "dumbbell_row") ->
+        R.drawable.glass_lat_pulldown
+    exerciseId in setOf("chest_press", "incline_pushup", "shoulder_press") ->
+        R.drawable.glass_chest_press
+    exerciseId in setOf("biceps_curl", "hammer_curl", "triceps_pushdown",
+        "overhead_triceps", "lateral_raise") -> R.drawable.glass_biceps_curl
+    exerciseId == "bike" || exerciseId.startsWith("cycle_") ->
+        R.drawable.glass_bike
+    exerciseId == "treadmill" || exerciseId == "elliptical" ||
+        exerciseId.startsWith("walk_") || exerciseId.startsWith("run_") ->
+        R.drawable.glass_treadmill
+    exerciseId.startsWith("swim_") -> R.drawable.motus_swim_scene
+    else -> when (sport) {
+        MotusSport.GYM, MotusSport.FREE, MotusSport.AEROBICS, MotusSport.DANCE ->
+            R.drawable.motus_bg_gym
+        MotusSport.WALK, MotusSport.RUN, MotusSport.HIKE ->
+            R.drawable.motus_bg_walk
+        MotusSport.CYCLE -> R.drawable.motus_bg_cycle
+        MotusSport.SWIM -> R.drawable.motus_swim_scene
+        MotusSport.BOX -> R.drawable.motus_bg_box
+        MotusSport.TENNIS, MotusSport.GOLF -> R.drawable.motus_bg_tennis
+    }
+}
+
 @Composable
-private fun MotusSportPhotoBackground(sport: MotusSport) {
+private fun MotusSportPhotoBackground(sport: MotusSport, exerciseId: String) {
     val transition = rememberInfiniteTransition(label = "Aurora MOTUS")
     val drift by transition.animateFloat(
         initialValue = -.11f, targetValue = .11f,
@@ -71,7 +101,9 @@ private fun MotusSportPhotoBackground(sport: MotusSport) {
         MotusSport.WALK, MotusSport.RUN -> 0
         else -> 1
     }
-    Canvas(Modifier.fillMaxSize()) {
+    val artwork = motusWorkoutArtwork(exerciseId, sport)
+    Box(Modifier.fillMaxSize()) {
+        Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         // Neutral pearl-blue stage. All color comes from slow, diffuse light.
@@ -102,6 +134,48 @@ private fun MotusSportPhotoBackground(sport: MotusSport) {
             Color(0xFF22243A).copy(alpha=.10f),
             Color.Transparent,
             Color(0xFF171629).copy(alpha=.64f))))
+    }
+
+        // Images are explicitly bound to the active exercise, not merely the sport.
+        // Crossfade on series changes without resetting the workout timer.
+        androidx.compose.animation.Crossfade(
+            targetState = artwork,
+            animationSpec = tween(durationMillis = 850),
+            label = "Ilustración del ejercicio"
+        ) { drawable ->
+            Image(
+                painter = painterResource(drawable),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize().alpha(
+                    if (drawable == R.drawable.motus_swim_scene) .74f else .59f
+                ),
+                contentScale = ContentScale.Fit
+            )
+        }
+        // The few sports awaiting dedicated illustrations have a recognizable
+        // pictogram over their local color artwork, never a mismatched exercise.
+        if (artwork in setOf(
+                R.drawable.motus_bg_gym, R.drawable.motus_bg_box,
+                R.drawable.motus_bg_tennis, R.drawable.motus_bg_walk,
+                R.drawable.motus_bg_cycle
+            )
+        ) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = MotusSportSymbol.forSport(sport),
+                    contentDescription = null,
+                    tint = RoseWhite.copy(alpha = .25f),
+                    modifier = Modifier.size(260.dp)
+                )
+            }
+        }
+        // Foreground readability on both phone and tablet. The coral halo
+        // is independent and remains inside MotusHeroTime.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+            Color(0xFF0C1020).copy(alpha = .33f),
+            Color(0xFF12192A).copy(alpha = .16f),
+            Color(0xFF0A0E20).copy(alpha = .62f)
+        ))))
     }
 }
 
@@ -228,7 +302,7 @@ fun MotusActiveWorkoutScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        MotusSportPhotoBackground(sport)
+        MotusSportPhotoBackground(sport, ex.exerciseIdForSet((set - 1).coerceAtLeast(0)))
 
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
@@ -280,7 +354,7 @@ fun MotusActiveWorkoutScreen(
                 }
 
                 Spacer(Modifier.height(10.dp))
-                Text(ex.title, color = RoseWhite,
+                Text(ex.titleForSet((set - 1).coerceAtLeast(0)), color = RoseWhite,
                     fontSize = if (narrow) 20.sp else 23.sp,
                     lineHeight = 27.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.fillMaxWidth(),
