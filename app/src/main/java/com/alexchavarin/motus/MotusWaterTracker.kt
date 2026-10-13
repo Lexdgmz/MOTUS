@@ -334,7 +334,7 @@ fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
                             error = "Introduce una cantidad entre 50 y 2,000 ml."
                         }
                     },
-                    enabled = customInput.toIntOrNull() in 50..2000,
+                    enabled = customInput.toIntOrNull()?.let { it in 50..2000 } == true,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = WaterBlue, contentColor = Color.White),
                     modifier = Modifier.height(56.dp),
@@ -415,7 +415,7 @@ fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
                                 Modifier.fillMaxWidth(.58f)
                                     .fillMaxHeight(
                                         (amount.toFloat() / goal.coerceAtLeast(1))
-                                            .coerceIn(.05f, 1f)
+                                            .coerceIn(0f, 1f)
                                     )
                                     .background(
                                         if (day == date) WaterYellow else WaterBlue.copy(alpha = .60f),
