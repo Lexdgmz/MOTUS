@@ -1,30 +1,36 @@
 package com.alexchavarin.motus
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Polished, real-data training editor; no full-height photograph or decorative overlays. */
+/**
+ * Training journey stage A:
+ * (1) Curved exercise wheel, (2) independent duration screen using
+ * the existing, user-approved pink ruler. A new duration dial is stage B.
+ * Existing routine generation and session handling are deliberately unchanged.
+ */
 @Composable
 fun MotusTrainingDashboard(
     minutes: Int, sport: MotusSport, onSport: (MotusSport) -> Unit,
@@ -33,99 +39,137 @@ fun MotusTrainingDashboard(
     tablet: Boolean
 ) {
     val pal = MotusStyle.current
-    val spacing = if (tablet) 24.dp else 18.dp
-    val durationRequester = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
-    Column(
-        Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-            .padding(horizontal = spacing, vertical = 20.dp)
-            .padding(bottom = if (tablet) 42.dp else 146.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text("MOTUS / ENTRENAR", color = MotusVisual.Exercise,
-            fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
-        Text("Entrenar", color = pal.text, fontSize = 33.sp,
-            fontWeight = FontWeight.Bold, lineHeight = 37.sp)
-        Text("Elige tu actividad y prepara una sesión a tu ritmo.",
-            color = pal.text.copy(alpha = .62f), fontSize = 14.sp)
-
-        // Keep weather advice in the first viewport, before the long sports list.
-        MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
-
-        // The single hero card is genuinely functional: it describes the selected sport.
-        Surface(shape = RoundedCornerShape(26.dp),
-            color = if (pal.lightStatusIcons) Color.White else pal.middle,
-            border = BorderStroke(1.dp, if (pal.lightStatusIcons) Color(0xFFE9EDF2)
-                else pal.glassEdge.copy(alpha = .2f))) {
-            Row(Modifier.fillMaxWidth().padding(20.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.size(60.dp).background(
-                    MotusVisual.Exercise.copy(alpha = .10f), RoundedCornerShape(20.dp)),
-                    contentAlignment = Alignment.Center) {
-                    Icon(MotusSportSymbol.forSport(sport), "Actividad seleccionada",
-                        tint = MotusVisual.Exercise, modifier = Modifier.size(33.dp))
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Actividad seleccionada", color = pal.text.copy(alpha = .62f),
-                        fontSize = 12.sp)
-                    Text(sport.label, color = pal.text, fontSize = 21.sp,
-                        fontWeight = FontWeight.SemiBold)
-                    Text(sport.description, color = pal.text.copy(alpha = .76f),
-                        fontSize = 12.sp, lineHeight = 17.sp)
-                }
+    val pad = if (tablet) 24.dp else 19.dp
+    var stage by rememberSaveable { mutableIntStateOf(0) }
+    BackHandler(enabled = stage == 1) { stage = 0 }
+    Column(Modifier.fillMaxSize().systemBarsPadding()
+        .padding(horizontal = pad, vertical = 14.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = {
+                if (stage == 1) stage = 0 else onBack()
+            }) {
+                Icon(Icons.Rounded.ArrowBack,
+                    contentDescription = if (stage == 1) "Volver a elegir actividad"
+                        else "Volver a Resumen",
+                    tint = pal.text)
+            }
+            Spacer(Modifier.width(4.dp))
+            Text(if (stage == 0) "ELIGE TU ACTIVIDAD" else "TU ENTRENAMIENTO",
+                modifier = Modifier.weight(1f),
+                color = MotusVisual.Exercise, letterSpacing = 1.6.sp,
+                fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Surface(shape = RoundedCornerShape(15.dp),
+                color = MotusVisual.Exercise.copy(alpha = .09f)) {
+                Text(if (stage == 0) "01 / 03" else "02 / 03",
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    color = MotusVisual.Exercise, fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold)
             }
         }
-
-        Text("Actividades", color = pal.text, fontSize = 20.sp,
-            fontWeight = FontWeight.Bold)
-        MotusSport.values().toList().chunked(if (tablet) 3 else 2).forEach { row ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { option ->
-                    MotusSportPill(option, option == sport, Modifier.weight(1f)) {
-                        onSport(option)
-                        scope.launch {
-                            delay(120)
-                            durationRequester.bringIntoView()
+        AnimatedContent(
+            targetState = stage, modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                (slideInHorizontally(tween(230)) { it / 3 } + fadeIn(tween(190)))
+                    .togetherWith(slideOutHorizontally(tween(180)) { -it / 3 } +
+                        fadeOut(tween(130)))
+            },
+            label = "Deporte a duración"
+        ) { currentStage ->
+            if (currentStage == 0) {
+                Column(Modifier.fillMaxSize()) {
+                    Spacer(Modifier.height(if (tablet) 10.dp else 18.dp))
+                    Text("¿Qué vas a practicar?",
+                        color = pal.text, fontSize = if (tablet) 30.sp else 27.sp,
+                        fontWeight = FontWeight.Bold)
+                    Text("Desliza la órbita y toca el deporte elegido.",
+                        modifier = Modifier.padding(top = 7.dp),
+                        color = pal.text.copy(alpha = .62f),
+                        fontSize = 13.sp)
+                    MotusOrbitSportSelector(
+                        current = sport,
+                        onChoose = { chosen ->
+                            onSport(chosen)
+                            stage = 1
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text("Tu selección abrirá automáticamente el tiempo de rutina.",
+                        modifier = Modifier.padding(bottom = 13.dp),
+                        fontSize = 11.sp, color = pal.text.copy(alpha = .50f))
+                }
+            } else {
+                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                    .padding(top = 17.dp, bottom = 26.dp),
+                    verticalArrangement = Arrangement.spacedBy(17.dp)) {
+                    Text("¿Cuánto tiempo quieres entrenar?",
+                        color = pal.text, fontSize = if (tablet) 30.sp else 26.sp,
+                        fontWeight = FontWeight.Bold, lineHeight = 34.sp)
+                    Surface(
+                        shape = RoundedCornerShape(24.dp),
+                        color = if (pal.lightStatusIcons) Color.White else pal.middle,
+                        border = BorderStroke(1.dp, pal.glassEdge.copy(alpha = .27f))
+                    ) {
+                        Row(Modifier.fillMaxWidth().padding(17.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MotusVisual.Exercise.copy(alpha = .12f)
+                            ) {
+                                Box(Modifier.size(49.dp), contentAlignment = Alignment.Center) {
+                                    Icon(MotusSportSymbol.forSport(sport), null,
+                                        tint = MotusVisual.Exercise,
+                                        modifier = Modifier.size(27.dp))
+                                }
+                            }
+                            Column(Modifier.weight(1f)) {
+                                Text(sport.label, fontSize = 18.sp,
+                                    color = pal.text, fontWeight = FontWeight.SemiBold)
+                                Text(sport.description, maxLines = 2,
+                                    fontSize = 12.sp, color = pal.text.copy(alpha = .65f))
+                            }
+                            TextButton(onClick = { stage = 0 }) {
+                                Text("Cambiar", color = MotusVisual.Exercise,
+                                    fontSize = 12.sp)
+                            }
                         }
                     }
-                }
-                repeat((if (tablet) 3 else 2) - row.size) {
-                    Spacer(Modifier.weight(1f))
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = if (pal.lightStatusIcons) Color.White else pal.middle,
+                        border = BorderStroke(1.dp, pal.glassEdge.copy(alpha = .29f))
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(
+                            horizontal = 16.dp, vertical = 20.dp)) {
+                            MotusTimePicker(
+                                minutes = minutes,
+                                onMinutesChange = onMinutes,
+                                title = "DURACIÓN DE ENTRENAMIENTO"
+                            )
+                        }
+                    }
+                    if (error.isNotEmpty()) {
+                        Text(error, color = pal.danger, fontSize = 13.sp)
+                    }
+                    Button(
+                        onClick = onNext,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MotusVisual.Exercise,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(Icons.Rounded.ArrowForward, null)
+                        Spacer(Modifier.width(9.dp))
+                        Text(if (sport.trackingOnly) "Continuar a seguimiento"
+                            else "Ver mi rutina",
+                            fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                    }
+                    MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
+                    MotusMusicPlayer(compact = true)
                 }
             }
-        }
-        Glass(Modifier.fillMaxWidth().bringIntoViewRequester(durationRequester)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.Timer, contentDescription = null,
-                    tint = MotusVisual.Exercise, modifier = Modifier.size(21.dp))
-                Text("Duración", color = pal.text, fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold)
-            }
-            MotusTimePicker(minutes, onMinutes,
-                title = "TIEMPO DE ENTRENAMIENTO", compact = tablet)
-            Text("De 30 minutos a 4 horas, con intervalos de 15 minutos.",
-                color = pal.text.copy(alpha = .62f), fontSize = 12.sp)
-        }
-        if (sport.trackingOnly) {
-            Text("Seguimiento libre con tiempo, lecturas disponibles del reloj y calorías estimadas.",
-                color = pal.text.copy(alpha = .72f), fontSize = 12.sp)
-        }
-        if (error.isNotEmpty()) Text(error, color = pal.danger, fontSize = 13.sp)
-        Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp),
-            shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MotusVisual.Exercise,
-                contentColor = Color.White)) {
-            Text(if (sport.trackingOnly) "Comenzar seguimiento" else "Ver mi rutina de hoy",
-                fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.Rounded.ArrowForward, contentDescription = null)
-        }
-        Glass(Modifier.fillMaxWidth()) {
-            Text("Tu música", color = pal.text, fontSize = 17.sp,
-                fontWeight = FontWeight.Bold)
-            MotusMusicPlayer(compact = true)
         }
     }
 }
