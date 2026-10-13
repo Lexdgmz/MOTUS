@@ -54,48 +54,44 @@ private val RosePlum = Color(0xFF382B43)
 private val RoseGlass = Color.White.copy(alpha = .12f)
 private val RoseEdge = Color.White.copy(alpha = .26f)
 
-/**
- * Static photographic portraits selected by the actual user-selected discipline.
- * Sources: boxing image 3, gym image 4, tennis image 5, cycling image 6,
- * walking image 7. No network requests, random animations or location-dependent art.
- */
+/** Animated soft-focus aurora inspired by the supplied pastel light studies.
+ * The pink/coral glow remains isolated inside MotusHeroTime. */
 @Composable
 private fun MotusSportPhotoBackground(sport: MotusSport) {
-    val photograph = when (sport) {
-        MotusSport.BOX -> R.drawable.motus_bg_box
-        MotusSport.GYM -> R.drawable.motus_bg_gym
-        MotusSport.TENNIS -> R.drawable.motus_bg_tennis
-        MotusSport.CYCLE -> R.drawable.motus_bg_cycle
-        MotusSport.WALK -> R.drawable.motus_bg_walk
-        else -> null
-    }
-    Box(Modifier.fillMaxSize()) {
-        if (photograph == null) {
-            // Neutral fallback for activities without an approved photo.
-            Box(Modifier.fillMaxSize().background(
-                Brush.verticalGradient(listOf(
-                    Color(0xFF28252C),
-                    Color(0xFF38313F),
-                    Color(0xFF201C27)))))
-        } else {
-            Image(
-                painter = painterResource(photograph),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
+    val transition = rememberInfiniteTransition(label = "Aurora MOTUS")
+    val drift by transition.animateFloat(
+        initialValue = -.11f, targetValue = .11f,
+        animationSpec = infiniteRepeatable(tween(11000), RepeatMode.Reverse),
+        label = "Movimiento lento")
+    val breathe by transition.animateFloat(
+        initialValue = .86f, targetValue = 1.08f,
+        animationSpec = infiniteRepeatable(tween(7800), RepeatMode.Reverse),
+        label = "Respiración de luz")
+    Canvas(Modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        drawRect(Brush.verticalGradient(listOf(
+            Color(0xFF20273B), Color(0xFF3B4768),
+            Color(0xFF4B466E), Color(0xFF232337))))
+        fun bloom(x: Float, y: Float, radius: Float, color: Color, alpha: Float) {
+            val center = Offset(w*x, h*y)
+            val r = w*radius*breathe
+            drawCircle(brush = Brush.radialGradient(
+                0f to color.copy(alpha=alpha),
+                .34f to color.copy(alpha=alpha*.68f),
+                .72f to color.copy(alpha=alpha*.16f),
+                1f to Color.Transparent,
+                center=center, radius=r),
+                radius=r, center=center)
         }
-        // Subtle photographic grading, preserving the actual image's color.
-        // A vertical vignette keeps text and glass controls legible in all sports.
-        Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(
-                Color.Black.copy(alpha = .56f),
-                Color.Black.copy(alpha = .26f),
-                Color.Black.copy(alpha = .23f),
-                Color.Black.copy(alpha = .36f),
-                Color.Black.copy(alpha = .67f)
-            ))
-        ))
+        bloom(.20f+drift,.26f,.88f,Color(0xFF6DDAF7),.64f)
+        bloom(.83f-drift,.34f,.82f,Color(0xFF9D86FA),.67f)
+        bloom(.35f-drift*.6f,.72f,.85f,Color(0xFFB3A7FF),.60f)
+        bloom(.88f+drift*.4f,.82f,.80f,Color(0xFFFFB8A1),.37f)
+        drawRect(Brush.verticalGradient(listOf(
+            Color(0xFF151626).copy(alpha=.44f),
+            Color.Transparent,Color.Transparent,
+            Color(0xFF17152B).copy(alpha=.59f))))
     }
 }
 
