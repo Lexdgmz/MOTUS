@@ -451,7 +451,21 @@ private fun MotusApp() {
             ActiveWorkoutState(sessionIndex, currentSet, segment, seconds, segmentTotal,
                 deadline, running, startTime))
     }
-    BackHandler(enabled = screen == "session") { screen = "home" }
+    // Android system Back and predictive Back use the same app navigation policy.
+    // A workout remains running while moving to Resumen; Back never deletes it.
+    BackHandler(enabled = screen != "home" && screen != "welcome") {
+        screen = when (screen) {
+            "weather" -> weatherReturn.takeIf { it == "home" || it == "gym" } ?: "home"
+            "plan" -> "gym"
+            "gallery" -> "progress"
+            "permissions" -> permissionsReturn.ifBlank {
+                if (MotusStore.hasProfile(ctx)) "home" else "profile"
+            }
+            "profile" -> if (MotusStore.hasProfile(ctx)) "home" else "profile"
+            "session", "settings", "progress", "history", "gym", "done" -> "home"
+            else -> "home"
+        }
+    }
     MotusBackdrop {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&

@@ -44,11 +44,21 @@ fun MotusPortraitAvatar(tablet: Boolean, onClick: () -> Unit) {
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
                 .drawWithContent {
                     drawContent()
+                    // Two intersecting alpha masks fade ALL four sides and corners.
+                    // The central face stays crisp; only the outer 12–16% softens.
                     drawRect(Brush.horizontalGradient(
-                        listOf(Color.Transparent, Color.White, Color.White)),
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            .15f to Color.White,
+                            .85f to Color.White,
+                            1f to Color.Transparent)),
                         blendMode = BlendMode.DstIn)
                     drawRect(Brush.verticalGradient(
-                        listOf(Color.White, Color.White, Color.Transparent)),
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            .14f to Color.White,
+                            .84f to Color.White,
+                            1f to Color.Transparent)),
                         blendMode = BlendMode.DstIn)
                 }, contentScale = ContentScale.Crop)
         } else {

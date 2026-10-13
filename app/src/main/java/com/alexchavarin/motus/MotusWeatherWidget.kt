@@ -3,6 +3,13 @@ package com.alexchavarin.motus
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -14,7 +21,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,6 +70,10 @@ private fun weatherPermission(c: Context) =
     ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED
 
+/**
+ * One-line weather widget by default. Tap the card to reveal weather details
+ * and exercise advice. Animation uses Compose transforms, not looping video.
+ */
 @Composable
 fun MotusWeatherWidget(
     sport: MotusSport,
@@ -68,121 +81,172 @@ fun MotusWeatherWidget(
     compact: Boolean = false,
     onDetails: () -> Unit
 ) {
-    val context = LocalContext.current
+    val ctx = LocalContext.current
     val palette = MotusStyle.current
     val haptic = rememberMotusHaptic()
-    var enabled by remember { mutableStateOf(MotusWeatherCache.enabled(context)) }
-    var reading by remember { mutableStateOf(MotusWeatherCache.last(context)) }
+    var enabled by remember { mutableStateOf(MotusWeatherCache.enabled(ctx)) }
+    var reading by remember { mutableStateOf(MotusWeatherCache.last(ctx)) }
     var updating by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     var revision by remember { mutableIntStateOf(0) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(enabled, revision) {
         if (!enabled) return@LaunchedEffect
         while (true) {
-            if (!weatherPermission(context)) {
-                error = "Habilita la ubicación precisa en Permisos para consultar el clima."
-            } else if (!MotusWeatherCache.fresh(context) || revision > 0) {
+            if (!weatherPermission(ctx)) {
+                error = "Permite la ubicación precisa desde Permisos."
+            } else if (!MotusWeatherCache.fresh(ctx) || revision > 0) {
                 updating = true
                 try {
-                    val result = MotusForecast.fetch(context)
-                    MotusWeatherCache.save(context, result)
-                    reading = result
+                    val weather = MotusForecast.fetch(ctx)
+                    MotusWeatherCache.save(ctx, weather)
+                    reading = weather
                     error = ""
                 } catch (e: Exception) {
-                    error = e.message ?: "No se pudo actualizar el clima."
+                    error = e.message ?: "No fue posible consultar el pronóstico."
                 } finally { updating = false }
             }
             delay(30L * 60 * 1000)
         }
     }
-    val advice = if (MotusWeatherCache.fresh(context))
-        reading?.let { MotusForecast.advice(it, sport) } else null
-    Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
+    val valid = enabled && MotusWeatherCache.fresh(ctx)
+    val advice = reading?.takeIf { valid }?.let { MotusForecast.advice(it, sport) }
+    val code = reading?.weatherCode ?: -1
+    Surface(
+        onClick = {
+            haptic(MotusHapticEvent.SELECT)
+            expanded = !expanded
+        },
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(if (compact) 21.dp else 24.dp),
         color = if (palette.lightStatusIcons) Color.White else palette.middle,
         shadowElevation = if (palette.lightStatusIcons) 2.dp else 0.dp,
-        border = BorderStroke(1.dp, if (palette.lightStatusIcons) Color(0xFFE9EDF2)
-            else palette.glassEdge.copy(alpha = .26f))) {
-        Column(Modifier.padding(if (compact) 16.dp else 19.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(48.dp)
-                    .background(MotusVisual.AuroraSky.copy(alpha = .46f),
-                        RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
-                    Icon(when {
-                        (reading?.weatherCode ?: -1) in 95..99 -> Icons.Rounded.Thunderstorm
-                        (reading?.weatherCode ?: -1) in 51..82 -> Icons.Rounded.WaterDrop
-                        (reading?.weatherCode ?: -1) in 1..3 -> Icons.Rounded.Cloud
-                        else -> Icons.Rounded.WbSunny
-                    }, null, tint = MotusVisual.Route, modifier = Modifier.size(25.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Clima para entrenar", color = palette.text,
-                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (!enabled) "Pronóstico disponible"
-                        else if (reading == null) "Esperando condiciones"
-                        else if (MotusWeatherCache.fresh(context)) "Actual · Open-Meteo"
-                        else "Última consulta · datos antiguos",
-                        color = palette.text.copy(alpha = .63f), fontSize = 11.sp)
-                }
-                reading?.let {
-                    Text(it.temp.roundToInt().toString() + "°", color = palette.text,
-                        fontSize = 29.sp, fontWeight = FontWeight.Bold)
-                }
+        border = BorderStroke(1.dp,
+            if (palette.lightStatusIcons) Color(0xFFE9EDF2)
+            else palette.glassEdge.copy(alpha = .26f))
+    ) {
+        Column(Modifier.animateContentSize()
+            .padding(horizontal = if (compact) 14.dp else 18.dp, vertical = 13.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                MotusAnimatedWeatherSymbol(code, Modifier.size(if (compact) 52.dp else 60.dp))
+                Spacer(Modifier.weight(1f))
+                Text(if (reading != null && enabled) "${reading!!.temp.roundToInt()}°"
+                     else "--°",
+                    fontSize = if (compact) 31.sp else 36.sp,
+                    fontWeight = FontWeight.Bold, color = palette.text)
+                Icon(
+                    if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = if (expanded) "Ocultar información meteorológica"
+                        else "Mostrar información meteorológica",
+                    tint = palette.text.copy(alpha = .4f),
+                    modifier = Modifier.size(20.dp)
+                )
             }
-            if (!enabled) {
-                Text("Activa el clima automático. MOTUS comparte una ubicación redondeada " +
-                    "con Open-Meteo al abrir este panel y mientras esté visible; no comparte tu ruta.",
-                    color = palette.text.copy(alpha = .7f), fontSize = 12.sp)
-                TextButton(onClick = {
-                    MotusWeatherCache.setEnabled(context, true)
-                    enabled = true
-                    haptic(MotusHapticEvent.CONFIRM)
-                }) { Text("Activar pronóstico en Inicio", color = palette.action) }
-            } else {
-                advice?.let { a ->
-                    val tint = when {
-                        a.score < 55 -> palette.danger
-                        a.score < 80 -> palette.warning
-                        else -> palette.success
+            AnimatedVisibility(visible = expanded,
+                enter = fadeIn(animationSpec = tween(160)) + expandVertically(tween(220)),
+                exit = fadeOut(animationSpec = tween(120)) + shrinkVertically(tween(180))) {
+                Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    HorizontalDivider(color = palette.text.copy(alpha = .10f))
+                    if (!enabled) {
+                        Text("Activa el pronóstico automático para consultar el clima local. " +
+                            "MOTUS comparte coordenadas redondeadas con Open-Meteo; " +
+                            "no comparte tu ruta GPS.",
+                            color = palette.text.copy(alpha = .74f), fontSize = 12.sp)
+                        TextButton(onClick = {
+                            MotusWeatherCache.setEnabled(ctx, true)
+                            enabled = true
+                            revision++
+                            haptic(MotusHapticEvent.CONFIRM)
+                        }) { Text("Activar clima", color = palette.action) }
+                    } else {
+                        if (advice != null) {
+                            val tint = when {
+                                advice.score < 55 -> palette.danger
+                                advice.score < 80 -> palette.warning
+                                else -> palette.success
+                            }
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(if (advice.score < 55) Icons.Rounded.WarningAmber
+                                    else Icons.Rounded.CheckCircle, contentDescription = null,
+                                    tint = tint, modifier = Modifier.size(19.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(advice.title, color = tint,
+                                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            }
+                            Text(advice.explanation, color = palette.text.copy(alpha = .78f),
+                                fontSize = 12.sp, lineHeight = 18.sp)
+                            Text("Sensación ${reading!!.feels.roundToInt()}° · " +
+                                "Viento ${reading!!.windKmh.roundToInt()} km/h",
+                                color = palette.text.copy(alpha = .70f), fontSize = 12.sp)
+                            Text("Lluvia ${reading!!.rainMm} mm · " +
+                                "Probabilidad ${reading!!.rainChance?.toString() ?: "sin datos"}%",
+                                color = palette.text.copy(alpha = .70f), fontSize = 12.sp)
+                        } else {
+                            Text(if (updating) "Consultando condiciones…"
+                                else if (!weatherPermission(ctx)) "Autoriza ubicación para consultar el clima."
+                                else "Pronóstico no disponible o desactualizado.",
+                                color = palette.text.copy(alpha = .72f), fontSize = 12.sp)
+                        }
+                        if (error.isNotBlank()) Text(error, color = palette.danger, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(enabled = !updating && weatherPermission(ctx),
+                                onClick = { revision++; haptic(MotusHapticEvent.TICK) }) {
+                                Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Actualizar", fontSize = 12.sp)
+                            }
+                            TextButton(onClick = {
+                                haptic(MotusHapticEvent.NAVIGATE)
+                                onDetails()
+                            }) { Text("Detalles", color = palette.action, fontSize = 12.sp) }
+                        }
+                        Text("Orientativo; revisa alertas meteorológicas oficiales.",
+                            fontSize = 10.sp, color = palette.text.copy(alpha = .6f))
                     }
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(if (a.score < 55) Icons.Rounded.WarningAmber
-                            else Icons.Rounded.CheckCircle,
-                            null, modifier = Modifier.size(20.dp), tint = tint)
-                        Text(a.title, color = tint, fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp)
-                    }
-                    Text(a.explanation, color = palette.text.copy(alpha = .75f),
-                        fontSize = 12.sp, lineHeight = 17.sp)
-                    Text("Sensación " + reading!!.feels.roundToInt() + "°  ·  Viento " +
-                        reading!!.windKmh.roundToInt() + " km/h",
-                        color = palette.text.copy(alpha = .68f), fontSize = 12.sp)
                 }
-                if (advice == null) Text(
-                    when {
-                        updating -> "Consultando condiciones actuales…"
-                        reading != null -> "Estos datos ya no son recientes. Actualiza antes de tomar decisiones."
-                        else -> "Sin información disponible. Puedes seguir entrenando."
-                    }, color = palette.text.copy(alpha = .7f), fontSize = 12.sp)
-                if (error.isNotEmpty()) Text(error, color = palette.danger, fontSize = 12.sp)
-                Row {
-                    TextButton(onClick = {
-                        haptic(MotusHapticEvent.TICK); revision++
-                    }, enabled = !updating && weatherPermission(context)) {
-                        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Actualizar", fontSize = 12.sp)
-                    }
-                    TextButton(onClick = {
-                        haptic(MotusHapticEvent.NAVIGATE); onDetails()
-                    }) { Text("Ver detalles →", color = palette.action, fontSize = 12.sp) }
-                }
-                Text("Orientativo. Consulta también avisos meteorológicos oficiales.",
-                    color = palette.text.copy(alpha = .58f), fontSize = 10.sp)
             }
         }
+    }
+}
+
+@Composable
+private fun MotusAnimatedWeatherSymbol(code: Int, modifier: Modifier = Modifier) {
+    val infinite = rememberInfiniteTransition(label = "Clima vivo")
+    val drift by infinite.animateFloat(0f, 1f,
+        animationSpec = infiniteRepeatable(
+            tween(3400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "Deriva nube")
+    val pulse by infinite.animateFloat(.94f, 1.05f,
+        animationSpec = infiniteRepeatable(
+            tween(2400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+        label = "Brillo clima")
+    val glyph = when {
+        code in 95..99 -> Icons.Rounded.Thunderstorm
+        code in 51..82 || code in 85..86 -> Icons.Rounded.WaterDrop
+        code in 45..48 -> Icons.Rounded.Cloud
+        code in 1..3 -> Icons.Rounded.Cloud
+        else -> Icons.Rounded.WbSunny
+    }
+    val tint = when {
+        code in 95..99 -> Color(0xFF8F70C5)
+        code in 51..82 || code in 85..86 -> Color(0xFF2A84FF)
+        code in 45..48 -> Color(0xFF778AA1)
+        code in 1..3 -> Color(0xFF468FE3)
+        else -> Color(0xFFFFA24C)
+    }
+    val shape = RoundedCornerShape(19.dp)
+    Box(modifier.background(tint.copy(alpha = .12f), shape),
+        contentAlignment = Alignment.Center) {
+        Icon(glyph, contentDescription = "Condición meteorológica",
+            tint = tint, modifier = Modifier.fillMaxSize(.56f).graphicsLayer {
+                translationX = if (code in 1..86) (drift - .5f) * 7.dp.toPx() else 0f
+                scaleX = pulse; scaleY = pulse
+            })
     }
 }
