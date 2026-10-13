@@ -211,7 +211,8 @@ fun MotusTimePicker(
                             onClick = { setValue(quick) },
                             shape = RoundedCornerShape(50),
                             color = if (quick == selected) palette.action.copy(alpha = .24f)
-                                else palette.glass.copy(alpha = if (palette.oled) .08f else .2f),
+                                else palette.glass.copy(alpha = if (palette.oled) .08f
+                                else if (palette.lightStatusIcons) .96f else .2f),
                             border = BorderStroke(1.dp,
                                 if (quick == selected) palette.action
                                 else palette.glassEdge.copy(alpha = .48f))
@@ -241,7 +242,8 @@ private fun TimeNudgeButton(increase: Boolean, enabled: Boolean, onClick: () -> 
         modifier = Modifier.size(44.dp).scale(bounce),
         onClick = onClick, enabled = enabled, interactionSource = interaction,
         shape = CircleShape,
-        color = palette.glass.copy(alpha = if (palette.oled) .11f else .3f),
+        color = palette.glass.copy(alpha = if (palette.oled) .11f
+            else if (palette.lightStatusIcons) .95f else .3f),
         border = BorderStroke(1.dp, palette.glassEdge.copy(alpha = .7f))
     ) {
         Box(contentAlignment = Alignment.Center) {

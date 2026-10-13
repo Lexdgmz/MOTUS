@@ -11,6 +11,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
@@ -53,11 +57,40 @@ fun MotusSportPill(
         Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            SportGlyph(sport, Modifier.size(32.dp))
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (selected) palette.action.copy(alpha = .13f)
+                    else palette.action.copy(alpha = .065f)
+            ) {
+                Box(Modifier.size(37.dp), contentAlignment = Alignment.Center) {
+                    Icon(MotusSportSymbol.forSport(sport), contentDescription = null,
+                        tint = if (selected) palette.action
+                            else palette.action.copy(alpha = .84f),
+                        modifier = Modifier.size(22.dp))
+                }
+            }
             Text(sport.label, modifier = Modifier.weight(1f),
                 fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 lineHeight = 16.sp, color = palette.text,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
         }
+    }
+}
+
+/** Consistent rounded vector family shared by exercise selector and session. */
+internal object MotusSportSymbol {
+    fun forSport(sport: MotusSport): ImageVector = when (sport) {
+        MotusSport.GYM -> Icons.Rounded.FitnessCenter
+        MotusSport.WALK -> Icons.Rounded.DirectionsWalk
+        MotusSport.RUN -> Icons.Rounded.DirectionsRun
+        MotusSport.CYCLE -> Icons.Rounded.DirectionsBike
+        MotusSport.SWIM -> Icons.Rounded.Pool
+        MotusSport.FREE -> Icons.Rounded.AutoAwesome
+        MotusSport.BOX -> Icons.Rounded.SportsMma
+        MotusSport.HIKE -> Icons.Rounded.Terrain
+        MotusSport.TENNIS -> Icons.Rounded.SportsTennis
+        MotusSport.GOLF -> Icons.Rounded.GolfCourse
+        MotusSport.AEROBICS -> Icons.Rounded.AccessibilityNew
+        MotusSport.DANCE -> Icons.Rounded.MusicNote
     }
 }

@@ -1092,45 +1092,11 @@ private fun HistoryScreen(onBack: () -> Unit, onGym: () -> Unit,
 private fun GymScreen(minutes: Int, sport: MotusSport, onWeather: () -> Unit,
     onSport: (MotusSport) -> Unit, onMinutes: (Int) -> Unit, error: String,
     onBack: () -> Unit, onNext: () -> Unit) {
-    if (LocalConfiguration.current.screenWidthDp >= 840) {
-        WideGymScreen(minutes, sport, onSport, onMinutes, error, onBack, onNext, onWeather)
-        return
-    }
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-        .padding(horizontal = 18.dp, vertical = 16.dp).padding(bottom = 150.dp),
-        verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Header("Listo para entrenar", "Escoge tu actividad y el tiempo", onBack)
-        Text("¿Qué vas a practicar?", color = WHITE, fontSize = 22.sp,
-            fontWeight = FontWeight.Light)
-        MotusSport.values().toList().chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                pair.forEach { option ->
-                    MotusSportPill(option, option == sport, Modifier.weight(1f)) {
-                        onSport(option)
-                    }
-                }
-            }
-        }
-        Text(sport.description, color = WHITE.copy(alpha = .82f), fontSize = 12.sp)
-        Glass(Modifier.fillMaxWidth()) {
-            MotusTimePicker(minutes = minutes, onMinutesChange = onMinutes,
-                title = "¿CUÁNTO TIEMPO TIENES HOY?")
-            Text("De 30 minutos a 4 horas. Cada marca equivale a 15 minutos.",
-                color = WHITE.copy(alpha = .72f), fontSize = 11.sp)
-        }
-        Text(if (sport.trackingOnly)
-                "Seguimiento de tiempo, pulso y calorías aproximadas, sin series obligatorias."
-            else "Calienta antes de empezar y detente ante dolor, mareo o malestar.",
-            color = WHITE.copy(alpha = .80f), fontSize = 13.sp)
-        TextButton(onClick = onWeather) {
-            Icon(Icons.Default.Cloud, null, tint = MotusStyle.current.info)
-            Spacer(Modifier.width(8.dp))
-            Text("Clima y condiciones para entrenar afuera →", color = WHITE, fontSize = 13.sp)
-        }
-        if (error.isNotBlank()) Text(error, color = YELLOW)
-        MotusButton(if (sport.trackingOnly) "Comenzar seguimiento →" else
-            "Ver mi rutina de hoy →", Modifier.fillMaxWidth(), onClick = onNext)
-    }
+    MotusTrainingDashboard(
+        minutes, sport, onSport, onMinutes, error,
+        onBack, onNext, onWeather,
+        tablet = LocalConfiguration.current.screenWidthDp >= 840
+    )
 }
 
 @Composable
@@ -1478,6 +1444,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
         if (advancedOpen) {
         // Alpha 4.3: local-only sync scopes; no account or network access yet.
         MotusSyncPanel()
+        }
         Glass(Modifier.fillMaxWidth()) {
             Text("Descansos personalizados", color = WHITE, fontSize = 20.sp)
             Text("Entre series: ${rest / 60} min", color = WHITE)
@@ -1538,6 +1505,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                 "retrasar ligeramente una alarma según el ahorro de batería.",
                 color = WHITE.copy(alpha = .77f), fontSize = 12.sp)
         }
+        if (advancedOpen) {
         Glass(Modifier.fillMaxWidth()) {
             Text("Acceso a IA con tu cuenta", color = WHITE, fontSize = 20.sp)
             Text("En preparación: continuar con Google para generar rutinas mediante la configuración de Firebase de MOTUS; también evaluaremos el acceso oficial con ChatGPT. No necesitarás introducir una clave personal cuando estas conexiones estén habilitadas.",
