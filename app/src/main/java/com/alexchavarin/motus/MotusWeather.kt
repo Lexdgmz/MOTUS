@@ -52,6 +52,12 @@ object MotusForecast {
             score -= 30; reasons.add("Lluvia o alta probabilidad de precipitación.")
         }
         if (w.windKmh >= 35) { score -= 30; reasons.add("Viento fuerte.") }
+        if (w.weatherCode in 45..48) {
+            score -= 23; reasons.add("Niebla: visibilidad reducida.")
+        }
+        if (w.weatherCode in 71..77 || w.weatherCode in 85..86) {
+            score -= 35; reasons.add("Nieve o precipitación helada: ten precaución.")
+        }
         if (w.feels >= 35 || w.feels <= 0) {
             score -= 38; reasons.add("Temperatura percibida extrema.")
         } else if (w.feels >= 30 || w.feels <= 7) {

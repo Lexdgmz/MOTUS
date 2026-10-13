@@ -96,7 +96,8 @@ fun MotusWeatherWidget(
             delay(30L * 60 * 1000)
         }
     }
-    val advice = reading?.let { MotusForecast.advice(it, sport) }
+    val advice = if (MotusWeatherCache.fresh(context))
+        reading?.let { MotusForecast.advice(it, sport) } else null
     Surface(modifier = modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
         color = if (palette.lightStatusIcons) Color.White else palette.middle,
         shadowElevation = if (palette.lightStatusIcons) 2.dp else 0.dp,
@@ -160,10 +161,12 @@ fun MotusWeatherWidget(
                         reading!!.windKmh.roundToInt() + " km/h",
                         color = palette.text.copy(alpha = .68f), fontSize = 12.sp)
                 }
-                if (reading == null) Text(
-                    if (updating) "Consultando el clima…"
-                    else "Sin información disponible. Puedes seguir entrenando.",
-                    color = palette.text.copy(alpha = .7f), fontSize = 12.sp)
+                if (advice == null) Text(
+                    when {
+                        updating -> "Consultando condiciones actuales…"
+                        reading != null -> "Estos datos ya no son recientes. Actualiza antes de tomar decisiones."
+                        else -> "Sin información disponible. Puedes seguir entrenando."
+                    }, color = palette.text.copy(alpha = .7f), fontSize = 12.sp)
                 if (error.isNotEmpty()) Text(error, color = palette.danger, fontSize = 12.sp)
                 Row {
                     TextButton(onClick = {

@@ -1313,6 +1313,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
     var notifs by remember { mutableStateOf(MotusStore.notificationsEnabled(ctx)) }
     var vibra by remember { mutableStateOf(MotusStore.vibrateEnabled(ctx)) }
     var uiHaptics by remember { mutableStateOf(MotusHaptics.enabled(ctx)) }
+    var showWeather by remember { mutableStateOf(MotusWeatherCache.enabled(ctx)) }
     val settingsHaptic = rememberMotusHaptic()
     var advancedOpen by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()
@@ -1395,6 +1396,25 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                     uiHaptics = it
                     MotusHaptics.setEnabled(ctx, it)
                     if (it) settingsHaptic(MotusHapticEvent.CONFIRM)
+                })
+            }
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.CloudQueue, null,
+                    tint = MotusVisual.Route, modifier = Modifier.size(27.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Clima automático en Inicio", color = WHITE,
+                        fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Consulta Open-Meteo al abrir Resumen o Entrenar y mientras estén visibles. " +
+                        "Envía ubicación aproximada, nunca tu trayecto GPS.",
+                        color = WHITE.copy(alpha = .70f), fontSize = 12.sp)
+                }
+                Switch(checked = showWeather, onCheckedChange = {
+                    showWeather = it
+                    MotusWeatherCache.setEnabled(ctx, it)
+                    settingsHaptic(MotusHapticEvent.SELECT)
                 })
             }
         }
