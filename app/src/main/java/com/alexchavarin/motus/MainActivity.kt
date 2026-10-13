@@ -32,6 +32,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.blur
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.animation.core.RepeatMode
@@ -1081,12 +1082,61 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
         Triple("history", Icons.Rounded.History, "Historial"),
         Triple("settings", Icons.Rounded.Settings, "Ajustes")
     )
+    val pal = MotusStyle.current
+    val activeIndex = pages.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    val opticCenter by animateFloatAsState(
+        targetValue = activeIndex / (pages.size - 1f).coerceAtLeast(1f),
+        animationSpec = spring(dampingRatio = .78f, stiffness = 260f),
+        label = "Reflexión en el vidrio según navegación"
+    )
+    // Android Compose cannot natively sample and refract pixels behind its own surface.
+    // Keep the actual fill transparent; chromatic borders and a moving highlight
+    // reproduce the liquid-glass response without obscuring the content below.
     Surface(shape = RoundedCornerShape(36.dp),
-        color = MotusStyle.current.glass.copy(alpha =
-            if (MotusStyle.current.oled) .10f
-            else if (MotusStyle.current.lightStatusIcons) .97f else .13f),
-        border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha=.45f)),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp)) {
+        color = Color.White.copy(alpha = if (pal.lightStatusIcons) .045f else .075f),
+        border = BorderStroke(1.15.dp, Brush.sweepGradient(listOf(
+            Color.White.copy(alpha = .78f),
+            pal.info.copy(alpha = .44f),
+            Color.White.copy(alpha = .36f),
+            pal.action.copy(alpha = .43f),
+            Color.White.copy(alpha = .70f)))),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp)
+            .drawBehind {
+                val corner = androidx.compose.ui.geometry.CornerRadius(36.dp.toPx())
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(listOf(
+                        pal.info.copy(alpha = .034f),
+                        Color.White.copy(alpha = .010f),
+                        pal.action.copy(alpha = .035f))),
+                    cornerRadius = corner
+                )
+                val cx = size.width * (.10f + opticCenter * .80f)
+                val radius = 94.dp.toPx()
+                drawRoundRect(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            pal.glow.copy(alpha = .065f),
+                            Color.White.copy(alpha = .095f),
+                            pal.info.copy(alpha = .055f),
+                            Color.Transparent),
+                        startX = cx - radius,
+                        endX = cx + radius),
+                    cornerRadius = corner
+                )
+                drawLine(
+                    brush = Brush.horizontalGradient(listOf(
+                        Color.White.copy(alpha = .35f),
+                        pal.info.copy(alpha = .23f),
+                        Color.White.copy(alpha = .60f),
+                        pal.action.copy(alpha = .21f),
+                        Color.White.copy(alpha = .36f))),
+                    start = Offset(25.dp.toPx(), 1.5.dp.toPx()),
+                    end = Offset(size.width - 25.dp.toPx(), 1.5.dp.toPx()),
+                    strokeWidth = 1.dp.toPx(),
+                    cap = StrokeCap.Round
+                )
+            }) {
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
             pages.forEach { (id, icon, title) ->
                 val action = when(id) {
@@ -1095,7 +1145,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                 }
                 val active = selected == id
                 val surfaceColor by animateColorAsState(
-                    if (active) MotusStyle.current.action.copy(alpha = .24f) else Color.Transparent,
+                    if (active) MotusStyle.current.action.copy(alpha = .13f) else Color.Transparent,
                     animationSpec = tween(240), label = "Fondo de $title"
                 )
                 val iconTint by animateColorAsState(
