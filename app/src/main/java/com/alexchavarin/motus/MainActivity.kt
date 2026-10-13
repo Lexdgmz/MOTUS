@@ -853,16 +853,39 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
     var targetFat by remember(initial) { mutableStateOf(initial.targetBodyFat?.toString() ?: "") }
     var validation by remember { mutableStateOf("") }
     var avatarVersion by remember { mutableIntStateOf(0) }
+    var avatarCropSource by remember { mutableStateOf<android.graphics.Bitmap?>(null) }
     val avatar = remember(avatarVersion) {
         runCatching { BitmapFactory.decodeFile(File(ctx.filesDir, "avatar.jpg").path) }.getOrNull()
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) runCatching {
-            ctx.contentResolver.openInputStream(uri)?.use { input ->
-                File(ctx.filesDir, "avatar.jpg").outputStream().use { input.copyTo(it) }
-            }
-            avatarVersion += 1
+        if (uri != null) {
+            runCatching {
+                val source = File(ctx.filesDir, "avatar_original.jpg")
+                ctx.contentResolver.openInputStream(uri)?.use { input ->
+                    source.outputStream().use { input.copyTo(it) }
+                } ?: error("No se pudo abrir la imagen seleccionada.")
+                MotusAvatarEditor.loadSource(source)
+                    ?: error("El formato seleccionado no pudo abrirse.")
+            }.onSuccess { avatarCropSource = it }
+                .onFailure { validation = "No se pudo abrir la fotografía: " + (it.message ?: "") }
         }
+    }
+    avatarCropSource?.let { source ->
+        MotusAvatarCropDialog(
+            bitmap = source,
+            onDismiss = { avatarCropSource = null },
+            onSave = { cropped ->
+                runCatching {
+                    File(ctx.filesDir, "avatar.jpg").outputStream().use {
+                        cropped.compress(android.graphics.Bitmap.CompressFormat.JPEG, 94, it)
+                    }
+                    avatarVersion += 1
+                    avatarCropSource = null
+                }.onFailure {
+                    validation = "No se pudo guardar el encuadre de la foto."
+                }
+            }
+        )
     }
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
         .imePadding().padding(22.dp).padding(bottom=145.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -875,8 +898,18 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
                     else Image(avatar.asImageBitmap(), "Fotografía", Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
                 Spacer(Modifier.width(18.dp))
-                Column { Text("Tu avatar", color = WHITE, fontSize = 17.sp)
-                    Text("Toca el círculo para elegir una foto.", color = WHITE.copy(alpha = .8f), fontSize = 12.sp) }
+                Column(Modifier.weight(1f)) {
+                    Text("Tu avatar", color = MotusStyle.current.text, fontSize = 17.sp)
+                    Text("Selecciona una fotografía y ajusta su encuadre.",
+                        color = MotusStyle.current.text.copy(alpha = .72f), fontSize = 12.sp)
+                    if (avatar != null) TextButton(onClick = {
+                        val source = File(ctx.filesDir, "avatar_original.jpg")
+                        avatarCropSource = MotusAvatarEditor.loadSource(
+                            if (source.exists()) source else File(ctx.filesDir, "avatar.jpg"))
+                    }) {
+                        Text("Ajustar rostro y zoom", color = MotusStyle.current.action)
+                    }
+                }
             }
             if (avatar != null) {
                 // Full-width editorial hero portrait instead of only a circular avatar.
