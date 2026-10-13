@@ -26,10 +26,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Training journey stage A:
- * (1) Curved exercise wheel, (2) independent duration screen using
- * the existing, user-approved pink ruler. A new duration dial is stage B.
- * Existing routine generation and session handling are deliberately unchanged.
+ * Training journey 5.0.3 blocks A+B:
+ * (1) curved sports orbit, (2) independent radial duration carousel.
+ * The existing plan screen and workout engine remain in use until block C.
  */
 @Composable
 fun MotusTrainingDashboard(
@@ -134,20 +133,11 @@ fun MotusTrainingDashboard(
                             }
                         }
                     }
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = if (pal.lightStatusIcons) Color.White else pal.middle,
-                        border = BorderStroke(1.dp, pal.glassEdge.copy(alpha = .29f))
-                    ) {
-                        Column(Modifier.fillMaxWidth().padding(
-                            horizontal = 16.dp, vertical = 20.dp)) {
-                            MotusTimePicker(
-                                minutes = minutes,
-                                onMinutesChange = onMinutes,
-                                title = "DURACIÓN DE ENTRENAMIENTO"
-                            )
-                        }
-                    }
+                    MotusOrbitDurationPicker(
+                        minutes = minutes,
+                        onMinutesChange = onMinutes,
+                        tablet = tablet
+                    )
                     if (error.isNotEmpty()) {
                         Text(error, color = pal.danger, fontSize = 13.sp)
                     }
@@ -162,8 +152,8 @@ fun MotusTrainingDashboard(
                     ) {
                         Icon(Icons.Rounded.ArrowForward, null)
                         Spacer(Modifier.width(9.dp))
-                        Text(if (sport.trackingOnly) "Continuar a seguimiento"
-                            else "Ver mi rutina",
+                        Text(if (sport.trackingOnly) "Confirmar tiempo y continuar"
+                            else "Confirmar · Ver mi rutina",
                             fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     }
                     MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
