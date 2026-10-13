@@ -1,0 +1,426 @@
+package com.alexchavarin.motus
+
+import android.graphics.BitmapFactory
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.delay
+import java.io.File
+import java.text.NumberFormat
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Approved MOTUS 5.1.0 home palette. Solid panels match the supplied six swatches. */
+private val HomeGreen = Color(0xFF5EBD3E)
+private val HomeYellow = Color(0xFFFFB900)
+private val HomeOrange = Color(0xFFF78200)
+private val HomeRed = Color(0xFFE23838)
+private val HomePurple = Color(0xFF973999)
+private val HomeBlue = Color(0xFF009CDF)
+private val HomeInk = Color(0xFF151621)
+private val HomeFrost = Color(0xFFFDFDFD)
+
+@Composable
+private fun MotusHomeAurora() {
+    val wave = rememberInfiniteTransition(label = "Luz MOTUS")
+    val drift by wave.animateFloat(
+        initialValue = -.12f, targetValue = .12f,
+        animationSpec = infiniteRepeatable(tween(16500), RepeatMode.Reverse),
+        label = "Movimiento lento de halos")
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(HomeFrost)
+        val r = size.width * .74f
+        listOf(
+            Triple(HomeGreen, Offset(size.width * (.07f + drift), size.height * .14f), .20f),
+            Triple(HomeYellow, Offset(size.width * .45f, size.height * (.06f - drift)), .24f),
+            Triple(HomeRed, Offset(size.width * (.83f - drift), size.height * .12f), .25f),
+            Triple(HomeBlue, Offset(size.width * (.93f + drift), size.height * .48f), .20f),
+            Triple(HomePurple, Offset(size.width * (.17f - drift), size.height * .82f), .13f),
+            Triple(HomeOrange, Offset(size.width * .12f, size.height * .59f), .11f)
+        ).forEach { (accent, center, strength) ->
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to accent.copy(alpha = strength),
+                    .32f to accent.copy(alpha = strength * .53f),
+                    1f to Color.Transparent,
+                    center = center, radius = r
+                ),
+                center = center, radius = r
+            )
+        }
+    }
+}
+
+@Composable
+private fun MotusHomePortrait(
+    name: String,
+    onProfile: () -> Unit,
+    height: androidx.compose.ui.unit.Dp
+) {
+    val context = LocalContext.current
+    val avatarFile = File(context.filesDir, "avatar.jpg")
+    val portrait = remember(avatarFile.path, avatarFile.lastModified()) {
+        runCatching { BitmapFactory.decodeFile(avatarFile.path) }.getOrNull()
+    }
+    val haptic = rememberMotusHaptic()
+    Box(
+        Modifier.fillMaxWidth().height(height)
+            .clickable {
+                haptic(MotusHapticEvent.NAVIGATE)
+                onProfile()
+            }
+    ) {
+        if (portrait != null) {
+            Image(
+                bitmap = portrait.asImageBitmap(),
+                contentDescription = "Abrir perfil",
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            Box(Modifier.fillMaxSize().background(
+                Brush.horizontalGradient(listOf(
+                    HomeGreen.copy(alpha = .25f),
+                    HomeYellow.copy(alpha = .32f),
+                    HomeBlue.copy(alpha = .25f)
+                ))
+            ), contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.Person, contentDescription = "Añadir fotografía de perfil",
+                    tint = HomeInk.copy(alpha = .27f), modifier = Modifier.size(105.dp))
+            }
+        }
+        // The approved portrait has no overlaid name. Only its bottom edge fades.
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(
+                0f to Color.Transparent,
+                .59f to Color.Transparent,
+                .80f to HomeFrost.copy(alpha = .44f),
+                1f to HomeFrost
+            )
+        ))
+        Text(
+            "MOTUS",
+            modifier = Modifier.align(Alignment.TopStart)
+                .padding(start = 22.dp, top = 12.dp),
+            color = Color(0xFF0E1013),
+            fontSize = 21.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 5.sp
+        )
+    }
+}
+
+@Composable
+private fun MotusHomeSolidMetric(
+    title: String,
+    value: String,
+    unit: String,
+    icon: ImageVector,
+    background: Color,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val haptic = rememberMotusHaptic()
+    val isYellow = background == HomeYellow
+    // Black ink on yellow meets contrast needs; other saturated swatches use white.
+    val foreground = if (isYellow) HomeInk else Color.White
+    Surface(
+        onClick = { haptic(MotusHapticEvent.SELECT); onClick() },
+        modifier = modifier.height(158.dp),
+        shape = RoundedCornerShape(23.dp),
+        color = background,
+        border = BorderStroke(1.dp, Color.White.copy(alpha = .78f))
+    ) {
+        Box(Modifier.fillMaxSize()) {
+            // Gentle decorative arc on a truly opaque color, not another glass card.
+            Canvas(Modifier.fillMaxSize()) {
+                drawCircle(
+                    foreground.copy(alpha = .085f),
+                    radius = size.width * .34f,
+                    center = Offset(size.width * .97f, size.height * 1.10f)
+                )
+            }
+            Column(
+                modifier = Modifier.fillMaxSize().padding(15.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(icon, contentDescription = null,
+                        tint = foreground, modifier = Modifier.size(30.dp))
+                    Spacer(Modifier.weight(1f))
+                    Icon(Icons.Rounded.ChevronRight,
+                        contentDescription = "Abrir $title",
+                        tint = foreground.copy(alpha = .91f),
+                        modifier = Modifier.size(24.dp))
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(title, color = foreground.copy(alpha = .94f),
+                        fontSize = 13.sp, lineHeight = 15.sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 2,
+                        overflow = TextOverflow.Ellipsis)
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(value, color = foreground,
+                            fontSize = when {
+                                value.length > 6 -> 27.sp
+                                value.length > 4 -> 32.sp
+                                else -> 38.sp
+                            },
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false))
+                        if (unit.isNotEmpty()) {
+                            Spacer(Modifier.width(3.dp))
+                            Text(unit, color = foreground.copy(alpha = .91f),
+                                fontSize = 12.sp, modifier = Modifier.padding(bottom = 6.dp),
+                                maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+private data class MotusHomeQuick(
+    val title: String,
+    val icon: ImageVector,
+    val color: Color
+)
+
+@Composable
+private fun MotusHomeQuickAccess(
+    onWeather: () -> Unit,
+    onGallery: () -> Unit,
+    onAchievements: () -> Unit,
+    onUpcoming: (String) -> Unit
+) {
+    val haptic = rememberMotusHaptic()
+    val modules = listOf(
+        MotusHomeQuick("Clima", Icons.Rounded.WbSunny, HomeGreen),
+        MotusHomeQuick("Agua bebida", Icons.Rounded.WaterDrop, HomeYellow),
+        MotusHomeQuick("Suplementos", Icons.Rounded.Medication, HomeOrange),
+        MotusHomeQuick("Ciclo", Icons.Rounded.Opacity, HomeRed),
+        MotusHomeQuick("Galería de progreso", Icons.Rounded.Collections, HomePurple),
+        MotusHomeQuick("Logros", Icons.Rounded.EmojiEvents, HomeBlue)
+    )
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        modules.forEachIndexed { index, item ->
+            val action: () -> Unit = when (index) {
+                0 -> onWeather
+                4 -> onGallery
+                5 -> onAchievements
+                else -> ({ onUpcoming(item.title) })
+            }
+            Surface(
+                onClick = {
+                    haptic(MotusHapticEvent.NAVIGATE)
+                    action()
+                },
+                modifier = Modifier.weight(1f).aspectRatio(1f),
+                shape = RoundedCornerShape(14.dp),
+                color = item.color,
+                border = BorderStroke(1.dp, Color.White.copy(alpha = .75f))
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(item.icon,
+                        contentDescription = item.title,
+                        tint = if (index == 1) HomeInk else Color.White,
+                        modifier = Modifier.fillMaxSize(.48f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * MOTUS Inicio 5.1.0, phase A: approved visual composition for phones.
+ * No fake dashboard metrics. New trackers remain explicitly unavailable until
+ * phase B rather than pretending to save user health information.
+ */
+@Composable
+fun MotusHomePhaseA(
+    profile: FitnessProfile, sessions: Int, activity: DayActivity?,
+    healthAuthorized: Boolean, healthAvailable: Boolean, sensorsGranted: Boolean,
+    onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit,
+    onWeather: () -> Unit, onGallery: () -> Unit,
+    onHistory: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit,
+    onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
+) {
+    val context = LocalContext.current
+    val stats = remember(sessions) { MotusProfileStats.read(context) }
+    var heart by remember { mutableStateOf(MotusWearStore.lastReceived(context)) }
+    var dailyHeart by remember { mutableStateOf(MotusWearStore.lastDay(context)) }
+    LaunchedEffect(context) {
+        while (true) {
+            heart = MotusWearStore.lastReceived(context)
+            dailyHeart = MotusWearStore.lastDay(context)
+            delay(5_000L)
+        }
+    }
+    var dialog by remember { mutableStateOf<String?>(null) }
+    val userName = profile.name.ifBlank { "de MOTUS" }
+    val dateLabel = remember {
+        LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX")))
+            .uppercase(Locale("es", "MX"))
+    }
+    val height = LocalConfiguration.current.screenHeightDp
+    val heroHeight = (height * .33f).dp.coerceIn(225.dp, 335.dp)
+    val steps = activity?.steps?.let {
+        NumberFormat.getIntegerInstance(Locale("es", "MX")).format(it)
+    } ?: "—"
+    val heartValue = when {
+        dailyHeart.count > 0 -> dailyHeart.average.toString()
+        heart != null -> heart!!.bpm.toString()
+        else -> "—"
+    }
+    val calories = stats.estimatedCalories?.let {
+        NumberFormat.getIntegerInstance(Locale("es", "MX")).format(it)
+    } ?: "—"
+    Box(Modifier.fillMaxSize().background(HomeFrost)) {
+        MotusHomeAurora()
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(bottom = 116.dp)
+        ) {
+            // Top section deliberately has no outer card or upper fade.
+            MotusHomePortrait(userName, onProfile, heroHeight)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(13.dp)
+            ) {
+                Row(
+                    Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("TU ESPACIO", color = HomeInk.copy(alpha = .55f),
+                            fontSize = 10.sp, letterSpacing = 2.sp,
+                            fontWeight = FontWeight.SemiBold)
+                        Text("Hola, $userName.", color = HomeInk,
+                            fontSize = 29.sp, fontWeight = FontWeight.Bold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text("Tu bienestar, en un solo lugar.",
+                            color = HomeInk.copy(alpha = .64f), fontSize = 12.sp)
+                    }
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = Color.White.copy(alpha = .79f),
+                        border = BorderStroke(1.dp, Color.White)
+                    ) {
+                        Text("HOY · $dateLabel",
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                            color = HomeInk, fontSize = 9.sp, fontWeight = FontWeight.Medium)
+                    }
+                }
+                Spacer(Modifier.height(3.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    MotusHomeSolidMetric("Ritmo cardíaco", heartValue, "lpm",
+                        Icons.Rounded.Favorite, HomeGreen, Modifier.weight(1f)
+                    ) { dialog = "Ritmo cardíaco" }
+                    MotusHomeSolidMetric("Pasos", steps, "",
+                        Icons.Rounded.DirectionsWalk, HomeYellow, Modifier.weight(1f)
+                    ) { dialog = "Pasos" }
+                }
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)
+                ) {
+                    MotusHomeSolidMetric("Entrenamientos completados", sessions.toString(), "",
+                        Icons.Rounded.FitnessCenter, HomeOrange, Modifier.weight(1f)
+                    ) { onHistory() }
+                    MotusHomeSolidMetric("Calorías", calories,
+                        if (calories == "—") "" else "kcal",
+                        Icons.Rounded.LocalFireDepartment, HomeBlue, Modifier.weight(1f)
+                    ) { dialog = "Calorías" }
+                }
+                Spacer(Modifier.height(1.dp))
+                MotusHomeQuickAccess(
+                    onWeather = onWeather,
+                    onGallery = onGallery,
+                    onAchievements = onProfile,
+                    onUpcoming = { dialog = it }
+                )
+                Spacer(Modifier.height(7.dp))
+            }
+        }
+        dialog?.let { title ->
+            val body = when (title) {
+                "Ritmo cardíaco" -> if (dailyHeart.count > 0)
+                    "Promedio de 24 horas: ${dailyHeart.average} lpm. " +
+                    "Mínimo: ${dailyHeart.minimum} · Máximo: ${dailyHeart.maximum}. " +
+                    "Datos recibidos de MOTUS Wear."
+                else if (heart != null)
+                    "Última lectura de MOTUS Wear: ${heart!!.bpm} lpm."
+                else "Todavía no hay una medición. Abre MOTUS Wear en tu reloj para registrar el pulso."
+                "Pasos" -> "Pasos: $steps. " +
+                    (activity?.let { "Origen: ${it.source}." } ?:
+                    "Conecta Health Connect o concede acceso al sensor de pasos.")
+                "Calorías" -> "Estimación acumulada de las sesiones registradas. " +
+                    "No es una medición directa; las sesiones antiguas pueden no tener estimación."
+                "Agua bebida", "Suplementos", "Ciclo" ->
+                    "Este acceso ya tiene su lugar en Inicio. " +
+                    "Su registro y almacenamiento se incorporarán en la Fase B. " +
+                    "Todavía no se guardan datos en este módulo."
+                else -> "Función disponible en una fase posterior."
+            }
+            AlertDialog(
+                onDismissRequest = { dialog = null },
+                title = { Text(title) },
+                text = { Text(body) },
+                confirmButton = {
+                    TextButton(onClick = { dialog = null }) { Text("Entendido") }
+                },
+                dismissButton = if (title == "Pasos") {
+                    {
+                        TextButton(onClick = {
+                            dialog = null
+                            if (!healthAuthorized && healthAvailable) onConnectHealth()
+                            else if (!sensorsGranted) onSensorPermission()
+                            else onRefresh()
+                        }) { Text("Actualizar / conectar") }
+                    }
+                } else null
+            )
+        }
+    }
+}
