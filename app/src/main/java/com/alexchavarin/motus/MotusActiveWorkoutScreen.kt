@@ -106,70 +106,110 @@ private fun MotusSportPhotoBackground(sport: MotusSport) {
     }
 }
 
-/** A luminous U and one oversized editorial readout. */
+/** Format the real countdown without changing its stored seconds. */
+private fun motusClock(seconds: Int): String {
+    val value = seconds.coerceAtLeast(0)
+    val hours = value / 3600
+    val minutes = (value % 3600) / 60
+    val secs = value % 60
+    return if (hours > 0) {
+        hours.toString() + ":" + minutes.toString().padStart(2, '0') +
+            ":" + secs.toString().padStart(2, '0')
+    } else {
+        minutes.toString().padStart(2, '0') + ":" +
+            secs.toString().padStart(2, '0')
+    }
+}
+
+/** Frameless coral illumination with a delicate semicircular progress arc. */
 @Composable
 private fun MotusHeroTime(remaining: Int, duration: Int, resting: Boolean,
     modifier: Modifier = Modifier) {
     val progress by animateFloatAsState(
         targetValue = (1f - remaining.toFloat() / duration.coerceAtLeast(1))
             .coerceIn(0f, 1f),
-        animationSpec = tween(680), label = "Arco fino")
+        animationSpec = tween(680), label = "Progreso del contador")
+    val remainingLabel = motusClock(remaining)
+    val durationLabel = motusClock(duration)
     Box(modifier, contentAlignment = Alignment.Center) {
-        // Glow sampled from the final supplied peach/coral reference: it only
-        // lives behind the clock, never across the whole photographic background.
-        Image(
-            painter = painterResource(R.drawable.motus_halo_clock),
-            contentDescription = null,
-            modifier = Modifier.align(Alignment.Center)
-                .size(285.dp)
-                .alpha(.92f),
-            contentScale = ContentScale.FillBounds
-        )
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width * .5f
-            val cy = size.height * .397f
-            val r = minOf(size.width * .425f, size.height * .50f)
+            val cy = size.height * .42f
+            val center = Offset(cx, cy)
+            val r = minOf(size.width * .405f, size.height * .50f)
+            // Every color stop fades within a circle. There is no bitmap edge.
+            val outerRadius = r * 1.20f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to Color(0xFFFF9FA7).copy(alpha = .39f),
+                    .34f to Color(0xFFFFB9A8).copy(alpha = .25f),
+                    .70f to Color(0xFFFFA5AD).copy(alpha = .08f),
+                    1f to Color.Transparent,
+                    center = center,
+                    radius = outerRadius
+                ),
+                radius = outerRadius,
+                center = center
+            )
+            val innerRadius = r * .70f
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to Color(0xFFFF929F).copy(alpha = .24f),
+                    .67f to Color(0xFFFFCDC0).copy(alpha = .07f),
+                    1f to Color.Transparent,
+                    center = center,
+                    radius = innerRadius
+                ),
+                radius = innerRadius,
+                center = center
+            )
             val top = Offset(cx-r, cy-r)
             val arcSize = Size(r*2f, r*2f)
-            val glowCenter = Offset(cx, size.height * .43f)
-            drawCircle(Brush.radialGradient(listOf(
-                Color(0xFFFFD6C7).copy(alpha = .17f),
-                Color(0xFFFF9BAC).copy(alpha = .07f), Color.Transparent),
-                center = glowCenter, radius = size.width * .43f),
-                center = glowCenter, radius = size.width * .43f)
-            drawArc(RoseWhite.copy(alpha=.24f),180f,-180f,false,
+            drawArc(RoseWhite.copy(alpha=.30f),180f,-180f,false,
                 topLeft=top,size=arcSize,
-                style=Stroke(2.dp.toPx(),cap=StrokeCap.Round))
-            drawArc(RoseWhite.copy(alpha=.15f),180f,-180f*progress,false,
+                style=Stroke(1.7.dp.toPx(),cap=StrokeCap.Round))
+            drawArc(RoseWhite.copy(alpha=.11f),180f,-180f*progress,false,
                 topLeft=top,size=arcSize,
-                style=Stroke(11.dp.toPx(),cap=StrokeCap.Round))
-            drawArc(RoseWhite.copy(alpha=.98f),180f,-180f*progress,false,
+                style=Stroke(9.dp.toPx(),cap=StrokeCap.Round))
+            drawArc(RoseWhite.copy(alpha=.97f),180f,-180f*progress,false,
                 topLeft=top,size=arcSize,
-                style=Stroke(3.2.dp.toPx(),cap=StrokeCap.Round))
-            val a = Math.toRadians((180f-180f*progress).toDouble())
-            val dot = Offset(cx+r*cos(a).toFloat(),cy+r*sin(a).toFloat())
-            drawCircle(RoseWhite.copy(alpha=.17f),radius=7.dp.toPx(),center=dot)
+                style=Stroke(2.8.dp.toPx(),cap=StrokeCap.Round))
+            val angle = Math.toRadians((180f-180f*progress).toDouble())
+            val dot = Offset(cx+r*cos(angle).toFloat(),cy+r*sin(angle).toFloat())
+            drawCircle(RoseWhite.copy(alpha=.18f),radius=7.dp.toPx(),center=dot)
             drawCircle(RoseWhite,radius=2.8.dp.toPx(),center=dot)
         }
-        Column(Modifier.align(Alignment.TopCenter).padding(top=33.dp),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.Center) {
-                Text(remaining.toString(),color=RoseWhite,
+        Column(
+            Modifier.align(Alignment.TopCenter).padding(top=46.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    remainingLabel, color=RoseWhite,
                     fontSize=when {
-                        remaining >= 10000 -> 50.sp
-                        remaining >= 1000 -> 63.sp
-                        else -> 86.sp
-                    },fontWeight=FontWeight.ExtraLight,
-                    lineHeight=94.sp,letterSpacing=(-3).sp)
-                Text("/"+duration,modifier=Modifier.padding(bottom=13.dp),
-                    color=RoseWhite.copy(alpha=.68f),
-                    fontSize=if(duration>=1000)23.sp else 29.sp,
-                    fontWeight=FontWeight.ExtraLight)
+                        remainingLabel.length >= 8 -> 49.sp
+                        remainingLabel.length >= 6 -> 57.sp
+                        else -> 72.sp
+                    },
+                    fontWeight=FontWeight.ExtraLight,
+                    lineHeight=78.sp, letterSpacing=(-2.2).sp,
+                    maxLines=1
+                )
+                Text(
+                    " / " + durationLabel,
+                    modifier=Modifier.padding(bottom=13.dp),
+                    color=RoseWhite.copy(alpha=.76f),
+                    fontSize=if(durationLabel.length>=8)18.sp else 21.sp,
+                    fontWeight=FontWeight.Light, maxLines=1
+                )
             }
             Text(if(resting)"Descanso restante" else "Tiempo restante",
-                color=RoseWhite.copy(alpha=.87f),fontSize=13.sp,
-                fontWeight=FontWeight.Light)
+                color=RoseWhite.copy(alpha=.94f),fontSize=13.sp,
+                fontWeight=FontWeight.Medium)
         }
     }
 }
