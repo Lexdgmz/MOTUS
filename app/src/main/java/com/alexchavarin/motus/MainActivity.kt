@@ -279,15 +279,16 @@ private fun MotusApp() {
     SideEffect {
         (ctx as? android.app.Activity)?.window?.let { win ->
             val palette = MotusStyle.current
-            val activeBlue = android.graphics.Color.rgb(12, 104, 207)
+            // Match Android system bars to the atmospheric Block D backdrop.
+            val activeRose = android.graphics.Color.rgb(57, 41, 57)
             win.statusBarColor = when (screen) {
                 "welcome" -> android.graphics.Color.WHITE
-                "session" -> activeBlue
+                "session" -> activeRose
                 else -> palette.top.toArgb()
             }
             win.navigationBarColor = when (screen) {
                 "welcome" -> android.graphics.Color.WHITE
-                "session" -> activeBlue
+                "session" -> activeRose
                 else -> palette.bottom.toArgb()
             }
             @Suppress("DEPRECATION")
