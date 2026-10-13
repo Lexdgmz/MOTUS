@@ -21,6 +21,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -97,7 +103,27 @@ fun MotusTrainingDashboard(
                         fontSize = 11.sp, color = pal.text.copy(alpha = .50f))
                 }
             } else {
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                val scrollState = rememberScrollState()
+                val animationScope = rememberCoroutineScope()
+                val bottomMarginPx = with(LocalDensity.current) { 28.dp.roundToPx() }
+                var confirmationTopPx by remember { mutableIntStateOf(-1) }
+                var confirmationHeightPx by remember { mutableIntStateOf(0) }
+
+                fun scrollToConfirmation() {
+                    animationScope.launch {
+                        // Let the selected numeral settle before smoothly revealing
+                        // the confirmation action, without triggering that action.
+                        delay(160L)
+                        val bottomPx = confirmationTopPx + confirmationHeightPx
+                        if (confirmationTopPx >= 0 && scrollState.viewportSize > 0) {
+                            val target = (bottomPx - scrollState.viewportSize +
+                                bottomMarginPx).coerceIn(0, scrollState.maxValue)
+                            scrollState.animateScrollTo(target)
+                        }
+                    }
+                }
+
+                Column(Modifier.fillMaxSize().verticalScroll(scrollState)
                     .padding(top = 17.dp, bottom = 26.dp),
                     verticalArrangement = Arrangement.spacedBy(17.dp)) {
                     Text("¿Cuánto tiempo quieres entrenar?",
@@ -136,6 +162,7 @@ fun MotusTrainingDashboard(
                     MotusOrbitDurationPicker(
                         minutes = minutes,
                         onMinutesChange = onMinutes,
+                        onTimeTapped = { scrollToConfirmation() },
                         tablet = tablet
                     )
                     if (error.isNotEmpty()) {
@@ -143,7 +170,11 @@ fun MotusTrainingDashboard(
                     }
                     Button(
                         onClick = onNext,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp)
+                            .onGloballyPositioned { coordinates ->
+                                confirmationTopPx = coordinates.positionInParent().y.roundToInt()
+                                confirmationHeightPx = coordinates.size.height
+                            },
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MotusVisual.Exercise,
@@ -152,8 +183,7 @@ fun MotusTrainingDashboard(
                     ) {
                         Icon(Icons.Rounded.ArrowForward, null)
                         Spacer(Modifier.width(9.dp))
-                        Text(if (sport.trackingOnly) "Confirmar tiempo y continuar"
-                            else "Confirmar · Ver mi rutina",
+                        Text("Confirmar tiempo y continuar",
                             fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                     }
                     MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)

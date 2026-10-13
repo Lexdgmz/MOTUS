@@ -51,6 +51,7 @@ import kotlin.math.sin
 fun MotusOrbitDurationPicker(
     minutes: Int,
     onMinutesChange: (Int) -> Unit,
+    onTimeTapped: () -> Unit = {},
     modifier: Modifier = Modifier,
     tablet: Boolean = false,
     minMinutes: Int = 30,
@@ -62,6 +63,7 @@ fun MotusOrbitDurationPicker(
     val pal = MotusStyle.current
     val haptic = rememberMotusHaptic()
     val latestOnChange by rememberUpdatedState(onMinutesChange)
+    val latestOnTimeTapped by rememberUpdatedState(onTimeTapped)
     val count = (maxMinutes - minMinutes) / stepMinutes + 1
     val selectedIndex = (((minutes.coerceIn(minMinutes, maxMinutes) - minMinutes).toFloat() /
         stepMinutes).roundToInt()).coerceIn(0, count - 1)
@@ -191,7 +193,10 @@ fun MotusOrbitDurationPicker(
                                 .width(if (tablet) 137.dp else 116.dp)
                                 .height(62.dp)
                                 .alpha(alpha),
-                            onClick = { choose(index) },
+                            onClick = {
+                                choose(index)
+                                latestOnTimeTapped()
+                            },
                             shape = RoundedCornerShape(23.dp),
                             color = if (focused) pink.copy(alpha = .11f)
                                 else Color.Transparent,
