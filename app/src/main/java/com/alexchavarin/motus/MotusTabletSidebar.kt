@@ -1,6 +1,8 @@
 package com.alexchavarin.motus
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -47,8 +49,9 @@ fun MotusTabletSidebar(
                 Box(Modifier.size(34.dp).background(
                     Color(0xFFFF6A1A).copy(alpha = .13f), RoundedCornerShape(12.dp)),
                     contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null,
-                        tint = Color(0xFFFF6A1A), modifier = Modifier.size(21.dp))
+                    Image(painter = painterResource(R.drawable.motus_brand_mark),
+                        contentDescription = "MOTUS",
+                        modifier = Modifier.size(28.dp))
                 }
                 Spacer(Modifier.width(10.dp))
                 Text("MOTUS", color = pal.text, fontSize = 21.sp,

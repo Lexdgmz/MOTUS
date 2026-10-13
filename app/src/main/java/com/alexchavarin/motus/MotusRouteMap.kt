@@ -5,6 +5,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -32,9 +35,12 @@ fun MotusRouteMap(points: List<Pair<Double, Double>>, modifier: Modifier = Modif
         MapView(ctx).apply {
             setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
+            setMinZoomLevel(3.0)
+            setMaxZoomLevel(18.0)
             controller.setZoom(15.0)
         }
     }
+    var lastFittedCount by remember(map) { mutableIntStateOf(0) }
     val track = remember(map) { Polyline().also {
         it.outlinePaint.color = android.graphics.Color.rgb(255, 106, 26)
         it.outlinePaint.strokeWidth = 10f
@@ -45,11 +51,15 @@ fun MotusRouteMap(points: List<Pair<Double, Double>>, modifier: Modifier = Modif
         update = { view ->
             val gps = points.map { GeoPoint(it.first, it.second) }
             track.setPoints(gps)
-            if (gps.size >= 2) {
+            // Refit occasionally instead of on every sensor update, which caused
+            // repeated rapid zooms and unnecessary tile downloads.
+            if (gps.size >= 2 && (lastFittedCount < 2 || gps.size >= lastFittedCount + 10)) {
                 val bbox = org.osmdroid.util.BoundingBox.fromGeoPoints(gps)
                 view.zoomToBoundingBox(bbox, true, 50)
-            } else {
+                lastFittedCount = gps.size
+            } else if (lastFittedCount == 0) {
                 view.controller.setCenter(gps.last())
+                lastFittedCount = 1
             }
             view.invalidate()
         },
