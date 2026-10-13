@@ -130,7 +130,7 @@ fun MotusHistoryDashboard(onGym: () -> Unit, onProgress: () -> Unit) {
                         else pal.text.copy(alpha = .07f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center) {
                         Icon(if (award.unlocked) Icons.Rounded.EmojiEvents
-                            else Icons.Rounded.LockOutline, null,
+                            else Icons.Rounded.Lock, null,
                             tint = if (award.unlocked) MotusVisual.Orange
                                 else pal.text.copy(alpha = .38f))
                     }
