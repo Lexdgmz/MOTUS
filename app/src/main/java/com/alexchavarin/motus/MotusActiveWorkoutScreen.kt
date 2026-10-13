@@ -12,6 +12,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -46,160 +47,126 @@ import kotlin.math.sin
 
 private val RoseWhite = Color.White
 private val RosePlum = Color(0xFF723654)
-private val RoseGlass = Color.White.copy(alpha = .19f)
-private val RoseEdge = Color.White.copy(alpha = .35f)
+private val RoseGlass = Color.White.copy(alpha = .12f)
+private val RoseEdge = Color.White.copy(alpha = .26f)
 
-/**
- * Block D 5.0.7: layered ambient color and organic translucent ribbon.
- * No downloads, background photo permissions, external texture or fake sensor data.
- * All effects are local Compose Canvas drawings and a subtle breathing animation.
- */
+/** 5.0.8: diffused photographic-style color, no harsh vector wave. */
 @Composable
 private fun MotusCinematicBackdrop(rest: Boolean, running: Boolean) {
-    val transition = rememberInfiniteTransition(label = "Ambiente líquido")
-    val pulse by transition.animateFloat(
-        initialValue = -.035f, targetValue = .035f,
-        animationSpec = infiniteRepeatable(tween(7500), RepeatMode.Reverse),
-        label = "Luz de fondo")
-    val p = if (running) pulse else 0f
+    val t = rememberInfiniteTransition(label = "Luz ambiental")
+    val pulse by t.animateFloat(
+        initialValue = -.026f, targetValue = .026f,
+        animationSpec = infiniteRepeatable(tween(8500), RepeatMode.Reverse),
+        label = "Respiración ambiental")
+    val delta = if (running) pulse else 0f
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        drawRect(brush = Brush.verticalGradient(
+        drawRect(Brush.verticalGradient(
             if (rest) listOf(
-                Color(0xFF362837), Color(0xFF91465E),
-                Color(0xFFE86987), Color(0xFFAC5275),
-                Color(0xFF38273C)
-            ) else listOf(
-                Color(0xFF2E2635), Color(0xFF84405B),
-                Color(0xFFE9517D), Color(0xFFBF5F80),
-                Color(0xFF322439)
-            )
+                Color(0xFF302537), Color(0xFF75475D),
+                Color(0xFFD36687), Color(0xFF864763), Color(0xFF282135))
+            else listOf(
+                Color(0xFF2D2333), Color(0xFF7F3F5E),
+                Color(0xFFE5577E), Color(0xFF9A4E6D), Color(0xFF282135))
         ))
-        fun haze(x: Float, y: Float, r: Float, c: Color, alpha: Float) {
+        fun glow(x: Float, y: Float, radius: Float, c: Color, a: Float) {
             val center = Offset(w * x, h * y)
-            val radius = w * r
-            drawCircle(
-                brush = Brush.radialGradient(
-                    listOf(c.copy(alpha = alpha),
-                        c.copy(alpha = alpha * .70f),
-                        c.copy(alpha = alpha * .20f),
-                        Color.Transparent),
-                    center = center, radius = radius
-                ), center = center, radius = radius)
+            val r = w * radius
+            drawCircle(Brush.radialGradient(
+                0f to c.copy(alpha = a),
+                .26f to c.copy(alpha = a * .78f),
+                .56f to c.copy(alpha = a * .24f),
+                1f to Color.Transparent,
+                center = center, radius = r),
+                radius = r, center = center)
         }
-        // This intentionally resembles scattered studio light rather than a flat gradient.
-        haze(.55f + p, .37f, .95f, Color(0xFFFFC0AC), .53f)
-        haze(.80f - p, .30f, .65f, Color(0xFFF7095D), .48f)
-        haze(.04f, .45f, .66f, Color(0xFFE1B49D), .39f)
-        haze(.53f, .58f + p, .59f, Color(0xFFFFD4B9), .46f)
-        haze(.15f, .14f, .52f, Color(0xFFEB9CB9), .18f)
-        haze(.91f, .81f, .74f, Color(0xFF8E427F), .49f)
-        haze(.09f, .92f, .64f, Color(0xFF2C213C), .67f)
-        // Curled, satin-like light, slightly offset from the face of the timepiece.
-        val plume = Path().apply {
-            moveTo(-w * .17f, h * .25f)
-            cubicTo(w * .09f, h * .05f, w * .22f, h * .26f,
-                w * .41f, h * .14f)
-            cubicTo(w * .72f, h * -.02f, w * .92f, h * .21f,
-                w * 1.17f, h * .10f)
-            lineTo(w * 1.12f, h * .19f)
-            cubicTo(w * .82f, h * .31f, w * .64f, h * .13f,
-                w * .43f, h * .24f)
-            cubicTo(w * .11f, h * .38f, w * .07f, h * .17f,
-                -w * .17f, h * .35f)
-            close()
+        glow(.50f + delta, .39f, .90f, Color(0xFFFFD3BC), .56f)
+        glow(.80f - delta, .30f, .65f, Color(0xFFFF2670), .49f)
+        glow(.06f, .42f, .68f, Color(0xFFF6C5A8), .39f)
+        glow(.53f, .63f + delta, .70f, Color(0xFFFFB4AB), .45f)
+        glow(.14f, .09f, .57f, Color(0xFFC39DA4), .23f)
+        glow(.95f, .79f, .72f, Color(0xFF6F3063), .28f)
+        val haze = Path().apply {
+            moveTo(-w * .22f, h * .32f)
+            cubicTo(w * .10f, h * .18f, w * .33f, h * .44f, w * .60f, h * .22f)
+            cubicTo(w * .82f, h * .06f, w * 1.06f, h * .24f, w * 1.21f, h * .15f)
         }
-        drawPath(plume, brush = Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = .03f),
-            Color(0xFFFFCBB6).copy(alpha = .15f),
-            Color(0xFF9A354B).copy(alpha = .13f),
-            Color.Transparent
-        )))
-        val wisp = Path().apply {
-            moveTo(-w * .09f, h * .25f)
-            cubicTo(w * .20f, h * .14f, w * .28f, h * .27f,
-                w * .49f, h * .13f)
-            cubicTo(w * .66f, h * .02f, w * .79f, h * .10f,
-                w * 1.07f, h * .15f)
-        }
-        drawPath(wisp, brush = Brush.horizontalGradient(listOf(
-            Color.Transparent, Color(0xFFFFF4DB).copy(alpha = .16f),
-            Color.Transparent
-        )), style = Stroke(width = 3.dp.toPx(),
-            cap = StrokeCap.Round))
+        drawPath(haze,
+            Brush.horizontalGradient(listOf(
+                Color.Transparent, Color(0xFFFFD9C7).copy(alpha = .30f),
+                Color(0xFFFFB5BC).copy(alpha = .18f), Color.Transparent)),
+            style = Stroke(width = w * .15f, cap = StrokeCap.Round),
+            alpha = .15f)
         drawRect(Brush.verticalGradient(listOf(
-            Color(0xFF201F30).copy(alpha = .45f),
+            Color(0xFF151827).copy(alpha = .52f),
             Color.Transparent, Color.Transparent,
-            Color(0xFF231C2F).copy(alpha = .45f)
+            Color(0xFF1B182F).copy(alpha = .58f)
         )))
-        // Very low-amplitude deterministic grain to break digital flatness.
-        for (i in 0 until 210) {
-            val xx = ((i * 97) % 211) / 211f * w
-            val yy = ((i * 173) % 223) / 223f * h
-            drawCircle(Color.White.copy(alpha = if (i % 3 == 0) .025f else .012f),
-                radius = if (i % 4 == 0) 1.1f else .6f,
-                center = Offset(xx, yy))
+        for (i in 0 until 220) {
+            val x = ((i * 151) % 223) / 223f * w
+            val y = ((i * 173) % 227) / 227f * h
+            drawCircle(Color.White.copy(alpha = if (i % 5 == 0) .024f else .009f),
+                radius = if (i % 3 == 0) .9f else .5f,
+                center = Offset(x, y))
         }
     }
 }
 
-/** Thin illuminated U-arc and oversized, editorial remaining/total seconds. */
+/** A luminous U and one oversized editorial readout. */
 @Composable
-private fun MotusHeroTime(
-    remaining: Int, duration: Int, resting: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val completion by animateFloatAsState(
+private fun MotusHeroTime(remaining: Int, duration: Int, resting: Boolean,
+    modifier: Modifier = Modifier) {
+    val progress by animateFloatAsState(
         targetValue = (1f - remaining.toFloat() / duration.coerceAtLeast(1))
             .coerceIn(0f, 1f),
-        animationSpec = tween(660),
-        label = "Evolución de tiempo"
-    )
+        animationSpec = tween(680), label = "Arco fino")
     Box(modifier, contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width * .5f
-            val cy = size.height * .40f
-            val r = minOf(size.width * .425f, size.height * .49f)
-            val position = Offset(cx - r, cy - r)
-            val dimensions = Size(r * 2f, r * 2f)
-            // From left to right via bottom: an actual U, not an upper semicircle.
-            drawArc(RoseWhite.copy(alpha = .72f),
-                startAngle = 180f, sweepAngle = -180f, useCenter = false,
-                topLeft = position, size = dimensions,
-                style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))
-            drawArc(RoseWhite.copy(alpha = .97f),
-                startAngle = 180f, sweepAngle = -180f * completion,
-                useCenter = false, topLeft = position, size = dimensions,
-                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
-            val a = Math.toRadians((180f - 180f * completion).toDouble())
-            val dot = Offset(cx + r * cos(a).toFloat(),
-                cy + r * sin(a).toFloat())
-            drawCircle(RoseWhite.copy(alpha = .96f),
-                radius = 3.dp.toPx(), center = dot)
+            val cy = size.height * .397f
+            val r = minOf(size.width * .425f, size.height * .50f)
+            val top = Offset(cx-r, cy-r)
+            val arcSize = Size(r*2f, r*2f)
+            val glowCenter = Offset(cx, size.height * .43f)
+            drawCircle(Brush.radialGradient(listOf(
+                Color(0xFFFFD6C7).copy(alpha = .21f),
+                Color(0xFFFF9BAC).copy(alpha = .10f), Color.Transparent),
+                center = glowCenter, radius = size.width * .45f),
+                center = glowCenter, radius = size.width * .45f)
+            drawArc(RoseWhite.copy(alpha=.24f),180f,-180f,false,
+                topLeft=top,size=arcSize,
+                style=Stroke(2.dp.toPx(),cap=StrokeCap.Round))
+            drawArc(RoseWhite.copy(alpha=.15f),180f,-180f*progress,false,
+                topLeft=top,size=arcSize,
+                style=Stroke(11.dp.toPx(),cap=StrokeCap.Round))
+            drawArc(RoseWhite.copy(alpha=.98f),180f,-180f*progress,false,
+                topLeft=top,size=arcSize,
+                style=Stroke(3.2.dp.toPx(),cap=StrokeCap.Round))
+            val a = Math.toRadians((180f-180f*progress).toDouble())
+            val dot = Offset(cx+r*cos(a).toFloat(),cy+r*sin(a).toFloat())
+            drawCircle(RoseWhite.copy(alpha=.17f),radius=7.dp.toPx(),center=dot)
+            drawCircle(RoseWhite,radius=2.8.dp.toPx(),center=dot)
         }
-        Column(Modifier.align(Alignment.TopCenter)
-            .padding(top = 35.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(0.dp)) {
+        Column(Modifier.align(Alignment.TopCenter).padding(top=33.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Row(verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.Center) {
-                Text(remaining.toString(), color = RoseWhite,
-                    fontSize = when {
+                Text(remaining.toString(),color=RoseWhite,
+                    fontSize=when {
                         remaining >= 10000 -> 50.sp
-                        remaining >= 1000 -> 61.sp
-                        else -> 87.sp
-                    }, fontWeight = FontWeight.ExtraLight,
-                    lineHeight = 93.sp, letterSpacing = (-3).sp)
-                Text("/" + duration,
-                    modifier = Modifier.padding(bottom = 12.dp),
-                    color = RoseWhite.copy(alpha = .72f),
-                    fontSize = if (duration > 999) 23.sp else 29.sp,
-                    fontWeight = FontWeight.Light)
+                        remaining >= 1000 -> 63.sp
+                        else -> 86.sp
+                    },fontWeight=FontWeight.ExtraLight,
+                    lineHeight=94.sp,letterSpacing=(-3).sp)
+                Text("/"+duration,modifier=Modifier.padding(bottom=13.dp),
+                    color=RoseWhite.copy(alpha=.68f),
+                    fontSize=if(duration>=1000)23.sp else 29.sp,
+                    fontWeight=FontWeight.ExtraLight)
             }
-            Text(if (resting) "Descanso restante" else "Tiempo restante",
-                color = RoseWhite.copy(alpha = .84f),
-                fontSize = 13.sp, fontWeight = FontWeight.Light)
+            Text(if(resting)"Descanso restante" else "Tiempo restante",
+                color=RoseWhite.copy(alpha=.87f),fontSize=13.sp,
+                fontWeight=FontWeight.Light)
         }
     }
 }
@@ -287,18 +254,26 @@ fun MotusActiveWorkoutScreen(
                                 tint = RoseWhite, modifier = Modifier.size(20.dp))
                         }
                     }
-                    Text(sport.label.uppercase(Locale.getDefault()),
-                        modifier = Modifier.weight(1f), color = RoseWhite.copy(alpha = .84f),
-                        fontSize = 11.sp, letterSpacing = 2.sp,
-                        fontWeight = FontWeight.SemiBold)
-                    Surface(
-                        shape = RoundedCornerShape(90.dp),
-                        color = RoseGlass,
-                        border = BorderStroke(1.dp, RoseEdge)
-                    ) {
-                        Text(if (running) "● Activo" else "Ⅱ En pausa",
-                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
-                            color = RoseWhite, fontSize = 11.sp)
+                    Column(Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text("MOTUS / EN MOVIMIENTO",
+                            color=RoseWhite.copy(alpha=.63f),
+                            fontSize=9.sp,letterSpacing=1.5.sp)
+                        Text(sport.label,color=RoseWhite,
+                            fontSize=16.sp,fontWeight=FontWeight.Medium)
+                    }
+                    Surface(shape=RoundedCornerShape(90.dp),
+                        color=RoseWhite.copy(alpha=.10f),
+                        border=BorderStroke(1.dp,RoseEdge)) {
+                        Row(Modifier.padding(horizontal=12.dp,vertical=8.dp),
+                            verticalAlignment=Alignment.CenterVertically,
+                            horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Box(Modifier.size(6.dp).background(
+                                if(running)Color(0xFFAEF5D1)
+                                else Color(0xFFFFDDB4),CircleShape))
+                            Text(if(running)"En curso" else "En pausa",
+                                color=RoseWhite,fontSize=10.sp)
+                        }
                     }
                 }
 
@@ -320,7 +295,7 @@ fun MotusActiveWorkoutScreen(
                 MotusHeroTime(
                     remaining, duration, resting,
                     modifier = Modifier.fillMaxWidth()
-                        .height(if (narrow) 243.dp else 274.dp)
+                        .height(if (narrow) 235.dp else 264.dp)
                 )
                 if (!sport.trackingOnly) {
                     Text(if (resting) "Siguiente: " + nextExercise
@@ -333,20 +308,24 @@ fun MotusActiveWorkoutScreen(
                 Spacer(Modifier.height(9.dp))
 
                 // Single compact sheet. No inner opaque rectangle or giant GPS tile.
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(26.dp),
-                    color = Color(0xFFE8BACB).copy(alpha = .23f),
-                    border = BorderStroke(1.dp, RoseWhite.copy(alpha = .34f)),
-                    shadowElevation = 4.dp
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(25.dp))
+                        .background(Brush.verticalGradient(listOf(
+                            RoseWhite.copy(alpha=.19f),
+                            Color(0xFFFFB9D3).copy(alpha=.11f),
+                            Color(0xFF7D4666).copy(alpha=.15f)
+                        )))
+                        .border(1.dp,RoseWhite.copy(alpha=.38f),
+                            RoundedCornerShape(25.dp))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(
-                        horizontal = 18.dp, vertical = 15.dp),
+                        horizontal = 18.dp, vertical = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
-                            Text("Tu sesión", fontSize = 13.sp,
+                            Text("Tu sesión", fontSize = 12.sp,
                                 color = RoseWhite,
                                 fontWeight = FontWeight.Medium)
                             Text("DATOS EN VIVO", fontSize = 9.sp,
@@ -461,12 +440,12 @@ fun MotusActiveWorkoutScreen(
             // Pinned actions: no more buttons cut off below a scrolling dashboard.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF3A293B).copy(alpha = .76f),
-                border = BorderStroke(1.dp, RoseWhite.copy(alpha = .16f)),
+                color = Color(0xFF38283C).copy(alpha = .55f),
+                border = BorderStroke(1.dp, RoseWhite.copy(alpha = .23f)),
                 shape = RoundedCornerShape(topStart = 27.dp, topEnd = 27.dp)
             ) {
                 Column(Modifier.fillMaxWidth()
-                    .padding(horizontal = if (narrow) 15.dp else 19.dp, vertical = 12.dp)
+                    .padding(horizontal = if (narrow) 15.dp else 19.dp, vertical = 9.dp)
                     .navigationBarsPadding(),
                     verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(Modifier.fillMaxWidth(),
@@ -528,7 +507,7 @@ private fun MotusCompactMetric(
         verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(label, color = RoseWhite.copy(alpha = .77f),
             fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = RoseWhite, fontSize = 25.sp,
+        Text(value, color = RoseWhite, fontSize = 23.sp,
             fontWeight = FontWeight.Light,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(unit, color = RoseWhite.copy(alpha = .78f),
