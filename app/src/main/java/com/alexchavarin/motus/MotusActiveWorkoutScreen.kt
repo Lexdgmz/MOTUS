@@ -11,6 +11,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.background
@@ -25,6 +26,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -33,6 +35,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -46,66 +50,52 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val RoseWhite = Color.White
-private val RosePlum = Color(0xFF723654)
+private val RosePlum = Color(0xFF382B43)
 private val RoseGlass = Color.White.copy(alpha = .12f)
 private val RoseEdge = Color.White.copy(alpha = .26f)
 
 /**
- * Aurora 5.0.9. Inspired by the supplied pastel light studies:
- * slowly morphing blue, violet, coral and amber on a pearl-white canvas.
- * The rose color lives only as a soft halo behind the timepiece.
+ * Static photographic portraits selected by the actual user-selected discipline.
+ * Sources: boxing image 3, gym image 4, tennis image 5, cycling image 6,
+ * walking image 7. No network requests, random animations or location-dependent art.
  */
 @Composable
-private fun MotusCinematicBackdrop(rest: Boolean, running: Boolean) {
-    val transition = rememberInfiniteTransition(label = "Aurora MOTUS")
-    val drift by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(16000), RepeatMode.Reverse),
-        label = "Desplazamiento de luz")
-    val swell by transition.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(11200), RepeatMode.Reverse),
-        label = "Pulso aurora")
-    val motion = if (running) drift else .5f
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        drawRect(Color(0xFFF9F8FB))
-        fun mist(x: Float, y: Float, scale: Float, color: Color, opacity: Float) {
-            val center = Offset(w * x, h * y)
-            val radius = w * scale
-            drawCircle(brush = Brush.radialGradient(
-                0f to color.copy(alpha = opacity),
-                .28f to color.copy(alpha = opacity * .82f),
-                .58f to color.copy(alpha = opacity * .33f),
-                1f to Color.Transparent,
-                center = center, radius = radius),
-                radius = radius, center = center)
+private fun MotusSportPhotoBackground(sport: MotusSport) {
+    val photograph = when (sport) {
+        MotusSport.BOX -> R.drawable.motus_bg_box
+        MotusSport.GYM -> R.drawable.motus_bg_gym
+        MotusSport.TENNIS -> R.drawable.motus_bg_tennis
+        MotusSport.CYCLE -> R.drawable.motus_bg_cycle
+        MotusSport.WALK -> R.drawable.motus_bg_walk
+        else -> null
+    }
+    Box(Modifier.fillMaxSize()) {
+        if (photograph == null) {
+            // Neutral fallback for activities without an approved photo.
+            Box(Modifier.fillMaxSize().background(
+                Brush.verticalGradient(listOf(
+                    Color(0xFF28252C),
+                    Color(0xFF38313F),
+                    Color(0xFF201C27)))))
+        } else {
+            Image(
+                painter = painterResource(photograph),
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
         }
-        // The clouds cross one another, without sharp boundaries or looping jumps.
-        mist(.20f + .25f * motion, .18f + .09f * swell, .82f,
-            Color(0xFF69D8FF), .72f)
-        mist(.84f - .23f * motion, .27f, .85f,
-            Color(0xFF7E7CFF), .51f)
-        mist(.29f + .18f * swell, .64f - .10f * motion, .92f,
-            Color(0xFFFFB7A2), .66f)
-        mist(.86f - .14f * swell, .72f + .06f * motion, .82f,
-            Color(0xFFFF7689), .54f)
-        mist(.61f + .14f * motion, .87f - .10f * swell, .73f,
-            Color(0xFFFFD68D), .57f)
-        mist(.18f + .12f * motion, .90f, .72f,
-            Color(0xFFA8F5E9), .39f)
-        // The rose spotlight is deliberately local to the timer.
-        mist(.5f, .355f, .56f,
-            if (rest) Color(0xFFFAB3C6) else Color(0xFFFF83A9),
-            .31f + .08f * swell)
-        // Quiet luminance vignette, keeping text readable on a light background.
-        drawRect(Brush.verticalGradient(listOf(
-            Color.White.copy(alpha = .16f),
-            Color.Transparent,
-            Color.White.copy(alpha = .11f))))
+        // Subtle photographic grading, preserving the actual image's color.
+        // A vertical vignette keeps text and glass controls legible in all sports.
+        Box(Modifier.fillMaxSize().background(
+            Brush.verticalGradient(listOf(
+                Color.Black.copy(alpha = .56f),
+                Color.Black.copy(alpha = .26f),
+                Color.Black.copy(alpha = .23f),
+                Color.Black.copy(alpha = .36f),
+                Color.Black.copy(alpha = .67f)
+            ))
+        ))
     }
 }
 
@@ -118,6 +108,16 @@ private fun MotusHeroTime(remaining: Int, duration: Int, resting: Boolean,
             .coerceIn(0f, 1f),
         animationSpec = tween(680), label = "Arco fino")
     Box(modifier, contentAlignment = Alignment.Center) {
+        // Glow sampled from the final supplied peach/coral reference: it only
+        // lives behind the clock, never across the whole photographic background.
+        Image(
+            painter = painterResource(R.drawable.motus_halo_clock),
+            contentDescription = null,
+            modifier = Modifier.align(Alignment.Center)
+                .size(285.dp)
+                .alpha(.92f),
+            contentScale = ContentScale.FillBounds
+        )
         Canvas(Modifier.fillMaxSize()) {
             val cx = size.width * .5f
             val cy = size.height * .397f
@@ -126,10 +126,10 @@ private fun MotusHeroTime(remaining: Int, duration: Int, resting: Boolean,
             val arcSize = Size(r*2f, r*2f)
             val glowCenter = Offset(cx, size.height * .43f)
             drawCircle(Brush.radialGradient(listOf(
-                Color(0xFFFFD6C7).copy(alpha = .21f),
-                Color(0xFFFF9BAC).copy(alpha = .10f), Color.Transparent),
-                center = glowCenter, radius = size.width * .45f),
-                center = glowCenter, radius = size.width * .45f)
+                Color(0xFFFFD6C7).copy(alpha = .17f),
+                Color(0xFFFF9BAC).copy(alpha = .07f), Color.Transparent),
+                center = glowCenter, radius = size.width * .43f),
+                center = glowCenter, radius = size.width * .43f)
             drawArc(RoseWhite.copy(alpha=.24f),180f,-180f,false,
                 topLeft=top,size=arcSize,
                 style=Stroke(2.dp.toPx(),cap=StrokeCap.Round))
@@ -222,7 +222,7 @@ fun MotusActiveWorkoutScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        MotusCinematicBackdrop(resting, running)
+        MotusSportPhotoBackground(sport)
 
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
@@ -308,9 +308,9 @@ fun MotusActiveWorkoutScreen(
                     modifier = Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(25.dp))
                         .background(Brush.verticalGradient(listOf(
-                            RoseWhite.copy(alpha=.19f),
-                            Color(0xFFFFB9D3).copy(alpha=.11f),
-                            Color(0xFF7D4666).copy(alpha=.15f)
+                            RoseWhite.copy(alpha=.17f),
+                            Color(0xFFBCC1C8).copy(alpha=.09f),
+                            Color(0xFF27252F).copy(alpha=.19f)
                         )))
                         .border(1.dp,RoseWhite.copy(alpha=.38f),
                             RoundedCornerShape(25.dp))
@@ -436,7 +436,7 @@ fun MotusActiveWorkoutScreen(
             // Pinned actions: no more buttons cut off below a scrolling dashboard.
             Surface(
                 modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF38283C).copy(alpha = .55f),
+                color = Color(0xFF1D1C25).copy(alpha = .61f),
                 border = BorderStroke(1.dp, RoseWhite.copy(alpha = .23f)),
                 shape = RoundedCornerShape(topStart = 27.dp, topEnd = 27.dp)
             ) {

@@ -280,7 +280,7 @@ private fun MotusApp() {
         (ctx as? android.app.Activity)?.window?.let { win ->
             val palette = MotusStyle.current
             // Match Android system bars to the atmospheric Block D backdrop.
-            val activeRose = android.graphics.Color.rgb(46, 38, 53)
+            val activeRose = android.graphics.Color.rgb(24, 22, 28)
             win.statusBarColor = when (screen) {
                 "welcome" -> android.graphics.Color.WHITE
                 "session" -> activeRose
