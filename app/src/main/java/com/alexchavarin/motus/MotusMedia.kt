@@ -96,6 +96,7 @@ object MotusMedia {
 @Composable
 fun MotusMusicPlayer(compact: Boolean = false) {
     val context = androidx.compose.ui.platform.LocalContext.current
+    val haptic = rememberMotusHaptic()
     var authorized by remember { mutableStateOf(MotusMedia.granted(context)) }
     var playing by remember { mutableStateOf<NowPlaying?>(null) }
     LaunchedEffect(Unit) {
@@ -143,16 +144,16 @@ fun MotusMusicPlayer(compact: Boolean = false) {
                 Text(playing!!.artist, color = white.copy(alpha = .74f), fontSize = 12.sp, maxLines = 1)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center,
                     verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { MotusMedia.previous(context) }) {
+                    IconButton(onClick = { haptic(MotusHapticEvent.TICK); MotusMedia.previous(context) }) {
                         Icon(Icons.Default.SkipPrevious, "Anterior", tint = white)
                     }
                     Surface(shape = CircleShape, color = white) {
-                        IconButton(onClick = { MotusMedia.toggle(context) }) {
+                        IconButton(onClick = { haptic(MotusHapticEvent.SELECT); MotusMedia.toggle(context) }) {
                             Icon(if (playing!!.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
                                 "Reproducir o pausar", tint = Color(0xFF111318))
                         }
                     }
-                    IconButton(onClick = { MotusMedia.next(context) }) {
+                    IconButton(onClick = { haptic(MotusHapticEvent.TICK); MotusMedia.next(context) }) {
                         Icon(Icons.Default.SkipNext, "Siguiente", tint = white)
                     }
                 }

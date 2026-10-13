@@ -95,19 +95,7 @@ fun MotusTrainingDashboard(
             Text("Seguimiento libre con tiempo, lecturas disponibles del reloj y calorías estimadas.",
                 color = pal.text.copy(alpha = .72f), fontSize = 12.sp)
         }
-        Surface(onClick = onWeather, shape = RoundedCornerShape(22.dp),
-            color = if (pal.lightStatusIcons) Color.White else pal.middle,
-            border = BorderStroke(1.dp, if (pal.lightStatusIcons) Color(0xFFE9EDF2)
-                else pal.glassEdge.copy(alpha = .25f))) {
-            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.CloudQueue, contentDescription = null,
-                    tint = MotusVisual.Route)
-                Spacer(Modifier.width(12.dp))
-                Text("Clima para entrenar al aire libre",
-                    color = pal.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = pal.text)
-            }
-        }
+        MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
         if (error.isNotEmpty()) Text(error, color = pal.danger, fontSize = 13.sp)
         Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(20.dp),

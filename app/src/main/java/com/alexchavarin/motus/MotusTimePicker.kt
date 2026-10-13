@@ -61,6 +61,7 @@ fun MotusTimePicker(
         (maxMinutes - minMinutes) % stepMinutes == 0)
 
     val palette = MotusStyle.current
+    val haptic = rememberMotusHaptic()
     val selected = minutes.coerceIn(minMinutes, maxMinutes)
     val currentValue by rememberUpdatedState(selected)
     val updatedOnChange by rememberUpdatedState(onMinutesChange)
@@ -73,7 +74,9 @@ fun MotusTimePicker(
         label = "Deslizamiento elástico del selector"
     )
     fun setValue(value: Int) {
-        updatedOnChange(value.coerceIn(minMinutes, maxMinutes))
+        val next = value.coerceIn(minMinutes, maxMinutes)
+        if (next != currentValue) haptic(MotusHapticEvent.TICK)
+        updatedOnChange(next)
     }
 
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 7.dp else 12.dp)) {
@@ -145,6 +148,7 @@ fun MotusTimePicker(
                                     break
                                 }
                                 pointerIndex = next
+                                haptic(MotusHapticEvent.TICK)
                                 updatedOnChange(minMinutes + pointerIndex * stepMinutes)
                                 remainder -= if (direction == 1) -threshold else threshold
                             }

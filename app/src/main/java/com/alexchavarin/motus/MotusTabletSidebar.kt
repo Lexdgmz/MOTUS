@@ -85,9 +85,11 @@ private fun NavSidebarItem(
 ) {
     val active = selected == id
     val pal = MotusStyle.current
+    val haptic = rememberMotusHaptic()
     Surface(
         modifier = Modifier.fillMaxWidth().height(49.dp),
-        onClick = onClick, shape = RoundedCornerShape(16.dp),
+        onClick = { haptic(MotusHapticEvent.NAVIGATE); onClick() },
+        shape = RoundedCornerShape(16.dp),
         color = if (active) pal.action.copy(alpha = .12f) else Color.Transparent
     ) {
         Row(Modifier.padding(horizontal = 13.dp),

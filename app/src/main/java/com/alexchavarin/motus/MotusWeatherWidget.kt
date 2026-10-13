@@ -110,9 +110,9 @@ fun MotusWeatherWidget(
                     .background(MotusVisual.AuroraSky.copy(alpha = .46f),
                         RoundedCornerShape(17.dp)), contentAlignment = Alignment.Center) {
                     Icon(when {
-                        reading?.weatherCode in 95..99 -> Icons.Rounded.Thunderstorm
-                        reading?.weatherCode in 51..82 -> Icons.Rounded.WaterDrop
-                        reading?.weatherCode in 1..3 -> Icons.Rounded.Cloud
+                        (reading?.weatherCode ?: -1) in 95..99 -> Icons.Rounded.Thunderstorm
+                        (reading?.weatherCode ?: -1) in 51..82 -> Icons.Rounded.WaterDrop
+                        (reading?.weatherCode ?: -1) in 1..3 -> Icons.Rounded.Cloud
                         else -> Icons.Rounded.WbSunny
                     }, null, tint = MotusVisual.Route, modifier = Modifier.size(25.dp))
                 }

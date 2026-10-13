@@ -196,6 +196,7 @@ fun HealthDashboardPhone(
     profile: FitnessProfile, sessions: Int, activity: DayActivity?,
     healthAuthorized: Boolean, healthAvailable: Boolean, sensorsGranted: Boolean,
     onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit,
+    onWeather: () -> Unit,
     onHistory: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
 ) {
@@ -212,12 +213,9 @@ fun HealthDashboardPhone(
                     fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
                 Text("Resumen", color = pal.text, fontSize = 35.sp, fontWeight = FontWeight.Bold)
             }
-            IconButton(onClick = onProfile,
-                modifier = Modifier.background(
-                    if (pal.lightStatusIcons) Color.White else pal.middle, CircleShape)) {
-                Icon(Icons.Rounded.Person, "Editar perfil", tint = pal.text)
-            }
+            MotusPortraitAvatar(tablet = false, onClick = onProfile)
         }
+        MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text,
@@ -245,6 +243,7 @@ fun HealthDashboardTablet(
     profile: FitnessProfile, sessions: Int, activity: DayActivity?,
     healthAuthorized: Boolean, healthAvailable: Boolean, sensorsGranted: Boolean,
     onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit,
+    onWeather: () -> Unit,
     onHistory: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
 ) {
@@ -260,12 +259,9 @@ fun HealthDashboardTablet(
                 Text("Hola, " + profile.name + " · Tu salud y movimiento",
                     color = pal.text.copy(alpha = .65f), fontSize = 13.sp)
             }
-            IconButton(onClick = onProfile,
-                modifier = Modifier.background(if (pal.lightStatusIcons) Color.White
-                    else pal.middle, CircleShape)) {
-                Icon(Icons.Rounded.AccountCircle, "Mi perfil", tint = MotusVisual.Orange)
-            }
+            MotusPortraitAvatar(tablet = true, onClick = onProfile)
         }
+        MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text, fontSize = 21.sp,

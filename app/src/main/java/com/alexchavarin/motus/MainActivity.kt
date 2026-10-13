@@ -177,12 +177,14 @@ fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 private fun MotusButton(title: String, modifier: Modifier = Modifier,
     color: Color = MotusStyle.current.action,
     foreground: Color = Color.White, enabled: Boolean = true, onClick: () -> Unit) {
+    val haptic = rememberMotusHaptic()
     val press = remember { MutableInteractionSource() }
     val pushed by press.collectIsPressedAsState()
     val squish by animateFloatAsState(if (pushed) .935f else 1f,
         spring(dampingRatio = .47f, stiffness = 420f), label = "liquid button bounce")
-    Button(onClick = onClick, enabled = enabled,
-        interactionSource = press,
+    Button(onClick = {
+        haptic(MotusHapticEvent.CONFIRM); onClick()
+    }, enabled = enabled, interactionSource = press,
         modifier = modifier.heightIn(min = 54.dp).graphicsLayer {
             scaleX = squish; scaleY = 1f - (1f - squish) * .65f
         }, shape = RoundedCornerShape(100.dp),
@@ -269,6 +271,7 @@ private fun MotusApp() {
     var screen by rememberSaveable { mutableStateOf(if (restoredSession != null) "home" else "welcome") }
     val permissionsPrefs = remember(ctx) { ctx.getSharedPreferences("motus_permissions_guide", Context.MODE_PRIVATE) }
     var permissionsReturn by rememberSaveable { mutableStateOf("") }
+    var weatherReturn by rememberSaveable { mutableStateOf("gym") }
     // Keep the new welcome genuinely white, including Android system bars.
     // Other screens retain their selected theme without changing user preferences.
     SideEffect {
@@ -503,8 +506,11 @@ private fun MotusApp() {
             "home" -> HomeScreen(profile, version,
                 onSettings = { screen = "settings" }, onProfile = { screen = "profile" },
                 onGym = { screen = "gym" },
+                onWeather = { weatherReturn = "home"; screen = "weather" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" })
-            "gym" -> GymScreen(minutes, sport, onWeather = { screen = "weather" }, onSport = {
+            "gym" -> GymScreen(minutes, sport, onWeather = {
+                weatherReturn = "gym"; screen = "weather"
+            }, onSport = {
                 sport = it; MotusStore.saveSport(ctx, it.id)
             }, onMinutes = {
                 minutes = it; MotusStore.saveGymMinutes(ctx, it)
@@ -523,7 +529,7 @@ private fun MotusApp() {
                     }
                     }
                 })
-            "weather" -> MotusWeatherScreen(sport, onBack = { screen = "gym" })
+            "weather" -> MotusWeatherScreen(sport, onBack = { screen = weatherReturn })
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
                 onBack = { screen = "home" }, onStart = { startSession() },
                 onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" },
@@ -914,7 +920,8 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
 @Composable
 private fun HomeScreen(p: FitnessProfile, version: Int,
     onSettings: () -> Unit,
-    onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit) {
+    onProfile: () -> Unit, onGym: () -> Unit, onWeather: () -> Unit,
+    onProgress: () -> Unit, onHistory: () -> Unit) {
     val ctx = LocalContext.current
     val sessions = remember(version) { MotusStore.sessions(ctx) }
     val photo = File(ctx.filesDir, "avatar.jpg")
@@ -961,7 +968,7 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             healthAuthorized = healthAuthorized, healthAvailable = MotusHealth.available(ctx),
             sensorsGranted = sensorAllowed,
             onProfile = onProfile, onGym = onGym, onProgress = onProgress,
-            onHistory = onHistory, onSettings = onSettings,
+            onWeather = onWeather, onHistory = onHistory, onSettings = onSettings,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
             onSensorPermission = enableSteps
         )
@@ -971,7 +978,7 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             healthAuthorized = healthAuthorized, healthAvailable = MotusHealth.available(ctx),
             sensorsGranted = sensorAllowed,
             onProfile = onProfile, onGym = onGym, onProgress = onProgress,
-            onHistory = onHistory, onSettings = onSettings,
+            onWeather = onWeather, onHistory = onHistory, onSettings = onSettings,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
             onSensorPermission = enableSteps
         )
@@ -1022,7 +1029,8 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                     animationSpec = tween(240), label = "Fondo de $title"
                 )
                 val iconTint by animateColorAsState(
-                    if (active) MotusStyle.current.action else WHITE,
+                    if (active) MotusStyle.current.action
+                    else MotusStyle.current.text.copy(alpha = .68f),
                     animationSpec = tween(230), label = "Icono de $title"
                 )
                 val scale by animateFloatAsState(
@@ -1038,7 +1046,9 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                     .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icon, title, tint = iconTint, modifier = Modifier.size(23.dp))
-                    Text(title, color = WHITE, fontSize = 10.sp, maxLines = 1,
+                    Text(title, color = if (active) MotusStyle.current.action
+                        else MotusStyle.current.text.copy(alpha = .75f),
+                        fontSize = 10.sp, maxLines = 1,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
                 }
             }
@@ -1302,6 +1312,8 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
     var status by remember { mutableStateOf("") }
     var notifs by remember { mutableStateOf(MotusStore.notificationsEnabled(ctx)) }
     var vibra by remember { mutableStateOf(MotusStore.vibrateEnabled(ctx)) }
+    var uiHaptics by remember { mutableStateOf(MotusHaptics.enabled(ctx)) }
+    val settingsHaptic = rememberMotusHaptic()
     var advancedOpen by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()
         .verticalScroll(rememberScrollState())
@@ -1365,6 +1377,25 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                         checkedTrackColor = MotusStyle.current.action
                     )
                 )
+            }
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.TouchApp, contentDescription = null,
+                    tint = MotusStyle.current.action, modifier = Modifier.size(27.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Respuesta háptica premium", color = WHITE,
+                        fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Pulsos breves para navegación, selectores y acciones. " +
+                        "Respeta los ajustes de vibración de Android.",
+                        color = WHITE.copy(alpha = .70f), fontSize = 12.sp)
+                }
+                Switch(checked = uiHaptics, onCheckedChange = {
+                    uiHaptics = it
+                    MotusHaptics.setEnabled(ctx, it)
+                    if (it) settingsHaptic(MotusHapticEvent.CONFIRM)
+                })
             }
         }
         // Secondary settings are available without dominating the main page.

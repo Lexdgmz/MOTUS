@@ -35,6 +35,7 @@ fun MotusSportPill(
     onClick: () -> Unit
 ) {
     val palette = MotusStyle.current
+    val haptic = rememberMotusHaptic()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) .955f else 1f,
@@ -43,7 +44,7 @@ fun MotusSportPill(
         label = "Deporte: rebote de cristal")
     Surface(
         modifier = modifier.scale(scale).heightIn(min = 70.dp),
-        onClick = onClick,
+        onClick = { haptic(MotusHapticEvent.SELECT); onClick() },
         interactionSource = interaction,
         shape = RoundedCornerShape(20.dp),
         color = if (selected) palette.action.copy(alpha = if (palette.oled) .23f else .12f)

@@ -26,12 +26,15 @@ import kotlin.math.sin
 /** Press response modeled after the liquid-pill reference: compressed then spring rebound. */
 @Composable
 fun Modifier.liquidClickable(onClick: () -> Unit): Modifier {
+    val haptic = rememberMotusHaptic()
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.95f else 1f,
         spring(dampingRatio = .52f, stiffness = 360f), label = "liquid press")
     return this.graphicsLayer { scaleX = scale; scaleY = scale }
-        .clickable(interactionSource = source, indication = null, onClick = onClick)
+        .clickable(interactionSource = source, indication = null, onClick = {
+            haptic(MotusHapticEvent.NAVIGATE); onClick()
+        })
 }
 
 /** Real timer-driven glass sphere; hue and illuminated volume drain with seconds. */
