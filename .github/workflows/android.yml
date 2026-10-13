@@ -38,7 +38,7 @@ jobs:
           sports = ("gym", "walk", "run", "cycle", "swim", "free",
                     "box", "hike", "tennis", "golf", "aerobics", "dance")
           if not archive.exists():
-              print("Paquete fotográfico pendiente de subir; usando fondos de respaldo.")
+              raise SystemExit("ERROR: Falta MOTUS-Fondos-12-Deportes.zip; no se publicará una APK sin fotografías.")
           else:
               target = pathlib.Path("app/src/main/res/drawable-nodpi")
               target.mkdir(parents=True, exist_ok=True)
