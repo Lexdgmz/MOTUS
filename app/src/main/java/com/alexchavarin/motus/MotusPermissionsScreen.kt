@@ -27,7 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
-import androidx.health.connect.client.permission.PermissionController
+import androidx.health.connect.client.PermissionController
 import kotlinx.coroutines.delay
 
 /** First-start permission guide; never blocks use when an optional access is denied. */
