@@ -84,8 +84,8 @@ private fun DashboardActivity(
     sensorsGranted: Boolean, onRefresh: () -> Unit, onConnectHealth: () -> Unit,
     onSensorPermission: () -> Unit
 ) {
-    DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Actividad", Icons.Rounded.DirectionsWalk, MotusVisual.Orange)
+    MotusFoldCard("Actividad", currentSteps(activity) + " pasos · " + currentKm(activity),
+        Icons.Rounded.DirectionsWalk, MotusVisual.Orange) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             DashboardMetric("Pasos hoy", currentSteps(activity), Modifier.weight(1f))
             DashboardMetric("Distancia", currentKm(activity), Modifier.weight(1f))
@@ -113,8 +113,8 @@ private fun DashboardActivity(
 @Composable
 private fun DashboardTraining(profile: FitnessProfile, sessions: Int,
     onGym: () -> Unit, onProgress: () -> Unit) {
-    DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Entrenamientos", Icons.Rounded.FitnessCenter, MotusVisual.Sleep)
+    MotusFoldCard("Entrenamientos", "$"+"{sessions} completados · " + profile.goal,
+        Icons.Rounded.FitnessCenter, MotusVisual.Sleep) {
         Text(sessions.toString(), fontSize = 33.sp, fontWeight = FontWeight.Bold,
             color = MotusStyle.current.text)
         Text("Entrenamientos completados", fontSize = 12.sp,
@@ -131,8 +131,10 @@ private fun DashboardTraining(profile: FitnessProfile, sessions: Int,
 private fun DashboardGps(onHistory: () -> Unit) {
     val ctx = LocalContext.current
     val gps = remember { GpsProgressStore.last(ctx) }
-    DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Rutas GPS", Icons.Rounded.Map, MotusVisual.Route)
+    MotusFoldCard("Rutas GPS",
+        if (gps.points.isEmpty()) "Sin rutas registradas"
+        else String.format(Locale.getDefault(), "%.2f km · Última ruta", gps.meters / 1000),
+        Icons.Rounded.Map, MotusVisual.Route) {
         Text(if (gps.points.isEmpty()) "Tu próxima ruta aparecerá aquí."
             else String.format(Locale.getDefault(), "%.2f km", gps.meters / 1000),
             color = MotusStyle.current.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
@@ -147,8 +149,8 @@ private fun DashboardGps(onHistory: () -> Unit) {
 
 @Composable
 private fun DashboardMusic() {
-    DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Tu música", Icons.Rounded.MusicNote, MotusVisual.Orange)
+    MotusFoldCard("Tu música", "Toca para abrir el reproductor",
+        Icons.Rounded.MusicNote, MotusVisual.Orange) {
         MotusMusicPlayer(compact = true)
     }
 }
@@ -167,8 +169,10 @@ private fun DashboardHeart() {
             kotlinx.coroutines.delay(3_000L)
         }
     }
-    DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Corazón", Icons.Rounded.Favorite, Color(0xFFE85D75))
+    MotusFoldCard("Corazón",
+        if (recent.count > 0) "$"+"{recent.average} lpm · Promedio de 24 horas"
+        else last?.let { "$"+"{it.bpm} lpm · Última lectura" } ?: "Sin lecturas recientes",
+        Icons.Rounded.Favorite, Color(0xFFE85D75)) {
         if (recent.count > 0) {
             Text(recent.average.toString() + " lpm",
                 fontSize = 30.sp, fontWeight = FontWeight.Bold,
