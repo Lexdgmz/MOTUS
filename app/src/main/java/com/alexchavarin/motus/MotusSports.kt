@@ -10,7 +10,7 @@ enum class MotusSport(
     RUN("run", "Correr", "Calentamiento, carrera y vuelta a la calma.", 8.0, outdoors = true),
     CYCLE("cycle", "Ciclismo", "Pedaleo suave, tramo principal y recuperación.", 6.8, outdoors = true),
     SWIM("swim", "Natación", "Sesión por tiempo. Los largos con reloj están pendientes.", 6.0),
-    FREE("free", "Actividad libre", "Seguimiento general adaptado al tiempo disponible.", 3.5, trackingOnly = true),
+    FREE("free", "Libre", "Seguimiento general adaptado al tiempo disponible.", 3.5, trackingOnly = true),
     BOX("box", "Boxeo", "Registra tiempo y pulso de entrenamiento de boxeo, sin imponer rounds.", 7.8, trackingOnly = true),
     HIKE("hike", "Senderismo", "Tiempo, ruta GPS opcional, distancia y elevación.", 6.0, trackingOnly = true, outdoors = true),
     TENNIS("tennis", "Tenis", "Partido libre: duración y pulso, sin series inventadas.", 7.3, trackingOnly = true, outdoors = true),

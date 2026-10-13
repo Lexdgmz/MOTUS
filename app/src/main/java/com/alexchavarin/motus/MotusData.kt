@@ -87,16 +87,16 @@ object ExerciseCatalog {
         "swim_warm" to ("Natación · adaptación al agua" to "Comienza con largos suaves. Nada acompañado si es necesario."),
         "swim_main" to ("Natación · ritmo sostenido" to "Respeta tus pausas y mantén una técnica segura."),
         "swim_cool" to ("Natación · vuelta a la calma" to "Termina con largos tranquilos."),
-        "free_warm" to ("Actividad libre · preparación" to "Realiza movilidad suave para preparar el cuerpo."),
-        "free_main" to ("Actividad libre · entrenamiento" to "Adapta la intensidad a tu condición física."),
-        "free_cool" to ("Actividad libre · recuperación" to "Reduce el esfuerzo de forma gradual."),
+        "free_warm" to ("Libre · preparación" to "Realiza movilidad suave para preparar el cuerpo."),
+        "free_main" to ("Libre · entrenamiento" to "Adapta la intensidad a tu condición física."),
+        "free_cool" to ("Libre · recuperación" to "Reduce el esfuerzo de forma gradual."),
         "box_track" to ("Boxeo · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
         "hike_track" to ("Senderismo · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
         "tennis_track" to ("Tenis · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
         "golf_track" to ("Golf · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
         "aerobics_track" to ("Aeróbics · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
         "dance_track" to ("Baile · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series."),
-        "free_track" to ("Actividad libre · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series.")
+        "free_track" to ("Libre · seguimiento" to "Entrena a tu ritmo. MOTUS registra tiempo y datos disponibles, sin imponer series.")
     )
 }
 
