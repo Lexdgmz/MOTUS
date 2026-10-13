@@ -223,6 +223,7 @@ private data class MotusHomeQuick(
 @Composable
 private fun MotusHomeQuickAccess(
     onWeather: () -> Unit,
+    onWater: () -> Unit,
     onGallery: () -> Unit,
     onAchievements: () -> Unit,
     onUpcoming: (String) -> Unit
@@ -243,6 +244,7 @@ private fun MotusHomeQuickAccess(
         modules.forEachIndexed { index, item ->
             val action: () -> Unit = when (index) {
                 0 -> onWeather
+                1 -> onWater
                 4 -> onGallery
                 5 -> onAchievements
                 else -> ({ onUpcoming(item.title) })
@@ -295,6 +297,7 @@ fun MotusHomePhaseA(
         }
     }
     var dialog by remember { mutableStateOf<String?>(null) }
+    var showWaterTracker by remember { mutableStateOf(false) }
     val userName = profile.name.ifBlank { "de MOTUS" }
     val dateLabel = remember {
         LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX")))
@@ -376,12 +379,16 @@ fun MotusHomePhaseA(
                 Spacer(Modifier.height(1.dp))
                 MotusHomeQuickAccess(
                     onWeather = onWeather,
+                    onWater = { showWaterTracker = true },
                     onGallery = onGallery,
                     onAchievements = onProfile,
                     onUpcoming = { dialog = it }
                 )
                 Spacer(Modifier.height(7.dp))
             }
+        }
+        if (showWaterTracker) {
+            MotusWaterTrackerSheet(onDismiss = { showWaterTracker = false })
         }
         dialog?.let { title ->
             val body = when (title) {
@@ -397,7 +404,7 @@ fun MotusHomePhaseA(
                     "Conecta Health Connect o concede acceso al sensor de pasos.")
                 "Calorías" -> "Estimación acumulada de las sesiones registradas. " +
                     "No es una medición directa; las sesiones antiguas pueden no tener estimación."
-                "Agua bebida", "Suplementos", "Ciclo" ->
+                "Suplementos", "Ciclo" ->
                     "Este acceso ya tiene su lugar en Inicio. " +
                     "Su registro y almacenamiento se incorporarán en la Fase B. " +
                     "Todavía no se guardan datos en este módulo."
