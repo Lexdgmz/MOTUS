@@ -226,7 +226,13 @@ fun HealthDashboardPhone(
             }
         }
         MotusProfileHero(profile = profile, onClick = onProfile, tablet = false)
-        MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
+        MotusHomeAtAGlance(
+            profile = profile, sessions = sessions, activity = activity,
+            healthAvailable = healthAvailable, healthAuthorized = healthAuthorized,
+            sensorPermission = sensorsGranted, onWeather = onWeather,
+            onConnectHealth = onConnectHealth, onSensorPermission = onSensorPermission,
+            onRefresh = onRefresh, onGym = onGym, onProgress = onProgress
+        )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text,
@@ -235,9 +241,6 @@ fun HealthDashboardPhone(
                 Text("Personalizar", color = MotusVisual.Heart)
             }
         }
-        DashboardActivity(activity, healthAuthorized, healthAvailable, sensorsGranted,
-            onRefresh, onConnectHealth, onSensorPermission)
-        DashboardTraining(profile, sessions, onGym, onProgress)
         DashboardHeart()
         DashboardGps(onHistory)
         DashboardMusic()
