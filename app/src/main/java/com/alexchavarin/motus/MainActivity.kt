@@ -466,6 +466,14 @@ private fun MotusApp() {
             else -> "home"
         }
     }
+    // Razr external display: short viewport and Motorola hardware identification.
+    // An Android restriction may still require enabling external-app access in Moto Settings.
+    val compactWindow = LocalConfiguration.current.let {
+        it.screenWidthDp <= 530 && it.screenHeightDp <= 530
+    }
+    val razrExternal = compactWindow &&
+        android.os.Build.MANUFACTURER.contains("motorola", ignoreCase = true) &&
+        android.os.Build.MODEL.contains("razr", ignoreCase = true)
     MotusBackdrop {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&
@@ -501,7 +509,55 @@ private fun MotusApp() {
             },
             label = "Cambio suave de pantalla"
         ) { visibleScreen ->
-        when (visibleScreen) {
+        if (razrExternal && visibleScreen in setOf(
+                "home", "gym", "session", "progress", "history", "settings", "weather", "plan", "done"
+            )) {
+            MotusRazrCoverScreen(
+                destination = visibleScreen,
+                selectedSport = sport,
+                minutes = minutes,
+                activeSession = sessionActive,
+                running = running,
+                remainingSeconds = seconds,
+                onSport = {
+                    sport = it
+                    MotusStore.saveSport(ctx, it.id)
+                },
+                onMinutes = {
+                    minutes = it
+                    MotusStore.saveGymMinutes(ctx, it)
+                },
+                onStart = {
+                    if (sessionActive) {
+                        screen = "session"
+                    } else {
+                        workout = if (sport == MotusSport.GYM)
+                            buildOfflineWorkout(profile, minutes, rest)
+                        else SportRoutines.create(sport, minutes, rest)
+                        MotusStore.saveWorkout(ctx, workout)
+                        generatedByAi = false
+                        startSession()
+                    }
+                },
+                onPause = {
+                    if (running) {
+                        seconds = ((deadline - System.currentTimeMillis() + 999L) / 1000L)
+                            .coerceAtLeast(1L).toInt()
+                        running = false
+                        if (MotusGpsService.supported(sport)) MotusGpsService.pause(ctx)
+                        if (segment == "rest") WorkoutRestService.cancel(ctx)
+                    } else {
+                        running = true
+                        deadline = System.currentTimeMillis() + seconds * 1000L
+                        if (MotusGpsService.supported(sport)) MotusGpsService.resume(ctx)
+                        if (segment == "rest")
+                            WorkoutRestService.start(ctx, seconds, nextExerciseTitle())
+                    }
+                },
+                onNext = { nextSegment(skipped = true) },
+                onShowHome = { screen = "home" }
+            )
+        } else when (visibleScreen) {
             "welcome" -> LiquidEntranceScreen {
                 // The welcome runs for 3 seconds; show permission setup once afterwards.
                 screen = if (!permissionsPrefs.getBoolean("completed", false)) "permissions"
@@ -606,7 +662,7 @@ private fun MotusApp() {
         }
         }
         }
-        if (screen != "welcome" && screen != "permissions" &&
+        if (screen != "welcome" && screen != "permissions" && !razrExternal &&
             LocalConfiguration.current.screenWidthDp < 840 &&
             (screen != "profile" || MotusStore.hasProfile(ctx))) {
             Box(Modifier.align(Alignment.BottomCenter)
