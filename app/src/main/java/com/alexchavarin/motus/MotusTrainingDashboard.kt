@@ -41,6 +41,9 @@ fun MotusTrainingDashboard(
         Text("Elige tu actividad y prepara una sesión a tu ritmo.",
             color = pal.text.copy(alpha = .62f), fontSize = 14.sp)
 
+        // Keep weather advice in the first viewport, before the long sports list.
+        MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
+
         // The single hero card is genuinely functional: it describes the selected sport.
         Surface(shape = RoundedCornerShape(26.dp),
             color = if (pal.lightStatusIcons) Color.White else pal.middle,
@@ -95,7 +98,6 @@ fun MotusTrainingDashboard(
             Text("Seguimiento libre con tiempo, lecturas disponibles del reloj y calorías estimadas.",
                 color = pal.text.copy(alpha = .72f), fontSize = 12.sp)
         }
-        MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
         if (error.isNotEmpty()) Text(error, color = pal.danger, fontSize = 13.sp)
         Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(20.dp),

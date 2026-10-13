@@ -146,17 +146,25 @@ fun MotusWeatherScreen(sport: MotusSport, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var loading by remember { mutableStateOf(false) }
     var run by remember { mutableIntStateOf(0) }
-    var weather by remember { mutableStateOf<MotusWeather?>(null) }
+    var weather by remember { mutableStateOf(MotusWeatherCache.last(ctx)) }
     var error by remember { mutableStateOf<String?>(null) }
     val permission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted) run++ else error = "Ubicación no autorizada. Puedes entrenar sin esta consulta."
     }
+    LaunchedEffect(Unit) {
+        if (MotusWeatherCache.enabled(ctx) && MotusGpsService.hasPermission(ctx)
+            && !MotusWeatherCache.fresh(ctx)) run++
+    }
     LaunchedEffect(run) {
         if (run == 0) return@LaunchedEffect
         loading = true; error = null
-        try { weather = MotusForecast.fetch(ctx) }
+        try {
+            weather = MotusForecast.fetch(ctx)
+            if (MotusWeatherCache.enabled(ctx) && weather != null)
+                MotusWeatherCache.save(ctx, weather!!)
+        }
         catch (e: Exception) { error = e.message ?: "No se pudo consultar el clima." }
         finally { loading = false }
     }
