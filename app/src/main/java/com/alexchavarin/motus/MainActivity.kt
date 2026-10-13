@@ -1195,7 +1195,7 @@ private fun PlanScreen(
     list: List<WorkoutExercise>, sport: MotusSport, minutes: Int,
     ai: Boolean, generating: Boolean, error: String,
     onBack: () -> Unit, onStart: () -> Unit, onRegenerate: () -> Unit,
-    onSettings: () -> Unit, onReplace: (Int, String) -> Unit
+    onSettings: () -> Unit, onReplace: (Int, Int, String) -> Unit
 ) {
     MotusColorRoutinePresentation(
         list, sport, minutes, ai, generating, error,
