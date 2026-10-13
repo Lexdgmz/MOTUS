@@ -79,6 +79,7 @@ fun MotusWeatherWidget(
     sport: MotusSport,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    showDetailsButton: Boolean = true,
     onDetails: () -> Unit
 ) {
     val ctx = LocalContext.current
@@ -140,13 +141,11 @@ fun MotusWeatherWidget(
                      else "--°",
                     fontSize = if (compact) 31.sp else 36.sp,
                     fontWeight = FontWeight.Bold, color = palette.text)
-                Icon(
-                    if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = if (expanded) "Ocultar información meteorológica"
-                        else "Mostrar información meteorológica",
+                // Minimal collapsed view: only animated weather and degrees.
+                if (expanded) Icon(Icons.Rounded.ExpandLess,
+                    contentDescription = "Ocultar información meteorológica",
                     tint = palette.text.copy(alpha = .4f),
-                    modifier = Modifier.size(20.dp)
-                )
+                    modifier = Modifier.size(20.dp))
             }
             AnimatedVisibility(visible = expanded,
                 enter = fadeIn(animationSpec = tween(160)) + expandVertically(tween(220)),
@@ -201,10 +200,12 @@ fun MotusWeatherWidget(
                                 Spacer(Modifier.width(4.dp))
                                 Text("Actualizar", fontSize = 12.sp)
                             }
-                            TextButton(onClick = {
-                                haptic(MotusHapticEvent.NAVIGATE)
-                                onDetails()
-                            }) { Text("Detalles", color = palette.action, fontSize = 12.sp) }
+                            if (showDetailsButton) {
+                                TextButton(onClick = {
+                                    haptic(MotusHapticEvent.NAVIGATE)
+                                    onDetails()
+                                }) { Text("Detalles", color = palette.action, fontSize = 12.sp) }
+                            }
                         }
                         Text("Orientativo; revisa alertas meteorológicas oficiales.",
                             fontSize = 10.sp, color = palette.text.copy(alpha = .6f))

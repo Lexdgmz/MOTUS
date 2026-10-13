@@ -121,9 +121,8 @@ fun MotusRazrCoverScreen(
                 when (page) {
                     0 -> {
                         MotusWeatherWidget(
-                            sport = selectedSport, compact = true, onDetails = {
-                                // The same card expands for details, no fullscreen route.
-                            }
+                            sport = selectedSport, compact = true, showDetailsButton = false,
+                            onDetails = {}
                         )
                         val sessionCount = remember(destination) { MotusStore.sessions(ctx) }
                         CoverSurface {
