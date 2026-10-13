@@ -50,66 +50,62 @@ private val RosePlum = Color(0xFF723654)
 private val RoseGlass = Color.White.copy(alpha = .12f)
 private val RoseEdge = Color.White.copy(alpha = .26f)
 
-/** 5.0.8: diffused photographic-style color, no harsh vector wave. */
+/**
+ * Aurora 5.0.9. Inspired by the supplied pastel light studies:
+ * slowly morphing blue, violet, coral and amber on a pearl-white canvas.
+ * The rose color lives only as a soft halo behind the timepiece.
+ */
 @Composable
 private fun MotusCinematicBackdrop(rest: Boolean, running: Boolean) {
-    val t = rememberInfiniteTransition(label = "Luz ambiental")
-    val pulse by t.animateFloat(
-        initialValue = -.026f, targetValue = .026f,
-        animationSpec = infiniteRepeatable(tween(8500), RepeatMode.Reverse),
-        label = "Respiración ambiental")
-    val delta = if (running) pulse else 0f
+    val transition = rememberInfiniteTransition(label = "Aurora MOTUS")
+    val drift by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(16000), RepeatMode.Reverse),
+        label = "Desplazamiento de luz")
+    val swell by transition.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(11200), RepeatMode.Reverse),
+        label = "Pulso aurora")
+    val motion = if (running) drift else .5f
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        drawRect(Brush.verticalGradient(
-            if (rest) listOf(
-                Color(0xFF302537), Color(0xFF75475D),
-                Color(0xFFD36687), Color(0xFF864763), Color(0xFF282135))
-            else listOf(
-                Color(0xFF2D2333), Color(0xFF7F3F5E),
-                Color(0xFFE5577E), Color(0xFF9A4E6D), Color(0xFF282135))
-        ))
-        fun glow(x: Float, y: Float, radius: Float, c: Color, a: Float) {
+        drawRect(Color(0xFFF9F8FB))
+        fun mist(x: Float, y: Float, scale: Float, color: Color, opacity: Float) {
             val center = Offset(w * x, h * y)
-            val r = w * radius
-            drawCircle(Brush.radialGradient(
-                0f to c.copy(alpha = a),
-                .26f to c.copy(alpha = a * .78f),
-                .56f to c.copy(alpha = a * .24f),
+            val radius = w * scale
+            drawCircle(brush = Brush.radialGradient(
+                0f to color.copy(alpha = opacity),
+                .28f to color.copy(alpha = opacity * .82f),
+                .58f to color.copy(alpha = opacity * .33f),
                 1f to Color.Transparent,
-                center = center, radius = r),
-                radius = r, center = center)
+                center = center, radius = radius),
+                radius = radius, center = center)
         }
-        glow(.50f + delta, .39f, .90f, Color(0xFFFFD3BC), .56f)
-        glow(.80f - delta, .30f, .65f, Color(0xFFFF2670), .49f)
-        glow(.06f, .42f, .68f, Color(0xFFF6C5A8), .39f)
-        glow(.53f, .63f + delta, .70f, Color(0xFFFFB4AB), .45f)
-        glow(.14f, .09f, .57f, Color(0xFFC39DA4), .23f)
-        glow(.95f, .79f, .72f, Color(0xFF6F3063), .28f)
-        val haze = Path().apply {
-            moveTo(-w * .22f, h * .32f)
-            cubicTo(w * .10f, h * .18f, w * .33f, h * .44f, w * .60f, h * .22f)
-            cubicTo(w * .82f, h * .06f, w * 1.06f, h * .24f, w * 1.21f, h * .15f)
-        }
-        drawPath(haze,
-            Brush.horizontalGradient(listOf(
-                Color.Transparent, Color(0xFFFFD9C7).copy(alpha = .30f),
-                Color(0xFFFFB5BC).copy(alpha = .18f), Color.Transparent)),
-            style = Stroke(width = w * .15f, cap = StrokeCap.Round),
-            alpha = .15f)
+        // The clouds cross one another, without sharp boundaries or looping jumps.
+        mist(.20f + .25f * motion, .18f + .09f * swell, .82f,
+            Color(0xFF69D8FF), .72f)
+        mist(.84f - .23f * motion, .27f, .85f,
+            Color(0xFF7E7CFF), .51f)
+        mist(.29f + .18f * swell, .64f - .10f * motion, .92f,
+            Color(0xFFFFB7A2), .66f)
+        mist(.86f - .14f * swell, .72f + .06f * motion, .82f,
+            Color(0xFFFF7689), .54f)
+        mist(.61f + .14f * motion, .87f - .10f * swell, .73f,
+            Color(0xFFFFD68D), .57f)
+        mist(.18f + .12f * motion, .90f, .72f,
+            Color(0xFFA8F5E9), .39f)
+        // The rose spotlight is deliberately local to the timer.
+        mist(.5f, .355f, .56f,
+            if (rest) Color(0xFFFAB3C6) else Color(0xFFFF83A9),
+            .31f + .08f * swell)
+        // Quiet luminance vignette, keeping text readable on a light background.
         drawRect(Brush.verticalGradient(listOf(
-            Color(0xFF151827).copy(alpha = .52f),
-            Color.Transparent, Color.Transparent,
-            Color(0xFF1B182F).copy(alpha = .58f)
-        )))
-        for (i in 0 until 220) {
-            val x = ((i * 151) % 223) / 223f * w
-            val y = ((i * 173) % 227) / 227f * h
-            drawCircle(Color.White.copy(alpha = if (i % 5 == 0) .024f else .009f),
-                radius = if (i % 3 == 0) .9f else .5f,
-                center = Offset(x, y))
-        }
+            Color.White.copy(alpha = .16f),
+            Color.Transparent,
+            Color.White.copy(alpha = .11f))))
     }
 }
 
