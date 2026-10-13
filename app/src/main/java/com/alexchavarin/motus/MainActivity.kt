@@ -520,6 +520,8 @@ private fun MotusApp() {
                 activeSession = sessionActive,
                 running = running,
                 remainingSeconds = seconds,
+                durationSeconds = segmentTotal,
+                isRest = segment == "rest",
                 onSport = {
                     sport = it
                     MotusStore.saveSport(ctx, it.id)

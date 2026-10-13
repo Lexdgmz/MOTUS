@@ -25,7 +25,8 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun MotusCountdownRuler(
     remainingSeconds: Int, durationSeconds: Int, isRest: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    compact: Boolean = false
 ) {
     val pal = MotusStyle.current
     val progress = (1f - remainingSeconds.toFloat() /
@@ -38,10 +39,10 @@ fun MotusCountdownRuler(
             color = pal.text.copy(alpha = .65f), fontSize = 11.sp,
             letterSpacing = 1.1.sp, textAlign = TextAlign.Center)
         Text("%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60),
-            color = pal.text, fontSize = 55.sp, fontWeight = FontWeight.Light)
-        Canvas(Modifier.fillMaxWidth().height(70.dp)) {
+            color = pal.text, fontSize = if (compact) 36.sp else 55.sp, fontWeight = FontWeight.Light)
+        Canvas(Modifier.fillMaxWidth().height(if (compact) 48.dp else 70.dp)) {
             val cy = size.height * .54f
-            val segmentHeight = 34.dp.toPx()
+            val segmentHeight = (if (compact) 26.dp else 34.dp).toPx()
             val padding = 16.dp.toPx()
             val width = (size.width - padding*2).coerceAtLeast(1f)
             val marker = padding + width * animated
@@ -55,7 +56,8 @@ fun MotusCountdownRuler(
             for (i in 0..count) {
                 val x = padding + width * i/count
                 val active = kotlin.math.abs(x-marker) < width/count * .8f
-                val h = (if (i % 2 == 0) 28 else 18).dp.toPx()
+                val h = (if (compact) (if (i % 2 == 0) 20 else 13)
+                    else (if (i % 2 == 0) 28 else 18)).dp.toPx()
                 drawLine(
                     if (active) pal.action else pal.text.copy(
                         alpha = if (x < marker) .46f else .24f),
@@ -68,8 +70,8 @@ fun MotusCountdownRuler(
                 center=Offset(marker,cy),radius=20.dp.toPx()),
                 radius=20.dp.toPx(),center=Offset(marker,cy))
             drawRoundRect(color=pal.action,
-                topLeft=Offset(marker-2.5.dp.toPx(),cy-27.dp.toPx()),
-                size=Size(5.dp.toPx(),54.dp.toPx()),
+                topLeft=Offset(marker-2.5.dp.toPx(),cy-(if (compact) 18.dp else 27.dp).toPx()),
+                size=Size(5.dp.toPx(),(if (compact) 36.dp else 54.dp).toPx()),
                 cornerRadius=androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))
         }
         Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
