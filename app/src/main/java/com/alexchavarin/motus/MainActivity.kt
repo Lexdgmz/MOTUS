@@ -145,15 +145,15 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
                 translationX = size.width * x
                 translationY = size.height * y
             }.background(Brush.radialGradient(listOf(
-                colors.glow.copy(alpha = if (colors.oled) .075f else if (colors.lightStatusIcons) .40f else .48f),
-                colors.action.copy(alpha = if (colors.oled) .03f else .12f),
+                colors.glow.copy(alpha = if (colors.oled) .075f else if (colors.lightStatusIcons) .16f else .48f),
+                colors.action.copy(alpha = if (colors.oled) .03f else if (colors.lightStatusIcons) .045f else .12f),
                 Color.Transparent))))
         Box(Modifier.size(motion * 1.35f).align(Alignment.BottomEnd)
             .graphicsLayer {
                 translationX = -size.width * x * .7f
                 translationY = -size.height * y * .6f
             }.background(Brush.radialGradient(listOf(
-                colors.secondary.copy(alpha = if (colors.oled) .065f else .23f),
+                colors.secondary.copy(alpha = if (colors.oled) .065f else if (colors.lightStatusIcons) .08f else .23f),
                 Color.Transparent))))
         // Large screens use the entire width. The old 1100dp limit caused
         // black side bands on tablets and kept the whole dashboard too small.
@@ -167,13 +167,15 @@ private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
 
 @Composable
 fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(28.dp),
+    Surface(modifier = modifier, shape = RoundedCornerShape(if (MotusStyle.current.lightStatusIcons) 24.dp else 28.dp),
         color = MotusStyle.current.glass.copy(alpha =
             if (MotusStyle.current.oled) .085f
-            else if (MotusStyle.current.lightStatusIcons) .34f else .13f),
-        border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha =
-            if (MotusStyle.current.oled) .34f
-            else if (MotusStyle.current.lightStatusIcons) .70f else .39f))) {
+            else if (MotusStyle.current.lightStatusIcons) .93f else .13f),
+        shadowElevation = if (MotusStyle.current.lightStatusIcons) 2.dp else 0.dp,
+        border = BorderStroke(1.dp,
+            if (MotusStyle.current.lightStatusIcons) Color(0xFFE9EDF2)
+            else MotusStyle.current.glassEdge.copy(alpha =
+                if (MotusStyle.current.oled) .34f else .39f))) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
     }
 }
@@ -266,6 +268,19 @@ private fun MotusApp() {
     }
     val restoredSession = remember { MotusStore.getActiveSession(ctx) }
     var screen by rememberSaveable { mutableStateOf(if (restoredSession != null) "home" else "welcome") }
+    // Keep the new welcome genuinely white, including Android system bars.
+    // Other screens retain their selected theme without changing user preferences.
+    SideEffect {
+        (ctx as? android.app.Activity)?.window?.let { win ->
+            val palette = MotusStyle.current
+            win.statusBarColor = if (screen == "welcome") android.graphics.Color.WHITE else palette.top.toArgb()
+            win.navigationBarColor = if (screen == "welcome") android.graphics.Color.WHITE else palette.bottom.toArgb()
+            @Suppress("DEPRECATION")
+            win.decorView.systemUiVisibility = if (screen == "welcome" || palette.lightStatusIcons)
+                (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
+                else 0
+        }
+    }
     var sessionActive by remember { mutableStateOf(restoredSession != null) }
     var miniSessionTucked by rememberSaveable { mutableStateOf(false) }
     var confirmCancelSession by remember { mutableStateOf(false) }
@@ -449,11 +464,9 @@ private fun MotusApp() {
         ) { visibleScreen ->
         when (visibleScreen) {
             "welcome" -> LiquidEntranceScreen {
-                scope.launch {
-                    glassCurtain.animateTo(1f, tween(500))
-                    screen = if (MotusStore.hasProfile(ctx)) "home" else "profile"
-                    glassCurtain.animateTo(0f, tween(780))
-                }
+                // Exactly three seconds after showing the welcome, the existing
+                // AnimatedContent transition takes the user to their destination.
+                screen = if (MotusStore.hasProfile(ctx)) "home" else "profile"
             }
             "profile" -> ProfileScreen(profile, onSave = {
                 profile = it; MotusStore.saveProfile(ctx, it); screen = "home"
