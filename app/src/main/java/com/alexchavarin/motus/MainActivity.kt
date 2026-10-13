@@ -268,6 +268,8 @@ private fun MotusApp() {
     }
     val restoredSession = remember { MotusStore.getActiveSession(ctx) }
     var screen by rememberSaveable { mutableStateOf(if (restoredSession != null) "home" else "welcome") }
+    val permissionsPrefs = remember(ctx) { ctx.getSharedPreferences("motus_permissions_guide", Context.MODE_PRIVATE) }
+    var permissionsReturn by rememberSaveable { mutableStateOf("") }
     // Keep the new welcome genuinely white, including Android system bars.
     // Other screens retain their selected theme without changing user preferences.
     SideEffect {
@@ -464,9 +466,16 @@ private fun MotusApp() {
         ) { visibleScreen ->
         when (visibleScreen) {
             "welcome" -> LiquidEntranceScreen {
-                // Exactly three seconds after showing the welcome, the existing
-                // AnimatedContent transition takes the user to their destination.
-                screen = if (MotusStore.hasProfile(ctx)) "home" else "profile"
+                // The welcome runs for 3 seconds; show permission setup once afterwards.
+                screen = if (!permissionsPrefs.getBoolean("completed", false)) "permissions"
+                    else if (MotusStore.hasProfile(ctx)) "home" else "profile"
+            }
+            "permissions" -> MotusPermissionsScreen {
+                permissionsPrefs.edit().putBoolean("completed", true).apply()
+                screen = permissionsReturn.ifBlank {
+                    if (MotusStore.hasProfile(ctx)) "home" else "profile"
+                }
+                permissionsReturn = ""
             }
             "profile" -> ProfileScreen(profile, onSave = {
                 profile = it; MotusStore.saveProfile(ctx, it); screen = "home"
@@ -527,7 +536,9 @@ private fun MotusApp() {
                 onExit = { screen = "home" })
             "done" -> DoneScreen(completedMinutes, sport, profile,
                 onHome = { screen = "home" }, onProgress = { screen = "progress" })
-            "settings" -> SettingsScreen(rest, exerciseRest, onRest = {
+            "settings" -> SettingsScreen(rest, exerciseRest, onManagePermissions = {
+                permissionsReturn = "settings"; screen = "permissions"
+            }, onRest = {
                 rest = it; MotusStore.saveRest(ctx, it)
             }, onExerciseRest = {
                 exerciseRest = it; MotusStore.saveExerciseRest(ctx, it)
@@ -553,7 +564,7 @@ private fun MotusApp() {
         }
         }
         }
-        if (screen != "welcome" && (screen != "profile" || MotusStore.hasProfile(ctx))) {
+        if (screen != "welcome" && screen != "permissions" && (screen != "profile" || MotusStore.hasProfile(ctx))) {
             Box(Modifier.align(Alignment.BottomCenter)
                 .widthIn(max = 1050.dp).fillMaxWidth()
                 .navigationBarsPadding().padding(bottom = 8.dp)) {
@@ -1113,6 +1124,7 @@ private fun HistoryScreen(onBack: () -> Unit, onGym: () -> Unit,
                 Text(String.format(java.util.Locale.getDefault(), "%.2f km registrados", lastGps.meters/1000.0),
                     color=WHITE, fontSize=27.sp)
                 Text("Distancia registrada desde el teléfono", color=WHITE.copy(alpha=.73f), fontSize=12.sp)
+                MotusRouteMap(lastGps.points)
             }
         }
         Glass(Modifier.fillMaxWidth()) {
@@ -1421,7 +1433,7 @@ private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> 
 }
 
 @Composable
-private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
+private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: () -> Unit, onRest: (Int) -> Unit,
     onExerciseRest: (Int) -> Unit,
     voiceEnabled: Boolean, onVoiceEnabled: (Boolean) -> Unit, onPreviewVoice: () -> Unit,
     onBack: () -> Unit, onGym: () -> Unit,
@@ -1437,6 +1449,10 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onRest: (Int) -> Unit,
         .verticalScroll(rememberScrollState()).padding(22.dp).padding(bottom=145.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Header("Configuración", "Personaliza tu experiencia", onBack)
+        TextButton(onClick = onManagePermissions) {
+            Text("Revisar permisos de MOTUS →", color = MotusStyle.current.action,
+                fontSize = 15.sp)
+        }
         Glass(Modifier.fillMaxWidth()) {
             Text("Escoge tu estilo", color = WHITE, fontSize = 20.sp)
             Text("Seis paletas completas que cambian todos los colores. OLED funciona con todas.",

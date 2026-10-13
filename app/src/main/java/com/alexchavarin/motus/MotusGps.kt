@@ -201,23 +201,11 @@ fun MotusGpsPanel(sessionStart: Long, sport: MotusSport, running: Boolean) {
             String.format(Locale.getDefault(), "%.0f m", it)
         } ?: "sin medición"), color = colors.text.copy(alpha = .8f), fontSize = 13.sp)
 
-        if (snapshot.points.size > 1) {
-            Canvas(Modifier.fillMaxWidth().height(145.dp)) {
-                val points = snapshot.points
-                val minLon = points.minOf { it.second }
-                val minLat = points.minOf { it.first }
-                val xSpan = (points.maxOf { it.second } - minLon).coerceAtLeast(.0000001)
-                val ySpan = (points.maxOf { it.first } - minLat).coerceAtLeast(.0000001)
-                val route = Path()
-                points.forEachIndexed { index, pair ->
-                    val x = size.width * (.08f + .84f * ((pair.second - minLon) / xSpan).toFloat())
-                    val y = size.height * (.92f - .84f * ((pair.first - minLat) / ySpan).toFloat())
-                    if (index == 0) route.moveTo(x, y) else route.lineTo(x, y)
-                }
-                drawPath(route, colors.info, style = Stroke(4.dp.toPx()))
-            }
-            Text("Trayecto orientativo a partir de posiciones GPS; no es un mapa.",
-                color = colors.text.copy(alpha = .7f), fontSize = 11.sp)
+        if (snapshot.points.isNotEmpty()) {
+            MotusRouteMap(snapshot.points)
+        } else {
+            Text("Inicia el GPS para ver tu posición en OpenStreetMap.",
+                color = colors.text.copy(alpha = .7f), fontSize = 12.sp)
         }
         Text("MOTUS no envía tus coordenadas a Gemini. El seguimiento se detiene al terminar o cuando lo desactivas.",
             color = colors.text.copy(alpha = .65f), fontSize = 11.sp)
