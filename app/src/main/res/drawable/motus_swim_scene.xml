@@ -1,0 +1,49 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="700dp"
+    android:viewportWidth="400"
+    android:viewportHeight="700">
+    <!-- A swimmer and gently layered water, drawn as transparent vector artwork.
+         The animated Aurora remains visible through the image. -->
+    <path android:pathData="M32,340 C92,322 130,358 191,337 C260,312 306,348 371,327"
+        android:strokeColor="#8FE6FAFF" android:strokeWidth="3.5"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M20,378 C95,354 138,396 203,374 C265,352 315,394 380,369"
+        android:strokeColor="#72BCF8FF" android:strokeWidth="5"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M43,415 C101,394 165,434 224,409 C289,381 319,416 365,404"
+        android:strokeColor="#60D1E9FF" android:strokeWidth="3"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M31,472 C93,454 153,486 212,462 C281,432 326,476 379,455"
+        android:strokeColor="#45E2EDFF" android:strokeWidth="2.5"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M71,518 C144,495 192,540 263,512 C300,496 328,515 356,501"
+        android:strokeColor="#3CDBDFFF" android:strokeWidth="2.5"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- Head, face and cap -->
+    <path android:pathData="M281,295 a24,24 0,1 1,-48,0 a24,24 0,1 1,48,0"
+        android:fillColor="#B4F3FDFF" />
+    <path android:pathData="M236,287 C243,263 263,264 277,280"
+        android:strokeColor="#D6FFFFFF" android:strokeWidth="5"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- Torso swimming towards the right -->
+    <path android:pathData="M239,321 C206,307 175,310 145,323 C121,333 103,338 84,333"
+        android:strokeColor="#B5F2FFFF" android:strokeWidth="20"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- Legs and feet -->
+    <path android:pathData="M101,332 C83,321 61,318 45,307 M104,339 C82,348 64,352 44,345"
+        android:strokeColor="#91DBF6FF" android:strokeWidth="10"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- Forward reach -->
+    <path android:pathData="M217,312 C253,324 276,326 308,310 C326,304 343,299 365,302"
+        android:strokeColor="#DBFFFFFF" android:strokeWidth="12"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- Recovery arm -->
+    <path android:pathData="M204,311 C182,262 160,248 138,244 C121,242 113,247 98,249"
+        android:strokeColor="#C5F1FCFF" android:strokeWidth="10"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+    <!-- Subtle water splashes -->
+    <path android:pathData="M281,342 L289,322 M299,348 L315,330 M329,339 L337,325"
+        android:strokeColor="#A8F0FCFF" android:strokeWidth="4"
+        android:strokeLineCap="round" android:fillColor="#00000000" />
+</vector>
