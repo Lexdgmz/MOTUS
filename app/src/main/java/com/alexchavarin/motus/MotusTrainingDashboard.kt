@@ -4,6 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +34,8 @@ fun MotusTrainingDashboard(
 ) {
     val pal = MotusStyle.current
     val spacing = if (tablet) 24.dp else 18.dp
+    val durationRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     Column(
         Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
             .padding(horizontal = spacing, vertical = 20.dp)
@@ -74,14 +82,20 @@ fun MotusTrainingDashboard(
         MotusSport.values().toList().chunked(if (tablet) 3 else 2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 row.forEach { option ->
-                    MotusSportPill(option, option == sport, Modifier.weight(1f)) { onSport(option) }
+                    MotusSportPill(option, option == sport, Modifier.weight(1f)) {
+                        onSport(option)
+                        scope.launch {
+                            delay(120)
+                            durationRequester.bringIntoView()
+                        }
+                    }
                 }
                 repeat((if (tablet) 3 else 2) - row.size) {
                     Spacer(Modifier.weight(1f))
                 }
             }
         }
-        Glass(Modifier.fillMaxWidth()) {
+        Glass(Modifier.fillMaxWidth().bringIntoViewRequester(durationRequester)) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.Timer, contentDescription = null,

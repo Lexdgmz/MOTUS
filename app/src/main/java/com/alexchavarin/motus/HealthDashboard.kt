@@ -113,7 +113,7 @@ private fun DashboardActivity(
 @Composable
 private fun DashboardTraining(profile: FitnessProfile, sessions: Int,
     onGym: () -> Unit, onProgress: () -> Unit) {
-    MotusFoldCard("Entrenamientos", "$"+"{sessions} completados · " + profile.goal,
+    MotusFoldCard("Entrenamientos", "${sessions} completados · " + profile.goal,
         Icons.Rounded.FitnessCenter, MotusVisual.Sleep) {
         Text(sessions.toString(), fontSize = 33.sp, fontWeight = FontWeight.Bold,
             color = MotusStyle.current.text)
@@ -170,9 +170,9 @@ private fun DashboardHeart() {
         }
     }
     MotusFoldCard("Corazón",
-        if (recent.count > 0) "$"+"{recent.average} lpm · Promedio de 24 horas"
-        else last?.let { "$"+"{it.bpm} lpm · Última lectura" } ?: "Sin lecturas recientes",
-        Icons.Rounded.Favorite, Color(0xFFE85D75)) {
+        if (recent.count > 0) "${recent.average} lpm · Promedio de 24 horas"
+        else last?.let { "${it.bpm} lpm · Última lectura" } ?: "Sin lecturas recientes",
+        Icons.Rounded.Favorite, MotusVisual.Destructive) {
         if (recent.count > 0) {
             Text(recent.average.toString() + " lpm",
                 fontSize = 30.sp, fontWeight = FontWeight.Bold,

@@ -1194,6 +1194,26 @@ private fun GymScreen(minutes: Int, sport: MotusSport, onWeather: () -> Unit,
 }
 
 @Composable
+private fun MotusReadyButton(enabled: Boolean, onClick: () -> Unit) {
+    val haptic = rememberMotusHaptic()
+    Box(Modifier.fillMaxWidth().padding(vertical = 16.dp),
+        contentAlignment = Alignment.Center) {
+        Surface(onClick = { haptic(MotusHapticEvent.CONFIRM); onClick() },
+            enabled = enabled, modifier = Modifier.size(132.dp),
+            shape = CircleShape, color = MotusVisual.Ready, shadowElevation = 7.dp) {
+            Column(verticalArrangement = Arrangement.Center,
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Icon(Icons.Rounded.CheckCircle, contentDescription = null,
+                    tint = Color.White, modifier = Modifier.size(32.dp))
+                Spacer(Modifier.height(6.dp))
+                Text("¡Listo!", color = Color.White,
+                    fontWeight = FontWeight.Bold, fontSize = 24.sp)
+            }
+        }
+    }
+}
+
+@Composable
 private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: Int, ai: Boolean, generating: Boolean,
     error: String, onBack: () -> Unit, onStart: () -> Unit,
     onRegenerate: () -> Unit, onSettings: () -> Unit,
@@ -1222,7 +1242,7 @@ private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: 
                     Text("Se registrarán tiempo, pulso disponible y calorías estimadas. El GPS es opcional cuando corresponda.",
                         color = WHITE.copy(alpha = .77f), fontSize = 12.sp)
                 }
-                MotusButton("Iniciar seguimiento →", Modifier.fillMaxWidth(), onClick = onStart)
+                MotusReadyButton(enabled = !generating, onClick = onStart)
             } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("${list.size} ejercicios", color = WHITE, modifier = Modifier
@@ -1260,7 +1280,7 @@ private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: 
                     Text("Configurar Gemini y descansos", color = WHITE)
                 }
             }
-            MotusButton("Iniciar entrenamiento →", Modifier.fillMaxWidth(), enabled = !generating, onClick = onStart)
+            MotusReadyButton(enabled = !generating, onClick = onStart)
             }
         }
         Spacer(Modifier.height(20.dp))
