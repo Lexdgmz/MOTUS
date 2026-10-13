@@ -225,7 +225,7 @@ fun HealthDashboardPhone(
                     color = pal.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        MotusCrystalAvatar(tablet = false, onProfile = onProfile)
+        MotusProfileHero(profile = profile, onClick = onProfile, tablet = false)
         MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
@@ -279,7 +279,7 @@ fun HealthDashboardTablet(
                     color = pal.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        MotusCrystalAvatar(tablet = true, onProfile = onProfile)
+        MotusProfileHero(profile = profile, onClick = onProfile, tablet = true)
         MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {

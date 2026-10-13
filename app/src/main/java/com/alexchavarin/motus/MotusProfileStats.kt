@@ -29,20 +29,9 @@ object MotusProfileStats {
         val previous = runCatching { JSONArray(p.getString("workout_details", "[]")) }
             .getOrDefault(JSONArray())
         // MET-based, deliberately approximate and never presented as measured energy.
-        val met = when (mode) {
-            "walk" -> 3.5
-            "run" -> 8.0
-            "cycle" -> 6.0
-            "swim" -> 6.0
-            "hike" -> 5.0
-            "box" -> 6.0
-            "dance", "aerobics" -> 5.0
-            "tennis" -> 5.0
-            "golf" -> 3.5
-            else -> 4.0
-        }
-        val energy = (met * weightKg.coerceIn(30f, 350f) *
-            (durationMinutes.coerceAtLeast(1) / 60.0)).toInt().coerceAtLeast(0)
+        val energy = MotusCalories.estimate(
+            MotusSport.fromId(mode), weightKg, durationMinutes.toDouble()
+        )
         val exerciseArray = JSONArray()
         exercises.distinct().forEach { exerciseArray.put(it) }
         previous.put(JSONObject().apply {
