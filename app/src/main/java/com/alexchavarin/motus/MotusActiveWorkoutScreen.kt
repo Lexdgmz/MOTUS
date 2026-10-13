@@ -67,31 +67,41 @@ private fun MotusSportPhotoBackground(sport: MotusSport) {
         initialValue = .86f, targetValue = 1.08f,
         animationSpec = infiniteRepeatable(tween(7800), RepeatMode.Reverse),
         label = "Respiración de luz")
+    val tint = when (sport) {
+        MotusSport.WALK, MotusSport.RUN -> 0
+        else -> 1
+    }
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
+        // Neutral pearl-blue stage. All color comes from slow, diffuse light.
         drawRect(Brush.verticalGradient(listOf(
-            Color(0xFF20273B), Color(0xFF3B4768),
-            Color(0xFF4B466E), Color(0xFF232337))))
+            Color(0xFF293044), Color(0xFF59617E),
+            Color(0xFF6D6688), Color(0xFF282A42))))
         fun bloom(x: Float, y: Float, radius: Float, color: Color, alpha: Float) {
             val center = Offset(w*x, h*y)
             val r = w*radius*breathe
             drawCircle(brush = Brush.radialGradient(
                 0f to color.copy(alpha=alpha),
-                .34f to color.copy(alpha=alpha*.68f),
-                .72f to color.copy(alpha=alpha*.16f),
+                .30f to color.copy(alpha=alpha*.76f),
+                .62f to color.copy(alpha=alpha*.27f),
                 1f to Color.Transparent,
                 center=center, radius=r),
                 radius=r, center=center)
         }
-        bloom(.20f+drift,.26f,.88f,Color(0xFF6DDAF7),.64f)
-        bloom(.83f-drift,.34f,.82f,Color(0xFF9D86FA),.67f)
-        bloom(.35f-drift*.6f,.72f,.85f,Color(0xFFB3A7FF),.60f)
-        bloom(.88f+drift*.4f,.82f,.80f,Color(0xFFFFB8A1),.37f)
+        // Reference studies: ice-blue, lilac, coral and a touch of warm apricot.
+        bloom(.16f+drift,.18f,.98f,Color(0xFF7DE6FF),.55f)
+        bloom(.86f-drift,.33f,.92f,Color(0xFF9184FF),.64f)
+        bloom(.21f-drift*.55f,.70f,.96f,Color(0xFFC0A4FF),.47f)
+        bloom(.88f+drift*.4f,.75f,.82f,
+            if(tint==0) Color(0xFFFFB6A4) else Color(0xFFFFC5B3),.39f)
+        bloom(.53f+drift*.25f,.56f,.78f,Color(0xFFABC8FF),.24f)
+        // Filmic vignetting preserves legibility and the immersive night mood.
         drawRect(Brush.verticalGradient(listOf(
-            Color(0xFF151626).copy(alpha=.44f),
-            Color.Transparent,Color.Transparent,
-            Color(0xFF17152B).copy(alpha=.59f))))
+            Color(0xFF171A2A).copy(alpha=.57f),
+            Color(0xFF22243A).copy(alpha=.10f),
+            Color.Transparent,
+            Color(0xFF171629).copy(alpha=.64f))))
     }
 }
 
