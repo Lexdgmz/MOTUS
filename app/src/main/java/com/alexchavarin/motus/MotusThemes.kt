@@ -57,7 +57,7 @@ object MotusStyle {
             Color(0xFFFFFFFF), Color(0xFFF9FAFC), Color(0xFFF8F4FA),
             Color(0xFFFFD3A8), Color(0xFFFF6A1A), Color(0xFFB5A7F4),
             Color(0xFF2A84FF), Color(0xFFFFB84D), Color(0xFF52B36A), Color(0xFFE85D75),
-            text=Color(0xFF273850), onLight=Color.White, glass=Color.White,
+            text=Color(0xFF111318), onLight=Color.White, glass=Color.White,
             glassEdge=Color.White, lightStatusIcons=true),
         MotusPalette("inferno", "Eclipse", "Negro, rojo, naranja y amarillo · oscuro",
             Color(0xFF050507), Color(0xFF2E090B), Color(0xFF100406),

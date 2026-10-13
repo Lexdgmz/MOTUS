@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -150,10 +151,39 @@ private fun DashboardMusic() {
 
 @Composable
 private fun DashboardHeart() {
+    val ctx = LocalContext.current
+    var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(
+        MotusWearStore.lastReceived(ctx)) }
+    var recent by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(
+        MotusWearStore.lastDay(ctx)) }
+    androidx.compose.runtime.LaunchedEffect(ctx) {
+        while (true) {
+            last = MotusWearStore.lastReceived(ctx)
+            recent = MotusWearStore.lastDay(ctx)
+            kotlinx.coroutines.delay(3_000L)
+        }
+    }
     DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Frecuencia cardiaca", Icons.Default.Favorite, Color(0xFFE85D75))
-        // The panel displays actual Wear OS data or the disconnected state.
-        MotusWearPanel(compact = true)
+        DashboardHeader("Corazón", Icons.Rounded.Favorite, Color(0xFFE85D75))
+        if (recent.count > 0) {
+            Text(recent.average.toString() + " lpm",
+                fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                color = MotusStyle.current.text)
+            Text("Frecuencia media · últimas 24 horas",
+                color = MotusStyle.current.text.copy(alpha = .68f), fontSize = 12.sp)
+            Text("Mín. " + recent.minimum + "   ·   Máx. " + recent.maximum,
+                color = MotusStyle.current.text, fontSize = 13.sp)
+        } else {
+            Text("Sin lecturas recientes",
+                fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
+                color = MotusStyle.current.text)
+            Text("Abre MOTUS Wear en tu Galaxy Watch para enviar una medición.",
+                color = MotusStyle.current.text.copy(alpha = .65f), fontSize = 12.sp)
+        }
+        last?.let {
+            Text("Última lectura: " + it.bpm + " lpm",
+                color = MotusStyle.current.text.copy(alpha = .74f), fontSize = 12.sp)
+        }
     }
 }
 
@@ -202,23 +232,10 @@ fun HealthDashboardPhone(
     }
 }
 
-@Composable
-private fun SidebarItem(title: String, icon: ImageVector, active: Boolean, onClick: () -> Unit) {
-    val pal = MotusStyle.current
-    Surface(onClick = onClick, shape = RoundedCornerShape(16.dp),
-        color = if (active) MotusVisual.Orange.copy(alpha = .12f) else Color.Transparent) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-            Icon(icon, contentDescription = null,
-                tint = if (active) MotusVisual.Orange else pal.text,
-                modifier = Modifier.size(21.dp))
-            Text(title, fontSize = 15.sp, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                color = if (active) MotusVisual.Orange else pal.text)
-        }
-    }
-}
-
+/**
+ * Content-only tablet dashboard. Root MotusTabletSidebar persists across all
+ * destinations, so this screen never creates a second navigation rail.
+ */
 @Composable
 fun HealthDashboardTablet(
     profile: FitnessProfile, sessions: Int, activity: DayActivity?,
@@ -228,58 +245,42 @@ fun HealthDashboardTablet(
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
 ) {
     val pal = MotusStyle.current
-    Row(Modifier.fillMaxSize().background(
-            if (pal.lightStatusIcons) MotusVisual.SoftMist else pal.top)
-        .systemBarsPadding().padding(16.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-        Surface(modifier = Modifier.width(230.dp).fillMaxHeight(),
-            shape = RoundedCornerShape(26.dp),
-            color = if (pal.lightStatusIcons) Color.White else pal.middle) {
-            Column(Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("MOTUS", Modifier.padding(start = 12.dp, top = 18.dp, bottom = 26.dp),
-                    color = MotusVisual.Orange, fontWeight = FontWeight.Bold,
-                    fontSize = 22.sp, letterSpacing = 3.sp)
-                SidebarItem("Resumen", Icons.Default.Home, true, {})
-                SidebarItem("Entrenar", Icons.Default.FitnessCenter, false, onGym)
-                SidebarItem("Evolución", Icons.Default.BarChart, false, onProgress)
-                SidebarItem("Historial", Icons.Default.History, false, onHistory)
-                SidebarItem("Ajustes", Icons.Default.Settings, false, onSettings)
-                Spacer(Modifier.weight(1f))
-                HorizontalDivider()
-                SidebarItem("Mi perfil", Icons.Default.Person, false, onProfile)
+    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
+        .padding(horizontal = 24.dp, vertical = 24.dp).padding(bottom = 42.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Resumen", color = pal.text, fontSize = 34.sp,
+                    fontWeight = FontWeight.Bold)
+                Text("Hola, " + profile.name + " · Tu salud y movimiento",
+                    color = pal.text.copy(alpha = .65f), fontSize = 13.sp)
+            }
+            IconButton(onClick = onProfile,
+                modifier = Modifier.background(if (pal.lightStatusIcons) Color.White
+                    else pal.middle, CircleShape)) {
+                Icon(Icons.Default.AccountCircle, "Mi perfil", tint = MotusVisual.Orange)
             }
         }
-        Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
-            .padding(bottom = 30.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("Resumen", color = pal.text, fontSize = 34.sp,
-                        fontWeight = FontWeight.Bold)
-                    Text("Hola, " + profile.name + " · Tu salud y movimiento",
-                        color = pal.text.copy(alpha = .65f), fontSize = 13.sp)
-                }
-                IconButton(onClick = onProfile) {
-                    Icon(Icons.Default.AccountCircle, "Mi perfil", tint = MotusVisual.Orange)
-                }
-            }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text, fontSize = 21.sp,
                 fontWeight = FontWeight.Bold)
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.weight(1.15f)) {
-                    DashboardActivity(activity, healthAuthorized, healthAvailable, sensorsGranted,
-                        onRefresh, onConnectHealth, onSensorPermission)
-                }
-                Box(Modifier.weight(1f)) {
-                    DashboardTraining(profile, sessions, onGym, onProgress)
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Box(Modifier.weight(1f)) { DashboardHeart() }
-                Box(Modifier.weight(1f)) { DashboardGps(onHistory) }
-            }
-            DashboardMusic()
+            TextButton(onClick = onSettings) { Text("Editar", color = MotusVisual.Orange) }
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.weight(1.15f)) {
+                DashboardActivity(activity, healthAuthorized, healthAvailable, sensorsGranted,
+                    onRefresh, onConnectHealth, onSensorPermission)
+            }
+            Box(Modifier.weight(1f)) {
+                DashboardTraining(profile, sessions, onGym, onProgress)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Box(Modifier.weight(1f)) { DashboardHeart() }
+            Box(Modifier.weight(1f)) { DashboardGps(onHistory) }
+        }
+        DashboardMusic()
     }
 }

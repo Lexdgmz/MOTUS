@@ -38,15 +38,17 @@ fun MotusSportPill(
             stiffness = Spring.StiffnessMedium),
         label = "Deporte: rebote de cristal")
     Surface(
-        modifier = modifier.scale(scale).heightIn(min = 67.dp),
+        modifier = modifier.scale(scale).heightIn(min = 70.dp),
         onClick = onClick,
         interactionSource = interaction,
-        shape = RoundedCornerShape(24.dp),
-        color = if (selected) palette.action.copy(alpha = if (palette.oled) .23f else .17f)
-            else palette.glass.copy(alpha = if (palette.oled) .07f else .26f),
+        shape = RoundedCornerShape(20.dp),
+        color = if (selected) palette.action.copy(alpha = if (palette.oled) .23f else .12f)
+            else if (palette.lightStatusIcons) androidx.compose.ui.graphics.Color.White
+                else palette.glass.copy(alpha = .11f),
         border = BorderStroke(if (selected) 1.5.dp else 1.dp,
-            if (selected) palette.action.copy(alpha = .85f)
-            else palette.glassEdge.copy(alpha = .58f))
+            if (selected) palette.action.copy(alpha = .72f)
+            else if (palette.lightStatusIcons) androidx.compose.ui.graphics.Color(0xFFE8EAF0)
+            else palette.glassEdge.copy(alpha = .28f))
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,

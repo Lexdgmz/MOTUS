@@ -109,7 +109,7 @@ fun MotusMusicPlayer(compact: Boolean = false) {
     val albumVisible = playing?.cover != null
     val white = if (albumVisible) Color.White else MotusStyle.current.text
     Surface(shape = androidx.compose.foundation.shape.RoundedCornerShape(27.dp),
-        color = MotusStyle.current.glass.copy(alpha = if (MotusStyle.current.lightStatusIcons) .30f else .13f),
+        color = MotusStyle.current.glass.copy(alpha = if (MotusStyle.current.lightStatusIcons) 1f else .13f),
         border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha = .48f))) {
         Box(Modifier.fillMaxWidth()) {
             val artwork = playing?.cover
@@ -149,7 +149,7 @@ fun MotusMusicPlayer(compact: Boolean = false) {
                     Surface(shape = CircleShape, color = white) {
                         IconButton(onClick = { MotusMedia.toggle(context) }) {
                             Icon(if (playing!!.isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                "Reproducir o pausar", tint = MotusStyle.current.onLight)
+                                "Reproducir o pausar", tint = Color(0xFF111318))
                         }
                     }
                     IconButton(onClick = { MotusMedia.next(context) }) {

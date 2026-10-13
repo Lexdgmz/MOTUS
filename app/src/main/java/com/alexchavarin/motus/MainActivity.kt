@@ -54,6 +54,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -102,6 +103,14 @@ private val INK get() = MotusStyle.current.onLight
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // One-time visual migration to the approved light MOTUS Health identity.
+        // People may select any other palette after this initial upgrade.
+        val visualMigration = getSharedPreferences("motus_visual_v445", MODE_PRIVATE)
+        if (!visualMigration.getBoolean("applied", false)) {
+            MotusStore.saveTheme(this, "pastel")
+            MotusStore.saveOled(this, false)
+            visualMigration.edit().putBoolean("applied", true).apply()
+        }
         MotusStyle.select(MotusStore.themeId(this))
         MotusStyle.setOled(MotusStore.oledEnabled(this))
         setContent {
@@ -126,63 +135,48 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun MotusBackdrop(content: @Composable BoxScope.() -> Unit) {
-    val colors = MotusStyle.current
-    val pulse = rememberInfiniteTransition(label = "Luz reflejada")
-    val x by pulse.animateFloat(-0.38f, 0.38f,
-        infiniteRepeatable(tween(16500, easing = androidx.compose.animation.core.LinearEasing),
-            RepeatMode.Reverse), label = "Luz horizontal")
-    val y by pulse.animateFloat(0.22f, -0.22f,
-        infiniteRepeatable(tween(21900, easing = androidx.compose.animation.core.LinearEasing),
-            RepeatMode.Reverse), label = "Luz vertical")
+    val pal = MotusStyle.current
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val wideViewport = maxWidth >= 840.dp
-        val motion = maxWidth.coerceAtMost(1550.dp)
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-            listOf(colors.top, colors.middle, colors.bottom))))
-        // Slowly wandering reflected light, composed without bitmap animation assets.
-        Box(Modifier.size(motion * 1.3f).align(Alignment.TopStart)
-            .graphicsLayer {
-                translationX = size.width * x
-                translationY = size.height * y
-            }.background(Brush.radialGradient(listOf(
-                colors.glow.copy(alpha = if (colors.oled) .075f else if (colors.lightStatusIcons) .16f else .48f),
-                colors.action.copy(alpha = if (colors.oled) .03f else if (colors.lightStatusIcons) .045f else .12f),
-                Color.Transparent))))
-        Box(Modifier.size(motion * 1.35f).align(Alignment.BottomEnd)
-            .graphicsLayer {
-                translationX = -size.width * x * .7f
-                translationY = -size.height * y * .6f
-            }.background(Brush.radialGradient(listOf(
-                colors.secondary.copy(alpha = if (colors.oled) .065f else if (colors.lightStatusIcons) .08f else .23f),
-                Color.Transparent))))
-        // Large screens use the entire width. The old 1100dp limit caused
-        // black side bands on tablets and kept the whole dashboard too small.
+        val wide = maxWidth >= 840.dp
+        val canvas = if (pal.lightStatusIcons) Brush.verticalGradient(
+            listOf(Color(0xFFFFFFFF), Color(0xFFF7F8FA), Color(0xFFF5F6F9)))
+            else Brush.verticalGradient(listOf(pal.top, pal.middle, pal.bottom))
+        Box(Modifier.fillMaxSize().background(canvas))
+        // Aurora is a barely-there ambient tint, not a large glowing panel.
+        if (pal.lightStatusIcons) {
+            Box(Modifier.fillMaxWidth().height(235.dp)
+                .align(Alignment.TopCenter)
+                .background(Brush.verticalGradient(
+                    listOf(Color(0x40F8C6D8), Color(0x20CFE8FF), Color.Transparent))))
+        }
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Box(if (wideViewport) Modifier.fillMaxSize()
-                else Modifier.widthIn(max = 700.dp).fillMaxSize(),
-                content = content)
+            Box(if (wide) Modifier.fillMaxSize()
+                else Modifier.widthIn(max = 700.dp).fillMaxSize(), content = content)
         }
     }
 }
 
 @Composable
 fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier = modifier, shape = RoundedCornerShape(if (MotusStyle.current.lightStatusIcons) 24.dp else 28.dp),
-        color = MotusStyle.current.glass.copy(alpha =
-            if (MotusStyle.current.oled) .085f
-            else if (MotusStyle.current.lightStatusIcons) .93f else .13f),
-        shadowElevation = if (MotusStyle.current.lightStatusIcons) 2.dp else 0.dp,
-        border = BorderStroke(1.dp,
-            if (MotusStyle.current.lightStatusIcons) Color(0xFFE9EDF2)
-            else MotusStyle.current.glassEdge.copy(alpha =
-                if (MotusStyle.current.oled) .34f else .39f))) {
-        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp), content = content)
+    val pal = MotusStyle.current
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        color = if (pal.lightStatusIcons) Color.White
+            else pal.glass.copy(alpha = if (pal.oled) .09f else .13f),
+        shadowElevation = if (pal.lightStatusIcons) 3.dp else 0.dp,
+        border = BorderStroke(1.dp, if (pal.lightStatusIcons) Color(0xFFE9EDF2)
+            else pal.glassEdge.copy(alpha = .29f))
+    ) {
+        Column(Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
     }
 }
 
 @Composable
-private fun MotusButton(title: String, modifier: Modifier = Modifier, color: Color = WHITE,
-    foreground: Color = INK, enabled: Boolean = true, onClick: () -> Unit) {
+private fun MotusButton(title: String, modifier: Modifier = Modifier,
+    color: Color = MotusStyle.current.action,
+    foreground: Color = Color.White, enabled: Boolean = true, onClick: () -> Unit) {
     val press = remember { MutableInteractionSource() }
     val pushed by press.collectIsPressedAsState()
     val squish by animateFloatAsState(if (pushed) .935f else 1f,
@@ -201,28 +195,33 @@ private fun MotusButton(title: String, modifier: Modifier = Modifier, color: Col
 @Composable
 private fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
     Surface(shape = RoundedCornerShape(100.dp),
-        color = if (selected) WHITE else WHITE.copy(alpha = .16f),
+        color = if (selected) MotusStyle.current.action.copy(alpha = .12f)
+            else if (MotusStyle.current.lightStatusIcons) Color.White else WHITE.copy(alpha = .16f),
         border = BorderStroke(1.dp, WHITE.copy(alpha = .38f)),
         modifier = Modifier.liquidClickable(onClick)) {
         Text(text, Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
-            color = if (selected) INK else WHITE, fontSize = 13.sp,
+            color = if (selected) MotusStyle.current.action else WHITE, fontSize = 13.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
     }
 }
 
 @Composable
 private fun Header(title: String, subtitle: String? = null, onBack: (() -> Unit)? = null) {
+    val pal = MotusStyle.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) {
-            IconButton(onClick = onBack, modifier = Modifier.size(48.dp)
-                .background(WHITE.copy(alpha = .2f), CircleShape)) {
-                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = WHITE)
+            IconButton(onClick = onBack, modifier = Modifier.size(44.dp)
+                .background(if (pal.lightStatusIcons) Color.White
+                    else pal.glass.copy(alpha = .12f), CircleShape)) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Volver", tint = pal.text)
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
         }
-        Column {
-            Text(title, color = WHITE, fontSize = 26.sp, fontWeight = FontWeight.Light)
-            if (subtitle != null) Text(subtitle, color = WHITE.copy(alpha = .78f), fontSize = 13.sp)
+        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(title, color = pal.text, fontSize = 30.sp, fontWeight = FontWeight.Bold,
+                lineHeight = 35.sp)
+            if (subtitle != null) Text(subtitle, color = pal.text.copy(alpha = .65f),
+                fontSize = 13.sp)
         }
     }
 }
@@ -452,7 +451,28 @@ private fun MotusApp() {
     BackHandler(enabled = screen == "session") { screen = "home" }
     MotusBackdrop {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
+        val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&
+            screen !in listOf("welcome", "permissions", "profile")
+        Row(Modifier.fillMaxSize()) {
+            if (tabletShell) {
+                MotusTabletSidebar(
+                    selected = when (screen) {
+                        "session", "plan", "gym", "weather" -> "gym"
+                        "gallery", "progress" -> "progress"
+                        "history" -> "history"
+                        "settings" -> "settings"
+                        else -> "home"
+                    },
+                    onHome = { screen = "home" },
+                    onGym = { screen = "gym" },
+                    onProgress = { screen = "progress" },
+                    onHistory = { screen = "history" },
+                    onSettings = { screen = "settings" },
+                    onProfile = { screen = "profile" }
+                )
+            }
         AnimatedContent(
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             targetState = screen,
             transitionSpec = {
                 (fadeIn(tween(300, easing = FastOutSlowInEasing)) +
@@ -565,8 +585,9 @@ private fun MotusApp() {
         }
         }
         }
+        }
         if (screen != "welcome" && screen != "permissions" &&
-            !(screen == "home" && LocalConfiguration.current.screenWidthDp >= 840) &&
+            LocalConfiguration.current.screenWidthDp < 840 &&
             (screen != "profile" || MotusStore.hasProfile(ctx))) {
             Box(Modifier.align(Alignment.BottomCenter)
                 .widthIn(max = 1050.dp).fillMaxWidth()
@@ -977,16 +998,16 @@ private fun MovingPortraitSheen() {
 private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () -> Unit,
     onProgress: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
     val pages = listOf(
-        Triple("home", Icons.Default.Home, "Inicio"),
-        Triple("gym", Icons.Default.FitnessCenter, "Entrenar"),
-        Triple("progress", Icons.Default.BarChart, "Evolución"),
-        Triple("history", Icons.Default.History, "Historial"),
-        Triple("settings", Icons.Default.Settings, "Ajustes")
+        Triple("home", Icons.Rounded.FavoriteBorder, "Resumen"),
+        Triple("gym", Icons.Rounded.FitnessCenter, "Entrenar"),
+        Triple("progress", Icons.Rounded.Insights, "Evolución"),
+        Triple("history", Icons.Rounded.History, "Historial"),
+        Triple("settings", Icons.Rounded.Settings, "Ajustes")
     )
     Surface(shape = RoundedCornerShape(36.dp),
         color = MotusStyle.current.glass.copy(alpha =
             if (MotusStyle.current.oled) .10f
-            else if (MotusStyle.current.lightStatusIcons) .94f else .13f),
+            else if (MotusStyle.current.lightStatusIcons) .97f else .13f),
         border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha=.45f)),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp)) {
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -1374,9 +1395,13 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
     var status by remember { mutableStateOf("") }
     var notifs by remember { mutableStateOf(MotusStore.notificationsEnabled(ctx)) }
     var vibra by remember { mutableStateOf(MotusStore.vibrateEnabled(ctx)) }
+    var advancedOpen by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()
-        .verticalScroll(rememberScrollState()).padding(22.dp).padding(bottom=145.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        .verticalScroll(rememberScrollState())
+        .padding(horizontal = if (LocalConfiguration.current.screenWidthDp >= 840) 28.dp else 20.dp,
+            vertical = 22.dp)
+        .padding(bottom = if (LocalConfiguration.current.screenWidthDp >= 840) 50.dp else 154.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Header("Configuración", "Personaliza tu experiencia", onBack)
         TextButton(onClick = onManagePermissions) {
             Text("Revisar permisos de MOTUS →", color = MotusStyle.current.action,
@@ -1435,6 +1460,22 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                 )
             }
         }
+        // Secondary settings are available without dominating the main page.
+        Glass(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Opciones avanzadas", color = WHITE, fontSize = 18.sp,
+                        fontWeight = FontWeight.SemiBold)
+                    Text("Sincronización experimental y Gemini",
+                        color = WHITE.copy(alpha = .65f), fontSize = 12.sp)
+                }
+                TextButton(onClick = { advancedOpen = !advancedOpen }) {
+                    Text(if (advancedOpen) "Ocultar" else "Mostrar",
+                        color = MotusStyle.current.action)
+                }
+            }
+        }
+        if (advancedOpen) {
         // Alpha 4.3: local-only sync scopes; no account or network access yet.
         MotusSyncPanel()
         Glass(Modifier.fillMaxWidth()) {
@@ -1538,6 +1579,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                 "Nunca el nombre ni la foto. Google procesará la solicitud según las condiciones de su servicio.",
                 color = WHITE.copy(alpha = .72f), fontSize = 11.sp)
             if (status.isNotEmpty()) Text(status, color = YELLOW, fontSize = 12.sp)
+        }
         }
         Glass(Modifier.fillMaxWidth()) {
             Text("Actualizaciones de MOTUS", color = WHITE, fontSize = 20.sp)
