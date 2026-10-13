@@ -1,4 +1,4 @@
-name: MOTUS Alpha 5.0.13 - Animated pastel aurora
+name: MOTUS Alpha 5.0.14 - Animated pastel aurora
 
 on:
   push:
@@ -30,12 +30,38 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Integrar fondos fotográficos de las 12 actividades
+        run: |
+          python3 - <<'PY'
+          import pathlib, zipfile, json
+          archive = pathlib.Path("MOTUS-Fondos-12-Deportes.zip")
+          sports = ("gym", "walk", "run", "cycle", "swim", "free",
+                    "box", "hike", "tennis", "golf", "aerobics", "dance")
+          if not archive.exists():
+              print("Paquete fotográfico pendiente de subir; usando fondos de respaldo.")
+          else:
+              target = pathlib.Path("app/src/main/res/drawable-nodpi")
+              target.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(archive) as bundle:
+                  photo_files = set(bundle.namelist())
+                  expected = {f"motus_bg_{sport}.webp" for sport in sports}
+                  missing = sorted(expected - photo_files)
+                  if missing:
+                      raise SystemExit("Faltan fondos: " + ", ".join(missing))
+                  for sport in sports:
+                      filename = f"motus_bg_{sport}.webp"
+                      data = bundle.read(filename)
+                      if len(data) < 1024 or data[:4] != b"RIFF" or data[8:12] != b"WEBP":
+                          raise SystemExit("Formato WebP inválido: " + filename)
+                      (target / filename).write_bytes(data)
+                  print("12 fotografías reales instaladas antes de compilar Android.")
+          PY
       - name: Compilar APK
         run: gradle --no-daemon :app:assembleDebug :wear:assembleDebug
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-1.0-Alpha5.0.13-Android-APK
+          name: MOTUS-1.0-Alpha5.0.14-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -43,7 +69,7 @@ jobs:
       - name: Publicar APK del Galaxy Watch
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-1.0-Alpha5.0.13-WearOS-APK
+          name: MOTUS-1.0-Alpha5.0.14-WearOS-APK
           path: wear/build/outputs/apk/debug/wear-debug.apk
           if-no-files-found: error
           retention-days: 30
