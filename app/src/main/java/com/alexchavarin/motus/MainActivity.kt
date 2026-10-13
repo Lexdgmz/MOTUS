@@ -630,7 +630,7 @@ private fun MotusApp() {
                 })
             "weather" -> MotusWeatherScreen(sport, onBack = { screen = weatherReturn })
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
-                onBack = { screen = "home" }, onStart = { startSession() },
+                onBack = { screen = "gym" }, onStart = { startSession() },
                 onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" },
                 onReplace = { idx, newId ->
                     if (idx in workout.indices && newId in ExerciseCatalog.items) {
@@ -1175,96 +1175,16 @@ private fun MotusReadyButton(enabled: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: Int, ai: Boolean, generating: Boolean,
-    error: String, onBack: () -> Unit, onStart: () -> Unit,
-    onRegenerate: () -> Unit, onSettings: () -> Unit,
-    onReplace: (Int, String) -> Unit) {
-    var replaceIndex by remember { mutableStateOf<Int?>(null) }
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-        .padding(22.dp).padding(bottom = 145.dp),
-        verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Header("Tu rutina", "${sport.label} · $minutes min · ${if (ai) "Gemini" else "Plan local"}", onBack)
-        if (list.isEmpty()) {
-            Glass(Modifier.fillMaxWidth()) {
-                Text("Elige una actividad y su duración para crear una sesión.", color = WHITE)
-            }
-        } else {
-            if (sport.trackingOnly) {
-                Glass(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        SportGlyph(sport, Modifier.size(58.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text("Seguimiento de " + sport.label, color = WHITE, fontSize = 20.sp)
-                            Text("Una sesión continua sin series artificiales · " + minutes + " min",
-                                color = WHITE.copy(alpha = .78f), fontSize = 12.sp)
-                        }
-                    }
-                    Text("Se registrarán tiempo, pulso disponible y calorías estimadas. El GPS es opcional cuando corresponda.",
-                        color = WHITE.copy(alpha = .77f), fontSize = 12.sp)
-                }
-                MotusReadyButton(enabled = !generating, onClick = onStart)
-            } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${list.size} ejercicios", color = WHITE, modifier = Modifier
-                    .background(WHITE.copy(alpha = .16f), RoundedCornerShape(60.dp))
-                    .padding(horizontal = 15.dp, vertical = 10.dp))
-                Text("${list.sumOf { it.sets }} series", color = WHITE, modifier = Modifier
-                    .background(WHITE.copy(alpha = .16f), RoundedCornerShape(60.dp))
-                    .padding(horizontal = 15.dp, vertical = 10.dp))
-            }
-            list.forEachIndexed { index, ex ->
-                Glass(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(42.dp).background(if (index % 2 == 0) BLUE else YELLOW, CircleShape),
-                            contentAlignment = Alignment.Center) {
-                            Text("${index + 1}", color = INK, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(ex.title, color = WHITE, fontSize = 18.sp)
-                            Text("${ex.sets} bloque(s) · ${ex.reps} · ${ex.workSec / 60} min aprox.",
-                                color = WHITE.copy(alpha = .76f), fontSize = 12.sp)
-                        }
-                        IconButton(onClick = { replaceIndex = index }) {
-                            Icon(Icons.Default.SwapHoriz, "Cambiar ejercicio", tint = WHITE)
-                        }
-                    }
-                }
-            }
-            if (error.isNotBlank()) Text(error, color = YELLOW, fontSize = 13.sp)
-            if (sport == MotusSport.GYM) {
-                MotusButton(if (generating) "Consultando Gemini..." else "Personalizar con Gemini ✦",
-                    Modifier.fillMaxWidth(), color = WHITE.copy(alpha = .23f), foreground = WHITE,
-                    enabled = !generating, onClick = onRegenerate)
-                TextButton(onClick = onSettings, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text("Configurar Gemini y descansos", color = WHITE)
-                }
-            }
-            MotusReadyButton(enabled = !generating, onClick = onStart)
-            }
-        }
-        Spacer(Modifier.height(20.dp))
-    }
-    replaceIndex?.let { idx ->
-        val current = list.getOrNull(idx)
-        val replacements = if (current == null) emptyList() else ExerciseAlternatives.forExercise(current.id)
-        AlertDialog(onDismissRequest = { replaceIndex = null },
-            title = { Text("Cambiar ${current?.title ?: "ejercicio"}") },
-            text = {
-                Column(Modifier.heightIn(max = 390.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("Elige un movimiento alternativo antes de iniciar la rutina.")
-                    replacements.forEach { alternative ->
-                        TextButton(onClick = {
-                            onReplace(idx, alternative)
-                            replaceIndex = null
-                        }) { Text(ExerciseCatalog.items[alternative]?.first ?: alternative) }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick={replaceIndex = null}) { Text("Cancelar") } })
-    }
+private fun PlanScreen(
+    list: List<WorkoutExercise>, sport: MotusSport, minutes: Int,
+    ai: Boolean, generating: Boolean, error: String,
+    onBack: () -> Unit, onStart: () -> Unit, onRegenerate: () -> Unit,
+    onSettings: () -> Unit, onReplace: (Int, String) -> Unit
+) {
+    MotusColorRoutinePresentation(
+        list, sport, minutes, ai, generating, error,
+        onBack, onStart, onRegenerate, onSettings, onReplace
+    )
 }
 
 @Composable
