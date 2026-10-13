@@ -295,6 +295,7 @@ private fun MotusApp() {
     }
     val glassCurtain = remember { Animatable(0f) }
     var profile by remember { mutableStateOf(MotusStore.getProfile(ctx)) }
+    var profileEditReturn by rememberSaveable { mutableStateOf("home") }
     var minutes by remember { mutableIntStateOf(MotusStore.gymMinutes(ctx)) }
     var sport by remember { mutableStateOf(MotusSport.fromId(MotusStore.sportId(ctx))) }
     var rest by remember { mutableIntStateOf(MotusStore.restSeconds(ctx)) }
@@ -371,6 +372,10 @@ private fun MotusApp() {
             GpsProgressStore.complete(ctx, startTime)
         }
         MotusStore.logSession(ctx, elapsed)
+        MotusProfileStats.recordSession(
+            ctx, sport.id, elapsed, profile.weightKg,
+            if (sport == MotusSport.GYM) workout.map { it.id } else emptyList()
+        )
         // Keep the received heart-rate samples associated with this workout.
         MotusWearStore.markWorkoutFinished(ctx, startTime)
         version += 1; running = false; sessionActive = false
@@ -462,7 +467,9 @@ private fun MotusApp() {
             "permissions" -> permissionsReturn.ifBlank {
                 if (MotusStore.hasProfile(ctx)) "home" else "profile"
             }
-            "profile" -> if (MotusStore.hasProfile(ctx)) "home" else "profile"
+            "profileOverview" -> "home"
+            "profile" -> if (MotusStore.hasProfile(ctx))
+                profileEditReturn else "profile"
             "session", "settings", "progress", "history", "gym", "done" -> "home"
             else -> "home"
         }
@@ -494,7 +501,7 @@ private fun MotusApp() {
                     onProgress = { screen = "progress" },
                     onHistory = { screen = "history" },
                     onSettings = { screen = "settings" },
-                    onProfile = { screen = "profile" }
+                    onProfile = { screen = "profileOverview" }
                 )
             }
         AnimatedContent(
@@ -574,10 +581,23 @@ private fun MotusApp() {
                 permissionsReturn = ""
             }
             "profile" -> ProfileScreen(profile, onSave = {
-                profile = it; MotusStore.saveProfile(ctx, it); screen = "home"
-            }, onBack = { screen = if (MotusStore.hasProfile(ctx)) "home" else "welcome" })
+                profile = it
+                MotusStore.saveProfile(ctx, it)
+                version += 1
+                screen = profileEditReturn
+            }, onBack = {
+                screen = if (MotusStore.hasProfile(ctx)) profileEditReturn else "welcome"
+            })
+            "profileOverview" -> MotusProfileOverview(
+                profile = profile, refreshKey = version,
+                onBack = { screen = "home" },
+                onEdit = { profileEditReturn = "profileOverview"; screen = "profile" },
+                onProgress = { screen = "progress" },
+                onWorkout = { screen = "gym" }
+            )
             "home" -> HomeScreen(profile, version,
-                onSettings = { screen = "settings" }, onProfile = { screen = "profile" },
+                onSettings = { screen = "settings" },
+                onProfile = { screen = "profileOverview" },
                 onGym = { screen = "gym" },
                 onWeather = { weatherReturn = "home"; screen = "weather" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" })
