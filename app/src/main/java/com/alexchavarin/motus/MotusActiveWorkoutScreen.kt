@@ -54,128 +54,55 @@ private val RosePlum = Color(0xFF382B43)
 private val RoseGlass = Color.White.copy(alpha = .12f)
 private val RoseEdge = Color.White.copy(alpha = .26f)
 
-/** Animated soft-focus aurora inspired by the supplied pastel light studies.
- * The pink/coral glow remains isolated inside MotusHeroTime. */
-/** Android drawable explicitly chosen for the *current series*.
- * Use an exercise illustration where available; otherwise use a sport-specific
- * background instead of showing an unrelated gym movement. */
-private fun motusWorkoutArtwork(exerciseId: String, sport: MotusSport): Int = when {
-    exerciseId in setOf("squat", "goblet_squat", "leg_press", "lunge",
-        "hip_bridge", "leg_curl") -> R.drawable.glass_squat
-    exerciseId in setOf("lat_pulldown", "cable_row", "dumbbell_row") ->
-        R.drawable.glass_lat_pulldown
-    exerciseId in setOf("chest_press", "incline_pushup", "shoulder_press") ->
-        R.drawable.glass_chest_press
-    exerciseId in setOf("biceps_curl", "hammer_curl", "triceps_pushdown",
-        "overhead_triceps", "lateral_raise") -> R.drawable.glass_biceps_curl
-    exerciseId == "bike" || exerciseId.startsWith("cycle_") ->
-        R.drawable.glass_bike
-    exerciseId == "treadmill" || exerciseId == "elliptical" ||
-        exerciseId.startsWith("walk_") || exerciseId.startsWith("run_") ->
-        R.drawable.glass_treadmill
-    exerciseId.startsWith("swim_") -> R.drawable.motus_swim_scene
-    else -> when (sport) {
-        MotusSport.GYM, MotusSport.FREE, MotusSport.AEROBICS, MotusSport.DANCE ->
-            R.drawable.motus_bg_gym
-        MotusSport.WALK, MotusSport.RUN, MotusSport.HIKE ->
-            R.drawable.motus_bg_walk
-        MotusSport.CYCLE -> R.drawable.motus_bg_cycle
-        MotusSport.SWIM -> R.drawable.motus_swim_scene
-        MotusSport.BOX -> R.drawable.motus_bg_box
-        MotusSport.TENNIS, MotusSport.GOLF -> R.drawable.motus_bg_tennis
-    }
+/** A fixed, full-bleed photographic backdrop for the selected MOTUS activity.
+ * It never changes when the next block or set starts. */
+private fun motusActivityPhotoName(sport: MotusSport): String = when (sport) {
+    MotusSport.GYM -> "motus_bg_gym"
+    MotusSport.WALK -> "motus_bg_walk"
+    MotusSport.RUN -> "motus_bg_run"
+    MotusSport.CYCLE -> "motus_bg_cycle"
+    MotusSport.SWIM -> "motus_bg_swim"
+    MotusSport.FREE -> "motus_bg_free"
+    MotusSport.BOX -> "motus_bg_box"
+    MotusSport.HIKE -> "motus_bg_hike"
+    MotusSport.TENNIS -> "motus_bg_tennis"
+    MotusSport.GOLF -> "motus_bg_golf"
+    MotusSport.AEROBICS -> "motus_bg_aerobics"
+    MotusSport.DANCE -> "motus_bg_dance"
 }
 
 @Composable
-private fun MotusSportPhotoBackground(sport: MotusSport, exerciseId: String) {
-    val transition = rememberInfiniteTransition(label = "Aurora MOTUS")
-    val drift by transition.animateFloat(
-        initialValue = -.11f, targetValue = .11f,
-        animationSpec = infiniteRepeatable(tween(11000), RepeatMode.Reverse),
-        label = "Movimiento lento")
-    val breathe by transition.animateFloat(
-        initialValue = .86f, targetValue = 1.08f,
-        animationSpec = infiniteRepeatable(tween(7800), RepeatMode.Reverse),
-        label = "Respiración de luz")
-    val tint = when (sport) {
-        MotusSport.WALK, MotusSport.RUN -> 0
-        else -> 1
+private fun MotusSportPhotoBackground(sport: MotusSport) {
+    val context = LocalContext.current
+    // Dynamic resolution allows the photo ZIP to be installed in GitHub Actions
+    // before Android compilation. If it has not been uploaded, the project can
+    // still build with its older gradient backdrop as a safe placeholder.
+    val photoResource = remember(sport, context) {
+        val name = motusActivityPhotoName(sport)
+        @Suppress("DEPRECATION")
+        val id = context.resources.getIdentifier(name, "drawable", context.packageName)
+        if (id != 0) id else R.drawable.motus_bg_gym
     }
-    val artwork = motusWorkoutArtwork(exerciseId, sport)
     Box(Modifier.fillMaxSize()) {
-        Canvas(Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        // Neutral pearl-blue stage. All color comes from slow, diffuse light.
-        drawRect(Brush.verticalGradient(listOf(
-            Color(0xFF293044), Color(0xFF59617E),
-            Color(0xFF6D6688), Color(0xFF282A42))))
-        fun bloom(x: Float, y: Float, radius: Float, color: Color, alpha: Float) {
-            val center = Offset(w*x, h*y)
-            val r = w*radius*breathe
-            drawCircle(brush = Brush.radialGradient(
-                0f to color.copy(alpha=alpha),
-                .30f to color.copy(alpha=alpha*.76f),
-                .62f to color.copy(alpha=alpha*.27f),
-                1f to Color.Transparent,
-                center=center, radius=r),
-                radius=r, center=center)
-        }
-        // Reference studies: ice-blue, lilac, coral and a touch of warm apricot.
-        bloom(.16f+drift,.18f,.98f,Color(0xFF7DE6FF),.55f)
-        bloom(.86f-drift,.33f,.92f,Color(0xFF9184FF),.64f)
-        bloom(.21f-drift*.55f,.70f,.96f,Color(0xFFC0A4FF),.47f)
-        bloom(.88f+drift*.4f,.75f,.82f,
-            if(tint==0) Color(0xFFFFB6A4) else Color(0xFFFFC5B3),.39f)
-        bloom(.53f+drift*.25f,.56f,.78f,Color(0xFFABC8FF),.24f)
-        // Filmic vignetting preserves legibility and the immersive night mood.
-        drawRect(Brush.verticalGradient(listOf(
-            Color(0xFF171A2A).copy(alpha=.57f),
-            Color(0xFF22243A).copy(alpha=.10f),
-            Color.Transparent,
-            Color(0xFF171629).copy(alpha=.64f))))
-    }
-
-        // Images are explicitly bound to the active exercise, not merely the sport.
-        // Crossfade on series changes without resetting the workout timer.
-        androidx.compose.animation.Crossfade(
-            targetState = artwork,
-            animationSpec = tween(durationMillis = 850),
-            label = "Ilustración del ejercicio"
-        ) { drawable ->
-            Image(
-                painter = painterResource(drawable),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize().alpha(
-                    if (drawable == R.drawable.motus_swim_scene) .74f else .59f
-                ),
-                contentScale = ContentScale.Fit
-            )
-        }
-        // The few sports awaiting dedicated illustrations have a recognizable
-        // pictogram over their local color artwork, never a mismatched exercise.
-        if (artwork in setOf(
-                R.drawable.motus_bg_gym, R.drawable.motus_bg_box,
-                R.drawable.motus_bg_tennis, R.drawable.motus_bg_walk,
-                R.drawable.motus_bg_cycle
-            )
-        ) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = MotusSportSymbol.forSport(sport),
-                    contentDescription = null,
-                    tint = RoseWhite.copy(alpha = .25f),
-                    modifier = Modifier.size(260.dp)
+        // Full screen behind status/navigation bars, cards and clock, not just
+        // the timer's center. Crop keeps portrait photography edge-to-edge.
+        Image(
+            painter = painterResource(photoResource),
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop
+        )
+        // Subtle cinematic shade for white type. Never tint the photo pink.
+        Box(
+            Modifier.fillMaxSize().background(
+                Brush.verticalGradient(
+                    0f to Color(0xFF101525).copy(alpha = .43f),
+                    .27f to Color(0xFF101525).copy(alpha = .12f),
+                    .56f to Color(0xFF101525).copy(alpha = .29f),
+                    1f to Color(0xFF0C1020).copy(alpha = .71f)
                 )
-            }
-        }
-        // Foreground readability on both phone and tablet. The coral halo
-        // is independent and remains inside MotusHeroTime.
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-            Color(0xFF0C1020).copy(alpha = .33f),
-            Color(0xFF12192A).copy(alpha = .16f),
-            Color(0xFF0A0E20).copy(alpha = .62f)
-        ))))
+            )
+        )
     }
 }
 
@@ -302,7 +229,7 @@ fun MotusActiveWorkoutScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        MotusSportPhotoBackground(sport, ex.exerciseIdForSet((set - 1).coerceAtLeast(0)))
+        MotusSportPhotoBackground(sport)
 
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
