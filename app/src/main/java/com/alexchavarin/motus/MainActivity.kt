@@ -1118,6 +1118,13 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
         Triple("settings", Icons.Rounded.Settings, "Ajustes")
     )
     val pal = MotusStyle.current
+    val navTint = when (selected) {
+        "home" -> MotusVisual.Heart
+        "gym" -> MotusVisual.Exercise
+        "progress" -> MotusVisual.Insight
+        "history" -> MotusVisual.Route
+        else -> pal.text.copy(alpha = .75f)
+    }
     val activeIndex = pages.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     val opticCenter by animateFloatAsState(
         targetValue = activeIndex / (pages.size - 1f).coerceAtLeast(1f),
@@ -1133,7 +1140,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
             Color.White.copy(alpha = .78f),
             pal.info.copy(alpha = .44f),
             Color.White.copy(alpha = .36f),
-            pal.action.copy(alpha = .43f),
+            navTint.copy(alpha = .44f),
             Color.White.copy(alpha = .70f)))),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp)
             .drawBehind {
@@ -1142,7 +1149,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                     brush = Brush.horizontalGradient(listOf(
                         pal.info.copy(alpha = .034f),
                         Color.White.copy(alpha = .010f),
-                        pal.action.copy(alpha = .035f))),
+                        navTint.copy(alpha = .048f))),
                     cornerRadius = corner
                 )
                 val cx = size.width * (.10f + opticCenter * .80f)
@@ -1153,7 +1160,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                             Color.Transparent,
                             pal.glow.copy(alpha = .065f),
                             Color.White.copy(alpha = .095f),
-                            pal.info.copy(alpha = .055f),
+                            navTint.copy(alpha = .065f),
                             Color.Transparent),
                         startX = cx - radius,
                         endX = cx + radius),
@@ -1164,7 +1171,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                         Color.White.copy(alpha = .35f),
                         pal.info.copy(alpha = .23f),
                         Color.White.copy(alpha = .60f),
-                        pal.action.copy(alpha = .21f),
+                        navTint.copy(alpha = .30f),
                         Color.White.copy(alpha = .36f))),
                     start = Offset(25.dp.toPx(), 1.5.dp.toPx()),
                     end = Offset(size.width - 25.dp.toPx(), 1.5.dp.toPx()),
@@ -1179,12 +1186,19 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                     "history" -> onHistory; else -> onSettings
                 }
                 val active = selected == id
+                val itemAccent = when (id) {
+                    "home" -> MotusVisual.Heart
+                    "gym" -> MotusVisual.Exercise
+                    "progress" -> MotusVisual.Insight
+                    "history" -> MotusVisual.Route
+                    else -> pal.text.copy(alpha = .85f)
+                }
                 val surfaceColor by animateColorAsState(
-                    if (active) MotusStyle.current.action.copy(alpha = .13f) else Color.Transparent,
+                    if (active) itemAccent.copy(alpha = .11f) else Color.Transparent,
                     animationSpec = tween(240), label = "Fondo de $title"
                 )
                 val iconTint by animateColorAsState(
-                    if (active) MotusStyle.current.action
+                    if (active) itemAccent
                     else MotusStyle.current.text.copy(alpha = .68f),
                     animationSpec = tween(230), label = "Icono de $title"
                 )
@@ -1201,7 +1215,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
                     .padding(vertical = 7.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(icon, title, tint = iconTint, modifier = Modifier.size(23.dp))
-                    Text(title, color = if (active) MotusStyle.current.action
+                    Text(title, color = if (active) itemAccent
                         else MotusStyle.current.text.copy(alpha = .75f),
                         fontSize = 10.sp, maxLines = 1,
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)

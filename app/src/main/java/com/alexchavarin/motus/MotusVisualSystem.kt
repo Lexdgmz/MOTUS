@@ -33,6 +33,9 @@ object MotusVisual {
     val Warning = Color(0xFFFDB827)
     val Error = Color(0xFFE03A3E)
 
+    val Heart = Color(0xFFFF2D55)
+    val Time = Color(0xFFFF4D87)
+    val Exercise = Color(0xFF009DDC)
     val Ready = Color(0xFF61BB46)
     val Caution = Color(0xFFFDB827)
     val Destructive = Color(0xFFE03A3E)

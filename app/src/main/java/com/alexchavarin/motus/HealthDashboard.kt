@@ -212,20 +212,27 @@ fun HealthDashboardPhone(
         verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
-            Column {
-                Text("MOTUS", color = MotusVisual.Orange,
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("MOTUS", color = MotusVisual.Heart,
                     fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("Resumen", color = pal.text, fontSize = 35.sp, fontWeight = FontWeight.Bold)
+                Text("Resumen", color = pal.text,
+                    fontSize = 35.sp, fontWeight = FontWeight.Bold)
             }
-            MotusPortraitAvatar(tablet = false, onClick = onProfile)
+            Surface(shape = RoundedCornerShape(16.dp),
+                color = if (pal.lightStatusIcons) Color.White else pal.middle,
+                border = BorderStroke(1.dp, pal.text.copy(alpha = .09f))) {
+                Text("Hoy", Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
+                    color = pal.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
+        MotusCrystalAvatar(tablet = false, onProfile = onProfile)
         MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text,
                 fontSize = 21.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = onSettings) {
-                Text("Personalizar", color = MotusVisual.Orange)
+                Text("Personalizar", color = MotusVisual.Heart)
             }
         }
         DashboardActivity(activity, healthAuthorized, healthAvailable, sensorsGranted,
@@ -258,19 +265,27 @@ fun HealthDashboardTablet(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("MOTUS", color = MotusVisual.Heart,
+                    fontSize = 12.sp, letterSpacing = 2.sp, fontWeight = FontWeight.Bold)
                 Text("Resumen", color = pal.text, fontSize = 34.sp,
                     fontWeight = FontWeight.Bold)
                 Text("Hola, " + profile.name + " · Tu salud y movimiento",
                     color = pal.text.copy(alpha = .65f), fontSize = 13.sp)
             }
-            MotusPortraitAvatar(tablet = true, onClick = onProfile)
+            Surface(shape = RoundedCornerShape(16.dp),
+                color = if (pal.lightStatusIcons) Color.White else pal.middle,
+                border = BorderStroke(1.dp, pal.text.copy(alpha = .09f))) {
+                Text("Hoy", Modifier.padding(horizontal = 17.dp, vertical = 10.dp),
+                    color = pal.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
         }
+        MotusCrystalAvatar(tablet = true, onProfile = onProfile)
         MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text, fontSize = 21.sp,
                 fontWeight = FontWeight.Bold)
-            TextButton(onClick = onSettings) { Text("Personalizar", color = MotusVisual.Orange) }
+            TextButton(onClick = onSettings) { Text("Personalizar", color = MotusVisual.Heart) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.weight(1.15f)) {
