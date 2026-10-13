@@ -200,52 +200,19 @@ fun HealthDashboardPhone(
     profile: FitnessProfile, sessions: Int, activity: DayActivity?,
     healthAuthorized: Boolean, healthAvailable: Boolean, sensorsGranted: Boolean,
     onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit,
-    onWeather: () -> Unit,
+    onWeather: () -> Unit, onGallery: () -> Unit,
     onHistory: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
 ) {
-    val pal = MotusStyle.current
-    Column(Modifier.fillMaxSize().background(
-            if (pal.lightStatusIcons) MotusVisual.SoftMist else pal.top)
-        .systemBarsPadding().verticalScroll(rememberScrollState())
-        .padding(horizontal = 20.dp).padding(top = 12.dp, bottom = 146.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("MOTUS", color = MotusVisual.Heart,
-                    fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("Resumen", color = pal.text,
-                    fontSize = 35.sp, fontWeight = FontWeight.Bold)
-            }
-            Surface(shape = RoundedCornerShape(16.dp),
-                color = if (pal.lightStatusIcons) Color.White else pal.middle,
-                border = BorderStroke(1.dp, pal.text.copy(alpha = .09f))) {
-                Text("Hoy", Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
-                    color = pal.text, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-            }
-        }
-        MotusProfileHero(profile = profile, onClick = onProfile, tablet = false)
-        MotusHomeAtAGlance(
-            profile = profile, sessions = sessions, activity = activity,
-            healthAvailable = healthAvailable, healthAuthorized = healthAuthorized,
-            sensorPermission = sensorsGranted, onWeather = onWeather,
-            onConnectHealth = onConnectHealth, onSensorPermission = onSensorPermission,
-            onRefresh = onRefresh, onGym = onGym, onProgress = onProgress
-        )
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Datos anclados", color = pal.text,
-                fontSize = 21.sp, fontWeight = FontWeight.Bold)
-            TextButton(onClick = onSettings) {
-                Text("Personalizar", color = MotusVisual.Heart)
-            }
-        }
-        DashboardHeart()
-        DashboardGps(onHistory)
-        DashboardMusic()
-        Spacer(Modifier.height(8.dp))
-    }
+    MotusHomePhaseA(
+        profile = profile, sessions = sessions, activity = activity,
+        healthAuthorized = healthAuthorized, healthAvailable = healthAvailable,
+        sensorsGranted = sensorsGranted,
+        onProfile = onProfile, onGym = onGym, onProgress = onProgress,
+        onWeather = onWeather, onGallery = onGallery,
+        onHistory = onHistory, onSettings = onSettings, onRefresh = onRefresh,
+        onConnectHealth = onConnectHealth, onSensorPermission = onSensorPermission
+    )
 }
 
 /**
