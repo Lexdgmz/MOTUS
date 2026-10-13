@@ -47,7 +47,7 @@ fun MotusCountdownRuler(
             val width = (size.width - padding*2).coerceAtLeast(1f)
             val marker = padding + width * animated
             drawRoundRect(brush = Brush.horizontalGradient(listOf(
-                pal.secondary.copy(alpha = .08f), pal.action.copy(alpha = .17f),
+                pal.secondary.copy(alpha = .08f), MotusVisual.Time.copy(alpha = .17f),
                 pal.secondary.copy(alpha = .08f))),
                 topLeft = Offset(0f,cy-segmentHeight/2f),
                 size = Size(size.width,segmentHeight),
@@ -59,17 +59,17 @@ fun MotusCountdownRuler(
                 val h = (if (compact) (if (i % 2 == 0) 20 else 13)
                     else (if (i % 2 == 0) 28 else 18)).dp.toPx()
                 drawLine(
-                    if (active) pal.action else pal.text.copy(
+                    if (active) MotusVisual.Time else pal.text.copy(
                         alpha = if (x < marker) .46f else .24f),
                     Offset(x,cy-h/2f),Offset(x,cy+h/2f),
                     strokeWidth = (if(active) 3.5.dp else 1.5.dp).toPx(),
                     cap = StrokeCap.Round)
             }
             drawCircle(Brush.radialGradient(
-                listOf(pal.action.copy(alpha=.24f),pal.action.copy(alpha=0f)),
+                listOf(MotusVisual.Time.copy(alpha=.24f),MotusVisual.Time.copy(alpha=0f)),
                 center=Offset(marker,cy),radius=20.dp.toPx()),
                 radius=20.dp.toPx(),center=Offset(marker,cy))
-            drawRoundRect(color=pal.action,
+            drawRoundRect(color=MotusVisual.Time,
                 topLeft=Offset(marker-2.5.dp.toPx(),cy-(if (compact) 18.dp else 27.dp).toPx()),
                 size=Size(5.dp.toPx(),(if (compact) 36.dp else 54.dp).toPx()),
                 cornerRadius=androidx.compose.ui.geometry.CornerRadius(5.dp.toPx()))

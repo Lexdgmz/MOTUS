@@ -42,7 +42,7 @@ fun MotusTrainingDashboard(
             .padding(bottom = if (tablet) 42.dp else 146.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("MOTUS / ENTRENAR", color = pal.action,
+        Text("MOTUS / ENTRENAR", color = MotusVisual.Exercise,
             fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         Text("Entrenar", color = pal.text, fontSize = 33.sp,
             fontWeight = FontWeight.Bold, lineHeight = 37.sp)
@@ -61,10 +61,10 @@ fun MotusTrainingDashboard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Box(Modifier.size(60.dp).background(
-                    pal.action.copy(alpha = .10f), RoundedCornerShape(20.dp)),
+                    MotusVisual.Exercise.copy(alpha = .10f), RoundedCornerShape(20.dp)),
                     contentAlignment = Alignment.Center) {
                     Icon(MotusSportSymbol.forSport(sport), "Actividad seleccionada",
-                        tint = pal.action, modifier = Modifier.size(33.dp))
+                        tint = MotusVisual.Exercise, modifier = Modifier.size(33.dp))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("Actividad seleccionada", color = pal.text.copy(alpha = .62f),
@@ -99,7 +99,7 @@ fun MotusTrainingDashboard(
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.Timer, contentDescription = null,
-                    tint = pal.action, modifier = Modifier.size(21.dp))
+                    tint = MotusVisual.Exercise, modifier = Modifier.size(21.dp))
                 Text("Duración", color = pal.text, fontSize = 20.sp,
                     fontWeight = FontWeight.Bold)
             }
@@ -115,7 +115,7 @@ fun MotusTrainingDashboard(
         if (error.isNotEmpty()) Text(error, color = pal.danger, fontSize = 13.sp)
         Button(onClick = onNext, modifier = Modifier.fillMaxWidth().height(56.dp),
             shape = RoundedCornerShape(20.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = pal.action,
+            colors = ButtonDefaults.buttonColors(containerColor = MotusVisual.Exercise,
                 contentColor = Color.White)) {
             Text(if (sport.trackingOnly) "Comenzar seguimiento" else "Ver mi rutina de hoy",
                 fontWeight = FontWeight.SemiBold, fontSize = 15.sp)

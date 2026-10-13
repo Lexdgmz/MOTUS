@@ -161,7 +161,7 @@ fun MotusTimePicker(
             drawRoundRect(
                 brush = Brush.horizontalGradient(listOf(
                     palette.secondary.copy(alpha = .08f),
-                    palette.action.copy(alpha = .17f),
+                    MotusVisual.Time.copy(alpha = .17f),
                     palette.secondary.copy(alpha = .08f)
                 )),
                 topLeft = Offset(0f, centerY - 17.dp.toPx()),
@@ -175,7 +175,7 @@ fun MotusTimePicker(
                 val height = (if (i % 2 == 0) 30f else 18f).dp.toPx()
                 val active = abs(i - animatedIndex) < .55f
                 drawLine(
-                    if (active) palette.action else palette.text.copy(alpha = .58f * emphasis),
+                    if (active) MotusVisual.Time else palette.text.copy(alpha = .58f * emphasis),
                     Offset(x, centerY - height / 2f),
                     Offset(x, centerY + height / 2f),
                     strokeWidth = (if (active) 4.dp else 2.dp).toPx(),
@@ -185,12 +185,12 @@ fun MotusTimePicker(
             val glowRadius = 19.dp.toPx()
             drawCircle(
                 brush = Brush.radialGradient(listOf(
-                    palette.action.copy(alpha = .22f), palette.action.copy(alpha = 0f)
+                    MotusVisual.Time.copy(alpha = .22f), MotusVisual.Time.copy(alpha = 0f)
                 ), center = Offset(centerX, centerY), radius = glowRadius),
                 center = Offset(centerX, centerY), radius = glowRadius
             )
             drawRoundRect(
-                color = palette.action,
+                color = MotusVisual.Time,
                 topLeft = Offset(centerX - 2.5.dp.toPx(), centerY - 27.dp.toPx()),
                 size = Size(5.dp.toPx(), 54.dp.toPx()),
                 cornerRadius = androidx.compose.ui.geometry.CornerRadius(5.dp.toPx())
@@ -215,11 +215,11 @@ fun MotusTimePicker(
                             modifier = Modifier.weight(1f),
                             onClick = { setValue(quick) },
                             shape = RoundedCornerShape(50),
-                            color = if (quick == selected) palette.action.copy(alpha = .24f)
+                            color = if (quick == selected) MotusVisual.Time.copy(alpha = .24f)
                                 else palette.glass.copy(alpha = if (palette.oled) .08f
                                 else if (palette.lightStatusIcons) .96f else .2f),
                             border = BorderStroke(1.dp,
-                                if (quick == selected) palette.action
+                                if (quick == selected) MotusVisual.Time
                                 else palette.glassEdge.copy(alpha = .48f))
                         ) {
                             Text(if (quick >= 60 && quick % 60 == 0) (quick / 60).toString() + "h"

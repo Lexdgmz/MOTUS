@@ -191,7 +191,8 @@ private fun MotusButton(title: String, modifier: Modifier = Modifier,
         }, shape = RoundedCornerShape(100.dp),
         colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = foreground,
             disabledContainerColor = MotusStyle.current.glass.copy(alpha = .3f), disabledContentColor = WHITE)) {
-        Text(title, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+        Text(title, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+            fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp)
     }
 }
 
@@ -482,6 +483,10 @@ private fun MotusApp() {
     val razrExternal = compactWindow &&
         android.os.Build.MANUFACTURER.contains("motorola", ignoreCase = true) &&
         android.os.Build.MODEL.contains("razr", ignoreCase = true)
+    val phoneDock = !razrExternal &&
+        LocalConfiguration.current.screenWidthDp < 840 &&
+        screen != "welcome" && screen != "permissions" &&
+        (screen != "profile" || MotusStore.hasProfile(ctx))
     MotusBackdrop {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&
@@ -505,7 +510,8 @@ private fun MotusApp() {
                 )
             }
         AnimatedContent(
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = Modifier.weight(1f).fillMaxHeight()
+                .padding(bottom = if (phoneDock) 90.dp else 0.dp),
             targetState = screen,
             transitionSpec = {
                 (fadeIn(tween(300, easing = FastOutSlowInEasing)) +
@@ -685,9 +691,7 @@ private fun MotusApp() {
         }
         }
         }
-        if (screen != "welcome" && screen != "permissions" && !razrExternal &&
-            LocalConfiguration.current.screenWidthDp < 840 &&
-            (screen != "profile" || MotusStore.hasProfile(ctx))) {
+        if (phoneDock) {
             Box(Modifier.align(Alignment.BottomCenter)
                 .widthIn(max = 1050.dp).fillMaxWidth()
                 .navigationBarsPadding().padding(bottom = 8.dp)) {
@@ -1378,7 +1382,7 @@ private fun PlanScreen(list: List<WorkoutExercise>, sport: MotusSport, minutes: 
 @Composable
 private fun CircularCountdown(seconds: Int, total: Int, isRest: Boolean) {
     val fraction = (seconds.toFloat() / total.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val c = if (isRest) BLUE else if (seconds <= 10) CORAL else ORANGE
+    val c = MotusVisual.Time
     Box(Modifier.size(260.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             drawCircle(WHITE.copy(alpha = .12f), style = Stroke(16.dp.toPx()))
@@ -1430,13 +1434,13 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                 if (!sport.trackingOnly)
                     Text("SIGUIENTE · $nextExercise", color = WHITE.copy(alpha=.85f), fontSize=12.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MotusButton(if (running) "Pausar" else "Continuar", Modifier.weight(1f),
+                    MotusButton(if (running) "Pausar" else "Continuar", Modifier.weight(1f).heightIn(min = 70.dp),
                         color = MotusStyle.current.glass.copy(alpha=.30f), foreground=WHITE,
                         onClick=onPause)
                     MotusButton(if (sport.trackingOnly) "Finalizar actividad"
-                        else if (rest) "Siguiente" else "Completar serie", Modifier.weight(1f),
-                        color=MotusStyle.current.action,
-                        foreground=MotusStyle.current.onLight, onClick=onSkip)
+                        else if (rest) "Siguiente" else "Completar serie", Modifier.weight(1f).heightIn(min = 70.dp),
+                         color = MotusVisual.Exercise,
+                         foreground = Color.White, onClick = onSkip)
                 }
                 if (!rest && !sport.trackingOnly) TextButton(onClick=onSkipExercise, modifier=Modifier.fillMaxWidth()) {
                     Text("Saltar este ejercicio →", color=WHITE)
@@ -1464,7 +1468,7 @@ private fun MinimalTimeRuler(seconds: Int, total: Int) {
             val center = size.width * movement
             val x = i * step
             val active = kotlin.math.abs(x-center) < step * 1.2f
-            drawLine(if(active) MotusStyle.current.action else MotusStyle.current.text.copy(alpha=.30f),
+            drawLine(if(active) MotusVisual.Time else MotusStyle.current.text.copy(alpha=.30f),
                 Offset(x, if(active) 5f else 15f), Offset(x, size.height-(if(active) 5f else 15f)),
                 strokeWidth=if(active) 5.dp.toPx() else 2.dp.toPx(), cap=StrokeCap.Round)
         }

@@ -47,11 +47,11 @@ fun MotusSportPill(
         onClick = { haptic(MotusHapticEvent.SELECT); onClick() },
         interactionSource = interaction,
         shape = RoundedCornerShape(20.dp),
-        color = if (selected) palette.action.copy(alpha = if (palette.oled) .23f else .12f)
+        color = if (selected) MotusVisual.Exercise.copy(alpha = if (palette.oled) .23f else .12f)
             else if (palette.lightStatusIcons) androidx.compose.ui.graphics.Color.White
                 else palette.glass.copy(alpha = .11f),
         border = BorderStroke(if (selected) 1.5.dp else 1.dp,
-            if (selected) palette.action.copy(alpha = .72f)
+            if (selected) MotusVisual.Exercise.copy(alpha = .72f)
             else if (palette.lightStatusIcons) androidx.compose.ui.graphics.Color(0xFFE8EAF0)
             else palette.glassEdge.copy(alpha = .28f))
     ) {
@@ -60,13 +60,13 @@ fun MotusSportPill(
             horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (selected) palette.action.copy(alpha = .13f)
-                    else palette.action.copy(alpha = .065f)
+                color = if (selected) MotusVisual.Exercise.copy(alpha = .13f)
+                    else MotusVisual.Exercise.copy(alpha = .065f)
             ) {
                 Box(Modifier.size(37.dp), contentAlignment = Alignment.Center) {
                     Icon(MotusSportSymbol.forSport(sport), contentDescription = null,
-                        tint = if (selected) palette.action
-                            else palette.action.copy(alpha = .84f),
+                        tint = if (selected) MotusVisual.Exercise
+                            else MotusVisual.Exercise.copy(alpha = .84f),
                         modifier = Modifier.size(22.dp))
                 }
             }
