@@ -17,8 +17,8 @@ object MotusVisual {
     val Ink = Color(0xFF111318)
     val Graphite = Color(0xFF5F6673)
     val Muted = Color(0xFF97A0AD)
-    val Orange = Color(0xFFFF6A1A)
-    val Apricot = Color(0xFFFFA24C)
+    val Orange = Color(0xFFF5821F)
+    val Apricot = Color(0xFFFDB827)
     val SoftAmber = Color(0xFFFFD3A8)
     val AuroraPink = Color(0xFFF8C6D8)
     val AuroraLilac = Color(0xFFD8D2FF)
@@ -26,12 +26,17 @@ object MotusVisual {
     val AuroraMint = Color(0xFFD8F3E8)
 
     val Activity = Orange
-    val Sleep = Color(0xFF6C63FF)
+    val Sleep = Color(0xFF963D97)
     val Mood = Color(0xFF2ED3C6)
-    val Route = Color(0xFF2A84FF)
-    val Nutrition = Color(0xFF52B36A)
-    val Warning = Color(0xFFFFB84D)
-    val Error = Color(0xFFE85D75)
+    val Route = Color(0xFF009DDC)
+    val Nutrition = Color(0xFF61BB46)
+    val Warning = Color(0xFFFDB827)
+    val Error = Color(0xFFE03A3E)
+
+    val Ready = Color(0xFF61BB46)
+    val Caution = Color(0xFFFDB827)
+    val Destructive = Color(0xFFE03A3E)
+    val Insight = Color(0xFF963D97)
 
     val CardShape = RoundedCornerShape(24.dp)
     val PillShape = RoundedCornerShape(100.dp)
