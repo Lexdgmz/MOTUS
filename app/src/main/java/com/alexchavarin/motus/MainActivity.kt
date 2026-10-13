@@ -482,6 +482,7 @@ private fun MotusApp() {
             }, onBack = { screen = if (MotusStore.hasProfile(ctx)) "home" else "welcome" })
             "home" -> HomeScreen(profile, version,
                 onSettings = { screen = "settings" }, onProfile = { screen = "profile" },
+                onGym = { screen = "gym" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" })
             "gym" -> GymScreen(minutes, sport, onWeather = { screen = "weather" }, onSport = {
                 sport = it; MotusStore.saveSport(ctx, it.id)
@@ -564,7 +565,9 @@ private fun MotusApp() {
         }
         }
         }
-        if (screen != "welcome" && screen != "permissions" && (screen != "profile" || MotusStore.hasProfile(ctx))) {
+        if (screen != "welcome" && screen != "permissions" &&
+            !(screen == "home" && LocalConfiguration.current.screenWidthDp >= 840) &&
+            (screen != "profile" || MotusStore.hasProfile(ctx))) {
             Box(Modifier.align(Alignment.BottomCenter)
                 .widthIn(max = 1050.dp).fillMaxWidth()
                 .navigationBarsPadding().padding(bottom = 8.dp)) {
@@ -890,7 +893,7 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
 @Composable
 private fun HomeScreen(p: FitnessProfile, version: Int,
     onSettings: () -> Unit,
-    onProfile: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit) {
+    onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit) {
     val ctx = LocalContext.current
     val sessions = remember(version) { MotusStore.sessions(ctx) }
     val photo = File(ctx.filesDir, "avatar.jpg")
@@ -928,103 +931,29 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
     }
     val currentDay = if ((healthDay?.steps ?: 0L) > 0 || (healthDay?.km ?: 0.0) > 0.0)
         healthDay else sensorData
-    val light = MotusStyle.current.lightStatusIcons
-    val oledBlend by animateFloatAsState(
-        targetValue = if (MotusStyle.current.oled) 1f else 0f,
-        animationSpec = tween(durationMillis = 520),
-        label = "Transición del retrato a OLED"
-    )
+
+    val connectHealth = { healthLauncher.launch(MotusHealth.permissions) }
+    val enableSteps = { sensorLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION) }
     if (LocalConfiguration.current.screenWidthDp >= 840) {
-        WideHomeScreen(profile = p, bitmap = bitmap, sessions = sessions, activity = currentDay,
+        HealthDashboardTablet(
+            profile = p, sessions = sessions, activity = currentDay,
             healthAuthorized = healthAuthorized, healthAvailable = MotusHealth.available(ctx),
             sensorsGranted = sensorAllowed,
-            onProfile = onProfile, onProgress = onProgress, onHistory = onHistory,
-            onRefresh = { refresh++ },
-            onConnectHealth = { healthLauncher.launch(MotusHealth.permissions) },
-            onSensorPermission = { sensorLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION) })
-        return
-    }
-    Box(Modifier.fillMaxSize()) {
-        // Render precisely the SAME image, alignment, scale and crop in both modes.
-        // Only the overlay luminosity changes. Never constrain the picture height.
-        if (bitmap != null) {
-            Image(bitmap.asImageBitmap(), "Fotografía personal de fondo",
-                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        } else {
-            Image(painterResource(R.drawable.glass_biceps_curl), "Silueta deportiva de cristal",
-                Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        }
-        if (oledBlend < .99f) {
-            MovingPortraitSheen()
-        }
-        Box(Modifier.fillMaxSize().alpha(1f - oledBlend)
-            .background(Brush.verticalGradient(listOf(
-                MotusStyle.current.top.copy(alpha = if (light) .79f else .65f),
-                MotusStyle.current.middle.copy(alpha = if (light) .64f else .48f),
-                MotusStyle.current.bottom.copy(alpha = if (light) .86f else .88f)))))
-        Box(Modifier.fillMaxSize().alpha(oledBlend)
-            .background(Brush.verticalGradient(
-                colorStops = arrayOf(
-                    0f to Color.Black.copy(alpha = .25f),
-                    .35f to Color.Black.copy(alpha = .53f),
-                    .72f to Color.Black.copy(alpha = .88f),
-                    1f to Color.Black
-                )
-            )))
-        Box(Modifier.fillMaxSize().systemBarsPadding()) {
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(bottom = 220.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 16.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("MOTUS", color = WHITE, fontSize = 27.sp, fontWeight = FontWeight.Light,
-                    letterSpacing = 4.sp)
-                IconButton(onClick = onProfile, modifier = Modifier.background(
-                    MotusStyle.current.glass.copy(alpha = .35f), CircleShape)) {
-                    Icon(Icons.Default.Edit, "Editar foto y perfil", tint = WHITE)
-                }
-            }
-            Spacer(Modifier.height(105.dp))
-            Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                MotusWearPanel(compact = true)
-                Glass(Modifier.fillMaxWidth()) {
-                    Text("RESUMEN GENERAL", color = WHITE, letterSpacing = 2.sp, fontSize = 19.sp,
-                        fontWeight = FontWeight.Light)
-                    Text("¡Hola, ${p.name}!", color = WHITE.copy(alpha = .88f), fontSize = 16.sp)
-                    Text("PASOS HOY", color = WHITE.copy(alpha = .70f), fontSize = 11.sp)
-                    Text(currentDay?.steps?.toString() ?: "Sin datos", color = WHITE,
-                        fontSize = 38.sp, fontWeight = FontWeight.Light)
-                    Text("DISTANCIA RECORRIDA", color = WHITE.copy(alpha = .70f), fontSize = 11.sp)
-                    Text(currentDay?.km?.let { String.format(Locale.getDefault(), "%.2f km", it) }
-                        ?: "Sin datos", color = WHITE, fontSize = 30.sp, fontWeight = FontWeight.Light)
-                    Text(currentDay?.let {
-                        "Fuente: ${it.source}" + if (it.estimatedDistance) " · distancia estimada" else ""
-                    } ?: "Conecta Health Connect o permite el contador de pasos", color = WHITE.copy(alpha=.70f), fontSize = 11.sp)
-                    if (!healthAuthorized && MotusHealth.available(ctx)) {
-                            MotusButton("Conectar Health Connect", Modifier.fillMaxWidth(),
-                                color = MotusStyle.current.action, foreground = MotusStyle.current.onLight) {
-                                healthLauncher.launch(MotusHealth.permissions)
-                            }
-                    }
-                    if (currentDay == null) {
-                        if (!sensorAllowed) {
-                            TextButton(onClick = { sensorLauncher.launch(Manifest.permission.ACTIVITY_RECOGNITION) }) {
-                                Text("Permitir sensor de pasos", color = WHITE)
-                            }
-                        } else if (!sensorEnabled) Text("Sensor de pasos no disponible en este equipo.",
-                            color = WHITE.copy(alpha = .74f), fontSize = 12.sp)
-                    }
-                    TextButton(onClick = { refresh++ }) { Text("Actualizar actividad ↻", color = WHITE) }
-                    Divider(color = WHITE.copy(alpha = .20f))
-                    Text("OBJETIVO", color = WHITE.copy(alpha = .70f), fontSize = 11.sp)
-                    Text(p.goal.uppercase(), color = WHITE, fontSize = 23.sp, fontWeight = FontWeight.Light)
-                    Text("$sessions rutinas completadas", color = WHITE, fontSize = 18.sp)
-                    Text("Tu próxima actividad te espera en Entrenar.",
-                        color = WHITE.copy(alpha = .78f), fontSize = 12.sp)
-                }
-            }
-            }
-        }
+            onProfile = onProfile, onGym = onGym, onProgress = onProgress,
+            onHistory = onHistory, onSettings = onSettings,
+            onRefresh = { refresh++ }, onConnectHealth = connectHealth,
+            onSensorPermission = enableSteps
+        )
+    } else {
+        HealthDashboardPhone(
+            profile = p, sessions = sessions, activity = currentDay,
+            healthAuthorized = healthAuthorized, healthAvailable = MotusHealth.available(ctx),
+            sensorsGranted = sensorAllowed,
+            onProfile = onProfile, onGym = onGym, onProgress = onProgress,
+            onHistory = onHistory, onSettings = onSettings,
+            onRefresh = { refresh++ }, onConnectHealth = connectHealth,
+            onSensorPermission = enableSteps
+        )
     }
 }
 
@@ -1057,7 +986,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
     Surface(shape = RoundedCornerShape(36.dp),
         color = MotusStyle.current.glass.copy(alpha =
             if (MotusStyle.current.oled) .10f
-            else if (MotusStyle.current.lightStatusIcons) .32f else .13f),
+            else if (MotusStyle.current.lightStatusIcons) .94f else .13f),
         border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha=.45f)),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 15.dp)) {
         Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
