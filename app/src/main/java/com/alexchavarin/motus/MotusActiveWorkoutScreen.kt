@@ -4,7 +4,6 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -25,10 +24,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalConfiguration
@@ -40,66 +41,170 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
+import kotlin.math.cos
+import kotlin.math.sin
 
-private val Pearl = Color.White
-private val Frost = Color.White.copy(alpha = .15f)
-private val FrostEdge = Color.White.copy(alpha = .27f)
-private val RoseInk = Color(0xFF713454)
-private val Shell = RoundedCornerShape(28.dp)
+private val RoseWhite = Color.White
+private val RosePlum = Color(0xFF723654)
+private val RoseGlass = Color.White.copy(alpha = .19f)
+private val RoseEdge = Color.White.copy(alpha = .35f)
 
-/** Cinematic procedural ambience. The pulse is slow, subtle and stops changing if paused. */
+/**
+ * Block D 5.0.7: layered ambient color and organic translucent ribbon.
+ * No downloads, background photo permissions, external texture or fake sensor data.
+ * All effects are local Compose Canvas drawings and a subtle breathing animation.
+ */
 @Composable
-private fun MotusRoseAtmosphere(rest: Boolean, running: Boolean) {
-    val slow = rememberInfiniteTransition(label = "Luz ambiental MOTUS")
-    val breath by slow.animateFloat(
-        initialValue = -.06f, targetValue = .06f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6000), repeatMode = RepeatMode.Reverse),
-        label = "Respiración cromática")
-    val shift = if (running) breath else 0f
+private fun MotusCinematicBackdrop(rest: Boolean, running: Boolean) {
+    val transition = rememberInfiniteTransition(label = "Ambiente líquido")
+    val pulse by transition.animateFloat(
+        initialValue = -.035f, targetValue = .035f,
+        animationSpec = infiniteRepeatable(tween(7500), RepeatMode.Reverse),
+        label = "Luz de fondo")
+    val p = if (running) pulse else 0f
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         drawRect(brush = Brush.verticalGradient(
-            colors = if (rest) listOf(
-                Color(0xFF473042), Color(0xFF9D3E64),
-                Color(0xFFE7507B), Color(0xFF653D58))
-            else listOf(
-                Color(0xFF332D40), Color(0xFF9E436A),
-                Color(0xFFDE4C7E), Color(0xFF493248))
+            if (rest) listOf(
+                Color(0xFF362837), Color(0xFF91465E),
+                Color(0xFFE86987), Color(0xFFAC5275),
+                Color(0xFF38273C)
+            ) else listOf(
+                Color(0xFF2E2635), Color(0xFF84405B),
+                Color(0xFFE9517D), Color(0xFFBF5F80),
+                Color(0xFF322439)
+            )
         ))
-        fun halo(x: Float, y: Float, r: Float, color: Color, opacity: Float) {
-            val p = Offset(w * x, h * y)
+        fun haze(x: Float, y: Float, r: Float, c: Color, alpha: Float) {
+            val center = Offset(w * x, h * y)
             val radius = w * r
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(color.copy(alpha = opacity),
-                        color.copy(alpha = opacity * .46f),
+                    listOf(c.copy(alpha = alpha),
+                        c.copy(alpha = alpha * .70f),
+                        c.copy(alpha = alpha * .20f),
                         Color.Transparent),
-                    center = p, radius = radius),
-                center = p, radius = radius
-            )
+                    center = center, radius = radius
+                ), center = center, radius = radius)
         }
-        // Volumetric bloom, warm edge reflections and diffuse smoky plumes.
-        halo(.55f + shift, .38f, .82f, Color(0xFFFFB4A8), .48f)
-        halo(.83f - shift, .26f, .57f, Color(0xFFFF1C71), .43f)
-        halo(.15f, .47f + shift, .56f, Color(0xFFDB7E88), .31f)
-        halo(.53f, .57f + shift, .49f, Color(0xFFFFD3BC), .32f)
-        halo(.02f + shift, .14f, .43f, Color(0xFFC8A08C), .27f)
-        halo(.94f, .74f, .75f, Color(0xFF8D397A), .51f)
-        halo(.27f, .94f, .63f, Color(0xFF231F31), .49f)
-        // A quiet vignette anchors bright white text at the edges.
-        drawRect(brush = Brush.verticalGradient(listOf(
-            Color(0xFF1F1B2C).copy(alpha = .32f),
-            Color.Transparent, Color.Transparent,
-            Color(0xFF242034).copy(alpha = .34f)
+        // This intentionally resembles scattered studio light rather than a flat gradient.
+        haze(.55f + p, .37f, .95f, Color(0xFFFFC0AC), .53f)
+        haze(.80f - p, .30f, .65f, Color(0xFFF7095D), .48f)
+        haze(.04f, .45f, .66f, Color(0xFFE1B49D), .39f)
+        haze(.53f, .58f + p, .59f, Color(0xFFFFD4B9), .46f)
+        haze(.15f, .14f, .52f, Color(0xFFEB9CB9), .18f)
+        haze(.91f, .81f, .74f, Color(0xFF8E427F), .49f)
+        haze(.09f, .92f, .64f, Color(0xFF2C213C), .67f)
+        // Curled, satin-like light, slightly offset from the face of the timepiece.
+        val plume = Path().apply {
+            moveTo(-w * .17f, h * .25f)
+            cubicTo(w * .09f, h * .05f, w * .22f, h * .26f,
+                w * .41f, h * .14f)
+            cubicTo(w * .72f, h * -.02f, w * .92f, h * .21f,
+                w * 1.17f, h * .10f)
+            lineTo(w * 1.12f, h * .19f)
+            cubicTo(w * .82f, h * .31f, w * .64f, h * .13f,
+                w * .43f, h * .24f)
+            cubicTo(w * .11f, h * .38f, w * .07f, h * .17f,
+                -w * .17f, h * .35f)
+            close()
+        }
+        drawPath(plume, brush = Brush.verticalGradient(listOf(
+            Color.White.copy(alpha = .03f),
+            Color(0xFFFFCBB6).copy(alpha = .15f),
+            Color(0xFF9A354B).copy(alpha = .13f),
+            Color.Transparent
         )))
+        val wisp = Path().apply {
+            moveTo(-w * .09f, h * .25f)
+            cubicTo(w * .20f, h * .14f, w * .28f, h * .27f,
+                w * .49f, h * .13f)
+            cubicTo(w * .66f, h * .02f, w * .79f, h * .10f,
+                w * 1.07f, h * .15f)
+        }
+        drawPath(wisp, brush = Brush.horizontalGradient(listOf(
+            Color.Transparent, Color(0xFFFFF4DB).copy(alpha = .16f),
+            Color.Transparent
+        )), style = Stroke(width = 3.dp.toPx(),
+            cap = StrokeCap.Round))
+        drawRect(Brush.verticalGradient(listOf(
+            Color(0xFF201F30).copy(alpha = .45f),
+            Color.Transparent, Color.Transparent,
+            Color(0xFF231C2F).copy(alpha = .45f)
+        )))
+        // Very low-amplitude deterministic grain to break digital flatness.
+        for (i in 0 until 210) {
+            val xx = ((i * 97) % 211) / 211f * w
+            val yy = ((i * 173) % 223) / 223f * h
+            drawCircle(Color.White.copy(alpha = if (i % 3 == 0) .025f else .012f),
+                radius = if (i % 4 == 0) 1.1f else .6f,
+                center = Offset(xx, yy))
+        }
     }
 }
 
-/** Block D, polish pass: large remaining/total readout, fine U-arc and one glass console.
- * All actual workout transitions, GPS permissions and media remain wired to the engine.
- */
+/** Thin illuminated U-arc and oversized, editorial remaining/total seconds. */
+@Composable
+private fun MotusHeroTime(
+    remaining: Int, duration: Int, resting: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val completion by animateFloatAsState(
+        targetValue = (1f - remaining.toFloat() / duration.coerceAtLeast(1))
+            .coerceIn(0f, 1f),
+        animationSpec = tween(660),
+        label = "Evolución de tiempo"
+    )
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val cx = size.width * .5f
+            val cy = size.height * .40f
+            val r = minOf(size.width * .425f, size.height * .49f)
+            val position = Offset(cx - r, cy - r)
+            val dimensions = Size(r * 2f, r * 2f)
+            // From left to right via bottom: an actual U, not an upper semicircle.
+            drawArc(RoseWhite.copy(alpha = .72f),
+                startAngle = 180f, sweepAngle = -180f, useCenter = false,
+                topLeft = position, size = dimensions,
+                style = Stroke(2.4.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(RoseWhite.copy(alpha = .97f),
+                startAngle = 180f, sweepAngle = -180f * completion,
+                useCenter = false, topLeft = position, size = dimensions,
+                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+            val a = Math.toRadians((180f - 180f * completion).toDouble())
+            val dot = Offset(cx + r * cos(a).toFloat(),
+                cy + r * sin(a).toFloat())
+            drawCircle(RoseWhite.copy(alpha = .96f),
+                radius = 3.dp.toPx(), center = dot)
+        }
+        Column(Modifier.align(Alignment.TopCenter)
+            .padding(top = 35.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(0.dp)) {
+            Row(verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center) {
+                Text(remaining.toString(), color = RoseWhite,
+                    fontSize = when {
+                        remaining >= 10000 -> 50.sp
+                        remaining >= 1000 -> 61.sp
+                        else -> 87.sp
+                    }, fontWeight = FontWeight.ExtraLight,
+                    lineHeight = 93.sp, letterSpacing = (-3).sp)
+                Text("/" + duration,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                    color = RoseWhite.copy(alpha = .72f),
+                    fontSize = if (duration > 999) 23.sp else 29.sp,
+                    fontWeight = FontWeight.Light)
+            }
+            Text(if (resting) "Descanso restante" else "Tiempo restante",
+                color = RoseWhite.copy(alpha = .84f),
+                fontSize = 13.sp, fontWeight = FontWeight.Light)
+        }
+    }
+}
+
+/** Reorganized live-workout screen: metrics compact, sticky actions, details on demand. */
 @Composable
 fun MotusActiveWorkoutScreen(
     ex: WorkoutExercise?, workout: List<WorkoutExercise>,
@@ -115,22 +220,19 @@ fun MotusActiveWorkoutScreen(
     val resting = segment == "rest"
     val hasGps = MotusGpsService.supported(sport)
     val narrow = LocalConfiguration.current.screenWidthDp < 370
-    val totalTime = segmentTotal.coerceAtLeast(1)
-    val remaining = seconds.coerceIn(0, totalTime)
-    val completion by animateFloatAsState(
-        targetValue = (1f - remaining.toFloat() / totalTime).coerceIn(0f, 1f),
-        animationSpec = tween(650), label = "Arco de progreso suave")
-
+    val landscapeTablet = LocalConfiguration.current.screenWidthDp >= 840
+    val duration = segmentTotal.coerceAtLeast(1)
+    val remaining = seconds.coerceIn(0, duration)
     val past = workout.take(index).sumOf { it.sets * it.workSec }
-    val previousSets = (set - 1).coerceAtLeast(0) * ex.workSec
-    val segmentElapsed = if (resting) ex.workSec else
-        (totalTime - seconds).coerceIn(0, totalTime)
-    val estimatedCalories = MotusCalories.estimate(
-        sport, profile.weightKg,
-        (past + previousSets + segmentElapsed).coerceAtLeast(0) / 60.0)
+    val previously = (set - 1).coerceAtLeast(0) * ex.workSec
+    val currentWork = if (resting) ex.workSec
+        else (duration - seconds).coerceIn(0, duration)
+    val calories = MotusCalories.estimate(sport, profile.weightKg,
+        (past + previously + currentWork).coerceAtLeast(0) / 60.0)
 
     var routeOpen by remember { mutableStateOf(false) }
     var musicOpen by remember { mutableStateOf(false) }
+    var detailsOpen by remember { mutableStateOf(false) }
     var gps by remember(started) { mutableStateOf(GpsProgressStore.read(context)) }
     var gpsAllowed by remember(started) {
         mutableStateOf(MotusGpsService.hasPermission(context))
@@ -139,7 +241,7 @@ fun MotusActiveWorkoutScreen(
     val startGps: () -> Unit = {
         GpsProgressStore.ensure(context, started)
         gpsMessage = if (MotusGpsService.start(context, started))
-            "Activando GPS…" else "No fue posible activar el GPS"
+            "Activando GPS…" else "No se pudo iniciar el GPS"
         gps = GpsProgressStore.read(context)
     }
     val permission = rememberLauncherForActivityResult(
@@ -147,7 +249,7 @@ fun MotusActiveWorkoutScreen(
     ) { granted ->
         gpsAllowed = granted
         if (granted) startGps()
-        else gpsMessage = "Puedes continuar sin registrar ubicación."
+        else gpsMessage = "Puedes continuar sin ubicación."
     }
     LaunchedEffect(started, hasGps) {
         while (hasGps) {
@@ -157,390 +259,331 @@ fun MotusActiveWorkoutScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        MotusRoseAtmosphere(resting, running)
+        MotusCinematicBackdrop(resting, running)
 
-        Column(
-            modifier = Modifier.fillMaxSize()
-                .systemBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = if (narrow) 16.dp else 22.dp, vertical = 13.dp)
-                .padding(bottom = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Single understated top navigation with no duplicated exercise title.
-            Row(
-                Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+        Column(Modifier.fillMaxSize().systemBarsPadding()) {
+            Column(
+                Modifier.weight(1f).verticalScroll(rememberScrollState())
+                    .padding(horizontal = if (landscapeTablet) 40.dp
+                        else if (narrow) 15.dp else 19.dp)
+                    .padding(top = 8.dp, bottom = 18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Surface(
-                    onClick = {
-                        haptic(MotusHapticEvent.NAVIGATE)
-                        onExit()
-                    },
-                    modifier = Modifier.size(44.dp),
-                    shape = CircleShape, color = Frost,
-                    border = BorderStroke(1.dp, FrostEdge)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.ArrowBack,
-                            contentDescription = "Volver sin detener el entrenamiento",
-                            tint = Pearl, modifier = Modifier.size(23.dp))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Surface(
+                        onClick = {
+                            haptic(MotusHapticEvent.NAVIGATE)
+                            onExit()
+                        },
+                        modifier = Modifier.size(39.dp),
+                        shape = CircleShape, color = RoseGlass,
+                        border = BorderStroke(1.dp, RoseEdge)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.ArrowBack,
+                                contentDescription = "Regresar sin finalizar",
+                                tint = RoseWhite, modifier = Modifier.size(20.dp))
+                        }
                     }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(if (resting) "RECUPERACIÓN" else "TU ENTRENAMIENTO",
-                        color = Pearl.copy(alpha = .72f), fontSize = 10.sp,
-                        fontWeight = FontWeight.Medium, letterSpacing = 1.6.sp)
-                    Text(sport.label, color = Pearl, fontSize = 17.sp,
+                    Text(sport.label.uppercase(Locale.getDefault()),
+                        modifier = Modifier.weight(1f), color = RoseWhite.copy(alpha = .84f),
+                        fontSize = 11.sp, letterSpacing = 2.sp,
                         fontWeight = FontWeight.SemiBold)
-                }
-                Surface(
-                    shape = RoundedCornerShape(100.dp),
-                    color = Frost, border = BorderStroke(1.dp, FrostEdge)
-                ) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Box(Modifier.size(7.dp).background(
-                            if (running) Color(0xFF9CF8D5)
-                            else Color(0xFFFFE0AC), CircleShape))
-                        Text(if (running) "En curso" else "En pausa",
-                            color = Pearl, fontSize = 11.sp)
+                    Surface(
+                        shape = RoundedCornerShape(90.dp),
+                        color = RoseGlass,
+                        border = BorderStroke(1.dp, RoseEdge)
+                    ) {
+                        Text(if (running) "● Activo" else "Ⅱ En pausa",
+                            modifier = Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
+                            color = RoseWhite, fontSize = 11.sp)
                     }
                 }
-            }
 
-            Spacer(Modifier.height(12.dp))
-            Text(ex.title, modifier = Modifier.fillMaxWidth(),
-                color = Pearl, fontSize = if (narrow) 22.sp else 24.sp,
-                lineHeight = 28.sp, fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center, maxLines = 2,
-                overflow = TextOverflow.Ellipsis)
-            Text(
-                if (sport.trackingOnly) "Actividad continua"
-                else "Bloque " + (index + 1) + " de " + total +
-                    "  ·  Serie " + set + " de " + ex.sets,
-                color = Pearl.copy(alpha = .75f),
-                fontSize = 12.sp, textAlign = TextAlign.Center
-            )
-
-            // The U-shaped white arc is intentionally open: like the reference,
-            // it frames the hero digits without forming a dashboard ring.
-            Box(Modifier.fillMaxWidth().height(if (narrow) 292.dp else 320.dp),
-                contentAlignment = Alignment.Center) {
-                Canvas(Modifier.fillMaxSize()) {
-                    val w = size.width
-                    val h = size.height
-                    val radius = minOf(w * .475f, h * .61f)
-                    val center = Offset(w * .5f, h * .41f)
-                    val arcTop = Offset(center.x - radius, center.y - radius)
-                    val arcSize = Size(radius * 2f, radius * 2f)
-                    val stroke = 4.dp.toPx()
-                    val arcStart = 162f
-                    val arcSweep = -144f
-                    // Faint runway on the full arc, then brighter completed segment.
-                    drawArc(
-                        Pearl.copy(alpha = .23f), arcStart, arcSweep,
-                        false, topLeft = arcTop, size = arcSize,
-                        style = Stroke(stroke, cap = StrokeCap.Round))
-                    drawArc(
-                        Pearl.copy(alpha = .97f), arcStart,
-                        arcSweep * completion,
-                        false, topLeft = arcTop, size = arcSize,
-                        style = Stroke(stroke + 1.dp.toPx(), cap = StrokeCap.Round))
-                    // A precise lit endpoint lends a tangible sense of progress.
-                    if (completion > .015f) {
-                        val a = Math.toRadians(
-                            (arcStart + arcSweep * completion).toDouble())
-                        val tip = Offset(
-                            center.x + radius * kotlin.math.cos(a).toFloat(),
-                            center.y + radius * kotlin.math.sin(a).toFloat())
-                        drawCircle(Pearl.copy(alpha = .93f),
-                            radius = 3.4.dp.toPx(), center = tip)
-                    }
-                }
-                Column(
-                    modifier = Modifier.align(Alignment.Center)
-                        .offset(y = (-30).dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(3.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.Center) {
-                        Text(remaining.toString(),
-                            color = Pearl,
-                            fontSize = when {
-                                remaining >= 10000 -> 59.sp
-                                remaining >= 1000 -> 69.sp
-                                else -> 88.sp
-                            }, fontWeight = FontWeight.ExtraLight,
-                            lineHeight = 96.sp, letterSpacing = (-3).sp)
-                        Text("/" + totalTime,
-                            color = Pearl.copy(alpha = .70f),
-                            fontSize = if (totalTime >= 1000) 23.sp else 30.sp,
-                            fontWeight = FontWeight.Light,
-                            modifier = Modifier.padding(bottom = 14.dp))
-                    }
-                    Text(
-                        if (resting) "Descanso restante"
-                        else if (sport.trackingOnly) "Segundos restantes"
-                        else "Tiempo de la serie",
-                        color = Pearl.copy(alpha = .82f),
-                        fontSize = 15.sp, fontWeight = FontWeight.Light)
-                }
-            }
-
-            if (!sport.trackingOnly) {
-                Text(
-                    if (resting) "Respira. Próximo: " + nextExercise
-                    else "A tu ritmo  ·  " + ex.reps + " repeticiones",
+                Spacer(Modifier.height(10.dp))
+                Text(ex.title, color = RoseWhite,
+                    fontSize = if (narrow) 20.sp else 23.sp,
+                    lineHeight = 27.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.fillMaxWidth(),
-                    maxLines = 2, textAlign = TextAlign.Center,
-                    color = Pearl.copy(alpha = .86f),
-                    fontSize = 12.sp, lineHeight = 17.sp
-                )
-            }
+                    textAlign = TextAlign.Center, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
+                Text(
+                    if (sport.trackingOnly) "Actividad continua"
+                    else "Bloque " + (index + 1) + " de " + total +
+                        "  ·  Serie " + set + " de " + ex.sets,
+                    color = RoseWhite.copy(alpha = .70f),
+                    fontSize = 11.sp, textAlign = TextAlign.Center)
 
-            // One softly glassed console replaces the previous four large tiles.
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = Shell,
-                color = Color(0xFFE9D8E4).copy(alpha = .18f),
-                border = BorderStroke(1.dp, Pearl.copy(alpha = .34f)),
-                shadowElevation = 8.dp
-            ) {
-                Column(Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(15.dp)) {
-                    Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Text("En esta sesión",
-                            color = Pearl, fontSize = 14.sp,
-                            fontWeight = FontWeight.Medium)
-                        Text("DATOS EN VIVO", color = Pearl.copy(alpha = .64f),
-                            fontSize = 9.sp, letterSpacing = 1.4.sp)
-                    }
-                    Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        MotusRoseMetric(
-                            "ENERGÍA", "≈ " + estimatedCalories, "kcal estimadas",
-                            Color(0xFFFFD27F), Modifier.weight(1f))
-                        if (hasGps) {
-                            MotusRoseMetric(
-                                "DISTANCIA",
-                                if (gps.points.isEmpty()) "—"
-                                else String.format(Locale.getDefault(), "%.2f",
-                                    gps.meters / 1000.0),
-                                if (gps.points.isEmpty()) "Sin GPS" else "km",
-                                Color(0xFF9CEBD4), Modifier.weight(1f))
-                            MotusRoseMetric(
-                                "VELOCIDAD",
-                                if (gps.points.isEmpty()) "—"
-                                else String.format(Locale.getDefault(), "%.1f",
-                                    if (running && gps.tracking && !gps.paused)
-                                        gps.speedKph else 0.0),
-                                if (gps.points.isEmpty()) "Sin GPS" else "km/h",
-                                Color(0xFFFFA7C5), Modifier.weight(1f))
-                        } else {
-                            MotusRoseMetric("BLOQUE", "" + (index + 1) + "/" + total,
-                                "en rutina", Color(0xFF9CEBD4), Modifier.weight(1f))
-                            MotusRoseMetric("SERIE", "" + set + "/" + ex.sets,
-                                "actual", Color(0xFFFFA7C5), Modifier.weight(1f))
-                        }
-                    }
-                    if (hasGps) {
-                        HorizontalDivider(color = Pearl.copy(alpha = .18f))
+                // Hero stays one compact composition, not two disconnected regions.
+                MotusHeroTime(
+                    remaining, duration, resting,
+                    modifier = Modifier.fillMaxWidth()
+                        .height(if (narrow) 243.dp else 274.dp)
+                )
+                if (!sport.trackingOnly) {
+                    Text(if (resting) "Siguiente: " + nextExercise
+                        else "A tu ritmo · " + ex.reps,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center, maxLines = 1,
+                        color = RoseWhite.copy(alpha = .77f),
+                        fontSize = 11.sp, overflow = TextOverflow.Ellipsis)
+                }
+                Spacer(Modifier.height(9.dp))
+
+                // Single compact sheet. No inner opaque rectangle or giant GPS tile.
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(26.dp),
+                    color = Color(0xFFE8BACB).copy(alpha = .23f),
+                    border = BorderStroke(1.dp, RoseWhite.copy(alpha = .34f)),
+                    shadowElevation = 4.dp
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(
+                        horizontal = 18.dp, vertical = 15.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.Place, null, tint = Pearl,
-                                modifier = Modifier.size(19.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text("Recorrido GPS", color = Pearl,
-                                    fontSize = 13.sp, fontWeight = FontWeight.Medium)
-                                Text(
-                                    if (!gps.tracking) "GPS opcional · sin seguimiento"
-                                    else if (gps.paused) "Seguimiento en pausa"
-                                    else if (gps.points.isEmpty()) "Buscando señal"
-                                    else "Grabando ruta",
-                                    color = Pearl.copy(alpha = .66f), fontSize = 11.sp)
-                            }
-                            TextButton(onClick = {
-                                routeOpen = !routeOpen
-                                haptic(MotusHapticEvent.SELECT)
-                            }) {
-                                Text(if (routeOpen) "Ocultar ↑" else "Ver mapa ↗",
-                                    color = Pearl, fontSize = 12.sp)
+                            Text("Tu sesión", fontSize = 13.sp,
+                                color = RoseWhite,
+                                fontWeight = FontWeight.Medium)
+                            Text("DATOS EN VIVO", fontSize = 9.sp,
+                                color = RoseWhite.copy(alpha = .65f),
+                                letterSpacing = 1.4.sp)
+                        }
+                        Row(Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            MotusCompactMetric("CALORÍAS", "≈ " + calories,
+                                "kcal", Color(0xFFFFD787), Modifier.weight(1f))
+                            if (hasGps) {
+                                MotusCompactMetric("DISTANCIA",
+                                    if (gps.points.isEmpty()) "—"
+                                    else String.format(Locale.getDefault(), "%.2f",
+                                        gps.meters / 1000.0),
+                                    if (gps.points.isEmpty()) "sin GPS" else "km",
+                                    Color(0xFF92EDCB), Modifier.weight(1f))
+                                MotusCompactMetric("VELOCIDAD",
+                                    if (gps.points.isEmpty()) "—"
+                                    else String.format(Locale.getDefault(), "%.1f",
+                                        if (running && gps.tracking && !gps.paused)
+                                            gps.speedKph else 0.0),
+                                    if (gps.points.isEmpty()) "sin GPS" else "km/h",
+                                    Color(0xFFFFABB9), Modifier.weight(1f))
+                            } else {
+                                MotusCompactMetric("BLOQUE", "" + (index + 1) + "/" + total,
+                                    "actual", Color(0xFF92EDCB), Modifier.weight(1f))
+                                MotusCompactMetric("SERIE", "" + set + "/" + ex.sets,
+                                    "actual", Color(0xFFFFABB9), Modifier.weight(1f))
                             }
                         }
-                        AnimatedVisibility(routeOpen) {
-                            Column(Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Surface(shape = RoundedCornerShape(19.dp),
-                                    color = Pearl) {
-                                    Column(Modifier.padding(10.dp),
-                                        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        Text("OpenStreetMap · recorrido real",
-                                            color = MotusVisual.Ink,
-                                            fontSize = 12.sp,
-                                            fontWeight = FontWeight.SemiBold)
-                                        if (gps.points.isNotEmpty()) {
-                                            MotusRouteMap(gps.points)
-                                        } else {
-                                            Text("El mapa aparecerá cuando el GPS obtenga tu posición.",
-                                                color = MotusVisual.Graphite, fontSize = 11.sp)
-                                        }
-                                        if (!gpsAllowed) {
-                                            TextButton(onClick = {
-                                                permission.launch(
-                                                    Manifest.permission.ACCESS_FINE_LOCATION)
-                                            }) {
-                                                Text("Autorizar GPS",
-                                                    color = MotusVisual.Exercise)
-                                            }
-                                        } else if (!gps.tracking) {
-                                            TextButton(onClick = startGps) {
-                                                Text("Iniciar GPS",
-                                                    color = MotusVisual.Exercise)
-                                            }
-                                        } else {
-                                            TextButton(onClick = {
-                                                MotusGpsService.stop(context)
-                                                gpsMessage = "Seguimiento detenido"
-                                            }) {
-                                                Text("Detener GPS",
-                                                    color = MotusVisual.Destructive)
-                                            }
-                                        }
-                                        if (gpsMessage.isNotEmpty()) {
-                                            Text(gpsMessage,
-                                                color = MotusVisual.Graphite,
-                                                fontSize = 11.sp)
-                                        }
-                                    }
+                        if (hasGps) {
+                            HorizontalDivider(color = RoseWhite.copy(alpha = .21f))
+                            Row(Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Place, null,
+                                    tint = RoseWhite.copy(alpha = .77f),
+                                    modifier = Modifier.size(17.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(if (gps.tracking) "Ruta activa" else "GPS opcional",
+                                    modifier = Modifier.weight(1f),
+                                    fontSize = 12.sp,
+                                    color = RoseWhite.copy(alpha = .86f))
+                                TextButton(onClick = {
+                                    routeOpen = !routeOpen
+                                    haptic(MotusHapticEvent.SELECT)
+                                }, contentPadding = PaddingValues(horizontal = 5.dp,
+                                    vertical = 0.dp)) {
+                                    Text(if (routeOpen) "Cerrar ↑" else "Ver mapa ↗",
+                                        color = RoseWhite, fontSize = 12.sp)
                                 }
                             }
                         }
                     }
                 }
+
+                AnimatedVisibility(routeOpen && hasGps) {
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        color = RoseWhite, shape = RoundedCornerShape(23.dp)
+                    ) {
+                        Column(Modifier.padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            Text("Tu recorrido · OpenStreetMap",
+                                color = MotusVisual.Ink,
+                                fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            if (gps.points.isNotEmpty()) {
+                                MotusRouteMap(gps.points)
+                            } else {
+                                Text("El mapa se mostrará cuando exista una posición GPS.",
+                                    color = MotusVisual.Graphite, fontSize = 12.sp)
+                            }
+                            if (!gpsAllowed) {
+                                TextButton(onClick = {
+                                    permission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+                                }) { Text("Autorizar ubicación") }
+                            } else if (!gps.tracking) {
+                                TextButton(onClick = startGps) { Text("Iniciar GPS") }
+                            } else {
+                                TextButton(onClick = {
+                                    MotusGpsService.stop(context)
+                                    gpsMessage = "Seguimiento detenido"
+                                }) { Text("Detener GPS") }
+                            }
+                            if (gpsMessage.isNotBlank()) {
+                                Text(gpsMessage,
+                                    color = MotusVisual.Graphite, fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+                AnimatedVisibility(detailsOpen) {
+                    Column(Modifier.fillMaxWidth().padding(top = 9.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(if (resting) "Recupera el aliento. Siguiente: " + nextExercise
+                            else "Próximo: " + nextExercise,
+                            color = RoseWhite.copy(alpha = .85f),
+                            fontSize = 12.sp, lineHeight = 18.sp)
+                        if (!resting && !sport.trackingOnly) {
+                            Text("Repeticiones: " + ex.reps,
+                                color = RoseWhite.copy(alpha = .85f), fontSize = 12.sp)
+                        }
+                    }
+                }
+                AnimatedVisibility(musicOpen) {
+                    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                        MotusMusicPlayer(compact = true)
+                    }
+                }
             }
 
-            Spacer(Modifier.height(9.dp))
-            Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(11.dp)) {
-                MotusRoseAction(
-                    title = if (running) "Pausar" else "Continuar",
-                    icon = if (running) Icons.Rounded.Pause
-                        else Icons.Rounded.PlayArrow,
-                    primary = false, modifier = Modifier.weight(1f)
-                ) {
-                    haptic(MotusHapticEvent.CONFIRM)
-                    onPause()
+            // Pinned actions: no more buttons cut off below a scrolling dashboard.
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                color = Color(0xFF3A293B).copy(alpha = .76f),
+                border = BorderStroke(1.dp, RoseWhite.copy(alpha = .16f)),
+                shape = RoundedCornerShape(topStart = 27.dp, topEnd = 27.dp)
+            ) {
+                Column(Modifier.fillMaxWidth()
+                    .padding(horizontal = if (narrow) 15.dp else 19.dp, vertical = 12.dp)
+                    .navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        MotusPremiumAction(
+                            label = if (running) "Pausar" else "Continuar",
+                            icon = if (running) Icons.Rounded.Pause
+                                else Icons.Rounded.PlayArrow,
+                            primary = false, modifier = Modifier.weight(1f)
+                        ) {
+                            haptic(MotusHapticEvent.CONFIRM)
+                            onPause()
+                        }
+                        MotusPremiumAction(
+                            label = if (sport.trackingOnly) "Finalizar"
+                                else if (resting) "Siguiente" else "Completar serie",
+                            icon = Icons.Rounded.ArrowForward,
+                            primary = true, modifier = Modifier.weight(1.38f)
+                        ) {
+                            haptic(MotusHapticEvent.CONFIRM)
+                            onSkip()
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        if (!resting && !sport.trackingOnly) {
+                            MotusQuietAction("Saltar", Icons.Rounded.SkipNext) {
+                                haptic(MotusHapticEvent.SELECT)
+                                onSkipExercise()
+                            }
+                        } else {
+                            MotusQuietAction("Detalles", Icons.Rounded.Info) {
+                                detailsOpen = !detailsOpen
+                                haptic(MotusHapticEvent.TICK)
+                            }
+                        }
+                        MotusQuietAction("Música", Icons.Rounded.MusicNote) {
+                            musicOpen = !musicOpen
+                            haptic(MotusHapticEvent.TICK)
+                        }
+                        MotusQuietAction("Eliminar", Icons.Rounded.DeleteOutline) {
+                            haptic(MotusHapticEvent.DESTRUCTIVE)
+                            onCancel()
+                        }
+                    }
                 }
-                MotusRoseAction(
-                    title = if (sport.trackingOnly) "Finalizar"
-                        else if (resting) "Siguiente" else "Completar serie",
-                    icon = Icons.Rounded.ArrowForward,
-                    primary = true, modifier = Modifier.weight(1f)
-                ) {
-                    haptic(MotusHapticEvent.CONFIRM)
-                    onSkip()
-                }
-            }
-
-            if (!resting && !sport.trackingOnly) {
-                TextButton(onClick = {
-                    haptic(MotusHapticEvent.SELECT)
-                    onSkipExercise()
-                }) {
-                    Icon(Icons.Rounded.SkipNext, contentDescription = null,
-                        tint = Pearl.copy(alpha = .82f),
-                        modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Saltar este ejercicio",
-                        color = Pearl.copy(alpha = .85f), fontSize = 13.sp)
-                }
-            }
-            Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                TextButton(onClick = {
-                    haptic(MotusHapticEvent.SELECT)
-                    musicOpen = !musicOpen
-                }) {
-                    Icon(Icons.Rounded.MusicNote, null,
-                        tint = Pearl.copy(alpha = .80f),
-                        modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(if (musicOpen) "Ocultar música" else "Música",
-                        color = Pearl.copy(alpha = .80f), fontSize = 12.sp)
-                }
-                TextButton(onClick = {
-                    haptic(MotusHapticEvent.DESTRUCTIVE)
-                    onCancel()
-                }) {
-                    Icon(Icons.Rounded.DeleteOutline, null,
-                        tint = Pearl.copy(alpha = .79f),
-                        modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Eliminar entrenamiento",
-                        color = Pearl.copy(alpha = .81f), fontSize = 12.sp)
-                }
-            }
-            AnimatedVisibility(musicOpen) {
-                MotusMusicPlayer(compact = true)
             }
         }
     }
 }
 
 @Composable
-private fun MotusRoseMetric(
+private fun MotusCompactMetric(
     label: String, value: String, unit: String,
-    tint: Color, modifier: Modifier = Modifier
+    accent: Color, modifier: Modifier = Modifier
 ) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(label, color = Pearl.copy(alpha = .76f),
-            fontSize = 9.sp, letterSpacing = .7.sp,
+    Column(modifier,
+        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(label, color = RoseWhite.copy(alpha = .77f),
+            fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(value, color = RoseWhite, fontSize = 25.sp,
+            fontWeight = FontWeight.Light,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(value, color = Pearl, fontSize = 23.sp,
-            fontWeight = FontWeight.Light, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        Text(unit, color = Pearl.copy(alpha = .75f),
-            fontSize = 10.sp, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp),
+        Text(unit, color = RoseWhite.copy(alpha = .78f),
+            fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(23.dp).height(3.dp)
-                .background(tint, RoundedCornerShape(4.dp)))
-            Box(Modifier.size(4.dp).background(tint.copy(alpha = .82f), CircleShape))
-            Box(Modifier.size(4.dp).background(Pearl.copy(alpha = .30f), CircleShape))
+            Box(Modifier.width(24.dp).height(3.dp)
+                .background(accent, RoundedCornerShape(3.dp)))
+            Box(Modifier.size(4.dp).background(accent, CircleShape))
+            Box(Modifier.size(4.dp).background(RoseWhite.copy(alpha = .32f),
+                CircleShape))
         }
     }
 }
 
 @Composable
-private fun MotusRoseAction(
-    title: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit
+private fun MotusPremiumAction(
+    label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    primary: Boolean, modifier: Modifier, onClick: () -> Unit
 ) {
-    val ink = if (primary) RoseInk else Pearl
-    Surface(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 63.dp),
-        color = if (primary) Pearl.copy(alpha = .95f) else Frost,
-        border = BorderStroke(1.dp, Pearl.copy(alpha = .43f)),
-        shape = RoundedCornerShape(23.dp)
+    val color = if (primary) RosePlum else RoseWhite
+    Surface(onClick = onClick,
+        modifier = modifier.heightIn(min = 56.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = if (primary) RoseWhite.copy(alpha = .95f)
+            else RoseWhite.copy(alpha = .14f),
+        border = BorderStroke(1.dp, RoseWhite.copy(alpha = .40f))
     ) {
-        Row(Modifier.padding(horizontal = 9.dp, vertical = 11.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, null, tint = ink, modifier = Modifier.size(21.dp))
+        Row(Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center) {
+            Icon(icon, contentDescription = null,
+                tint = color, modifier = Modifier.size(21.dp))
             Spacer(Modifier.width(6.dp))
-            Text(title, color = ink, textAlign = TextAlign.Center,
-                fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 2, lineHeight = 15.sp)
+            Text(label, color = color,
+                fontSize = 12.sp, maxLines = 2,
+                lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center)
         }
+    }
+}
+
+@Composable
+private fun MotusQuietAction(
+    label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    TextButton(onClick = onClick,
+        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
+        Icon(icon, contentDescription = null,
+            tint = RoseWhite.copy(alpha = .83f),
+            modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(5.dp))
+        Text(label, color = RoseWhite.copy(alpha = .83f),
+            fontSize = 11.sp)
     }
 }
