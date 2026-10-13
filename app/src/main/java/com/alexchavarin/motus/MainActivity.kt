@@ -279,10 +279,20 @@ private fun MotusApp() {
     SideEffect {
         (ctx as? android.app.Activity)?.window?.let { win ->
             val palette = MotusStyle.current
-            win.statusBarColor = if (screen == "welcome") android.graphics.Color.WHITE else palette.top.toArgb()
-            win.navigationBarColor = if (screen == "welcome") android.graphics.Color.WHITE else palette.bottom.toArgb()
+            val activeBlue = android.graphics.Color.rgb(12, 104, 207)
+            win.statusBarColor = when (screen) {
+                "welcome" -> android.graphics.Color.WHITE
+                "session" -> activeBlue
+                else -> palette.top.toArgb()
+            }
+            win.navigationBarColor = when (screen) {
+                "welcome" -> android.graphics.Color.WHITE
+                "session" -> activeBlue
+                else -> palette.bottom.toArgb()
+            }
             @Suppress("DEPRECATION")
-            win.decorView.systemUiVisibility = if (screen == "welcome" || palette.lightStatusIcons)
+            win.decorView.systemUiVisibility = if (screen == "welcome" ||
+                (screen != "session" && palette.lightStatusIcons))
                 (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
                 else 0
         }
@@ -492,6 +502,7 @@ private fun MotusApp() {
         android.os.Build.MODEL.contains("razr", ignoreCase = true)
     val phoneDock = !razrExternal &&
         LocalConfiguration.current.screenWidthDp < 840 &&
+        screen != "session" &&
         screen != "welcome" && screen != "permissions" &&
         (screen != "profile" || MotusStore.hasProfile(ctx))
     MotusBackdrop {
@@ -656,7 +667,7 @@ private fun MotusApp() {
             "session" -> SessionScreen(
                 workout.getOrNull(sessionIndex)?.let {
                     it.copy(id = it.exerciseIdForSet(currentSet - 1))
-                }, sessionIndex,
+                }, workout, sessionIndex,
                 workout.size, currentSet, segment, seconds, segmentTotal, running,
                 sport, startTime, profile,
                 nextExercise = nextExerciseTitle(), onPause = {
@@ -1223,62 +1234,20 @@ private fun CircularCountdown(seconds: Int, total: Int, isRest: Boolean) {
 }
 
 @Composable
-private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int,
-    segment: String, seconds: Int, segmentTotal: Int, running: Boolean,
+private fun SessionScreen(ex: WorkoutExercise?, workout: List<WorkoutExercise>,
+    index: Int, total: Int, set: Int, segment: String,
+    seconds: Int, segmentTotal: Int, running: Boolean,
     sport: MotusSport, started: Long, profile: FitnessProfile,
     nextExercise: String, onPause: () -> Unit, onSkip: () -> Unit,
     onSkipExercise: () -> Unit, onCancel: () -> Unit, onExit: () -> Unit) {
-    if (ex == null) return
-    val rest = segment == "rest"
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-        .padding(18.dp).padding(bottom = 125.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(18.dp)) {
-        Header(if (rest) "Descanso" else ex.title,
-            if (sport.trackingOnly) "Seguimiento continuo · " + sport.label
-            else "Ejercicio ${index + 1} de $total · Serie $set de ${ex.sets}", onExit)
-        Spacer(Modifier.height(8.dp))
-        Glass(Modifier.fillMaxWidth()) {
-                Text(if (rest) "descanso" else ex.title.lowercase(), modifier = Modifier.fillMaxWidth(),
-                    color = WHITE, fontSize = 24.sp, textAlign = TextAlign.Center)
-                Spacer(Modifier.height(18.dp))
-                MotusCountdownRuler(seconds, segmentTotal, rest)
-                if (sport.trackingOnly) {
-                    Text("≈ " + MotusCalories.estimate(sport, profile.weightKg,
-                        (segmentTotal - seconds).coerceAtLeast(0) / 60.0) +
-                        " kcal estimadas · " + sport.label,
-                        color = WHITE.copy(alpha = .84f), fontSize = 14.sp,
-                        modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                }
-                Spacer(Modifier.height(6.dp))
-                Text(if (rest) "Respira y recupera energía"
-                    else if (sport.trackingOnly) "Actividad libre · tiempo y pulso"
-                    else "Serie $set · ${ex.reps} repeticiones", color = WHITE.copy(alpha=.75f),
-                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
-                Spacer(Modifier.height(12.dp))
-                if (!sport.trackingOnly)
-                    Text("SIGUIENTE · $nextExercise", color = WHITE.copy(alpha=.85f), fontSize=12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    MotusButton(if (running) "Pausar" else "Continuar", Modifier.weight(1f).heightIn(min = 70.dp),
-                        color = MotusStyle.current.glass.copy(alpha=.30f), foreground=WHITE,
-                        onClick=onPause)
-                    MotusButton(if (sport.trackingOnly) "Finalizar actividad"
-                        else if (rest) "Siguiente" else "Completar serie", Modifier.weight(1f).heightIn(min = 70.dp),
-                         color = MotusVisual.Exercise,
-                         foreground = Color.White, onClick = onSkip)
-                }
-                if (!rest && !sport.trackingOnly) TextButton(onClick=onSkipExercise, modifier=Modifier.fillMaxWidth()) {
-                    Text("Saltar este ejercicio →", color=WHITE)
-                }
-                TextButton(onClick = onCancel, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Default.DeleteOutline, "Eliminar rutina",
-                        tint = MotusStyle.current.danger, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Eliminar entrenamiento", color = MotusStyle.current.danger, fontSize = 12.sp)
-                }
-            }
-        MotusGpsPanel(started, sport, running)
-        MotusMusicPlayer(compact=true)
-    }
+    MotusActiveWorkoutScreen(
+        ex = ex, workout = workout, index = index, total = total, set = set,
+        segment = segment, seconds = seconds, segmentTotal = segmentTotal,
+        running = running, sport = sport, started = started,
+        profile = profile, nextExercise = nextExercise,
+        onPause = onPause, onSkip = onSkip,
+        onSkipExercise = onSkipExercise, onCancel = onCancel, onExit = onExit
+    )
 }
 
 @Composable
