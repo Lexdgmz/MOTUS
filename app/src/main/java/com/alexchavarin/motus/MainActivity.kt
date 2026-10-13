@@ -324,8 +324,9 @@ private fun MotusApp() {
     }
     fun nextExerciseTitle(): String {
         val e = workout.getOrNull(sessionIndex) ?: return "tu siguiente serie"
-        return if (currentSet < e.sets) "${e.title} · serie ${currentSet + 1}"
-               else workout.getOrNull(sessionIndex + 1)?.title ?: "tu siguiente ejercicio"
+        return if (currentSet < e.sets)
+            "${e.titleForSet(currentSet)} · serie ${currentSet + 1}"
+        else workout.getOrNull(sessionIndex + 1)?.titleForSet(0) ?: "tu siguiente ejercicio"
     }
 
     fun requestGeminiRoutine() {
@@ -362,7 +363,7 @@ private fun MotusApp() {
         requestNotificationAccess()
         MotusStore.saveActiveSession(ctx, ActiveWorkoutState(0, 1, "work", seconds, segmentTotal, deadline, true, startTime))
         screen = "session"
-        announce("¿Listo para iniciar? Comenzamos con " + workout[0].title + ".")
+        announce("¿Listo para iniciar? Comenzamos con " + workout[0].titleForSet(0) + ".")
     }
     fun finishSession() {
         val elapsed = ((System.currentTimeMillis() - startTime) / 60000).toInt().coerceAtLeast(1)
@@ -375,7 +376,9 @@ private fun MotusApp() {
         MotusStore.logSession(ctx, elapsed)
         MotusProfileStats.recordSession(
             ctx, sport.id, elapsed, profile.weightKg,
-            if (sport == MotusSport.GYM) workout.map { it.id } else emptyList()
+            if (sport == MotusSport.GYM)
+                workout.flatMap { e -> (0 until e.sets).map { e.exerciseIdForSet(it) } }
+            else emptyList()
         )
         // Keep the received heart-rate samples associated with this workout.
         MotusWearStore.markWorkoutFinished(ctx, startTime)
@@ -408,7 +411,8 @@ private fun MotusApp() {
         segmentTotal = seconds
         deadline = System.currentTimeMillis() + seconds * 1000L
         running = true
-        announce("El siguiente ejercicio es " + workout[sessionIndex].title + ".")
+        announce("El siguiente ejercicio es " +
+            workout[sessionIndex].titleForSet(0) + ".")
     }
     fun nextSegment(skipped: Boolean = false) {
         val current = workout.getOrNull(sessionIndex) ?: return
@@ -435,9 +439,12 @@ private fun MotusApp() {
             val upcoming = workout.getOrNull(sessionIndex)
             if (upcoming != null) {
                 when {
-                    currentSet == 1 -> announce("El siguiente ejercicio es " + upcoming.title + ".")
-                    currentSet == upcoming.sets -> announce("Es tu última serie de " + upcoming.title + ". ¡Vamos!")
-                    else -> announce("Continuamos con la serie " + currentSet + " de " + upcoming.title + ".")
+                    currentSet == 1 -> announce("El siguiente ejercicio es " +
+                        upcoming.titleForSet(0) + ".")
+                    currentSet == upcoming.sets -> announce("Es tu última serie de " +
+                        upcoming.titleForSet(currentSet - 1) + ". ¡Vamos!")
+                    else -> announce("Continuamos con la serie " + currentSet +
+                        " de " + upcoming.titleForSet(currentSet - 1) + ".")
                 }
             }
         }
@@ -632,15 +639,24 @@ private fun MotusApp() {
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
                 onBack = { screen = "gym" }, onStart = { startSession() },
                 onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" },
-                onReplace = { idx, newId ->
-                    if (idx in workout.indices && newId in ExerciseCatalog.items) {
+                onReplace = { idx, setIndex, newId ->
+                    if (sport == MotusSport.GYM && idx in workout.indices &&
+                        newId in ExerciseCatalog.items &&
+                        setIndex in 0 until workout[idx].sets) {
                         workout = workout.toMutableList().apply {
-                            this[idx] = this[idx].copy(id = newId)
+                            val original = this[idx]
+                            val replacements = (0 until original.sets)
+                                .map { original.exerciseIdForSet(it) }.toMutableList()
+                            replacements[setIndex] = newId
+                            this[idx] = original.copy(seriesIds = replacements)
                         }
                         MotusStore.saveWorkout(ctx, workout)
                     }
                 })
-            "session" -> SessionScreen(workout.getOrNull(sessionIndex), sessionIndex,
+            "session" -> SessionScreen(
+                workout.getOrNull(sessionIndex)?.let {
+                    it.copy(id = it.exerciseIdForSet(currentSet - 1))
+                }, sessionIndex,
                 workout.size, currentSet, segment, seconds, segmentTotal, running,
                 sport, startTime, profile,
                 nextExercise = nextExerciseTitle(), onPause = {

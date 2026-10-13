@@ -1,6 +1,10 @@
 package com.alexchavarin.motus
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -9,7 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 
-enum class MotusHapticEvent { NAVIGATE, TICK, SELECT, CONFIRM, DESTRUCTIVE }
+enum class MotusHapticEvent { NAVIGATE, TICK, SELECT, CONFIRM, DESTRUCTIVE, START_WORKOUT }
 
 /** Uses Android system haptic feedback; respects the device setting and MOTUS toggle. */
 object MotusHaptics {
@@ -33,6 +37,16 @@ object MotusHaptics {
             MotusHapticEvent.SELECT -> HapticFeedbackConstants.CONTEXT_CLICK
             MotusHapticEvent.CONFIRM -> HapticFeedbackConstants.LONG_PRESS
             MotusHapticEvent.DESTRUCTIVE -> HapticFeedbackConstants.LONG_PRESS
+            MotusHapticEvent.START_WORKOUT -> HapticFeedbackConstants.LONG_PRESS
+        }
+        if (type == MotusHapticEvent.START_WORKOUT &&
+            context.checkSelfPermission(Manifest.permission.VIBRATE) ==
+                PackageManager.PERMISSION_GRANTED) {
+            val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+            if (vibrator?.hasVibrator() == true) {
+                vibrator.vibrate(VibrationEffect.createOneShot(75L, 225))
+                return
+            }
         }
         view.performHapticFeedback(constant)
     }

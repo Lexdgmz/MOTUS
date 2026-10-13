@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.sp
 /**
  * Training journey 5.0.3 blocks A+B:
  * (1) curved sports orbit, (2) independent radial duration carousel.
- * Block C replaces the duration CTA with OK glass slider and the plan with color cards.
+ * Block C uses blue confirmation and solid expandable routine cards.
  */
 @Composable
 fun MotusTrainingDashboard(
@@ -168,14 +168,25 @@ fun MotusTrainingDashboard(
                     if (error.isNotEmpty()) {
                         Text(error, color = pal.danger, fontSize = 13.sp)
                     }
-                    MotusGlassOkSlider(
-                        onConfirm = onNext,
-                        modifier = Modifier.fillMaxWidth()
+                    Button(
+                        onClick = onNext,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 60.dp)
                             .onGloballyPositioned { coordinates ->
                                 confirmationTopPx = coordinates.positionInParent().y.roundToInt()
                                 confirmationHeightPx = coordinates.size.height
-                            }
-                    )
+                            },
+                        shape = RoundedCornerShape(22.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MotusVisual.Exercise,
+                            contentColor = Color.White
+                        )
+                    ) {
+                        Icon(Icons.Rounded.CheckCircle, contentDescription = null,
+                            modifier = Modifier.size(21.dp))
+                        Spacer(Modifier.width(9.dp))
+                        Text("Confirmar tiempo y continuar",
+                            fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
                     MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
                     MotusMusicPlayer(compact = true)
                 }

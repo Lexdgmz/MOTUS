@@ -39,8 +39,13 @@ data class WorkoutExercise(
     val sets: Int,
     val reps: String,
     val workSec: Int,
-    val restSec: Int = 60
+    val restSec: Int = 60,
+    val seriesIds: List<String> = emptyList()
 ) {
+    fun exerciseIdForSet(index: Int): String =
+        seriesIds.getOrNull(index)?.takeIf { it in ExerciseCatalog.items } ?: id
+    fun titleForSet(index: Int): String =
+        ExerciseCatalog.items[exerciseIdForSet(index)]?.first ?: title
     val title get() = ExerciseCatalog.items[id]?.first ?: id
     val tip get() = ExerciseCatalog.items[id]?.second ?: "Haz cada repetición de forma controlada."
 }
@@ -166,6 +171,9 @@ object MotusStore {
         list.forEach { e -> arr.put(JSONObject().apply {
             put("id", e.id); put("sets", e.sets); put("reps", e.reps)
             put("work", e.workSec); put("rest", e.restSec)
+            put("seriesIds", JSONArray().apply {
+                e.seriesIds.forEach { seriesId -> put(seriesId) }
+            })
         }) }
         prefs(c).edit().putString("last_workout", arr.toString()).apply()
     }
@@ -175,8 +183,13 @@ object MotusStore {
             val j = arr.optJSONObject(i) ?: return@mapNotNull null
             val id = j.optString("id")
             if (id !in ExerciseCatalog.items) return@mapNotNull null
-            WorkoutExercise(id, j.optInt("sets", 2).coerceIn(1, 5), j.optString("reps", "10"),
-                j.optInt("work", 45).coerceIn(20, 14400), j.optInt("rest", 60).coerceIn(60, 300))
+            val ids = j.optJSONArray("seriesIds")
+            val sets = j.optInt("sets", 2).coerceIn(1, 5)
+            WorkoutExercise(id, sets, j.optString("reps", "10"),
+                j.optInt("work", 45).coerceIn(20, 14400), j.optInt("rest", 60).coerceIn(60, 300),
+                (0 until (ids?.length() ?: 0).coerceAtMost(sets)).map { set ->
+                    ids?.optString(set)?.takeIf { it in ExerciseCatalog.items } ?: id
+                })
         }
     }
     fun saveActiveSession(c: Context, s: ActiveWorkoutState) {
