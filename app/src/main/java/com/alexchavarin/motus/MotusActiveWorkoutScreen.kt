@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -90,16 +91,23 @@ private fun MotusSportPhotoBackground(sport: MotusSport) {
             painter = painterResource(photoResource),
             contentDescription = null,
             modifier = Modifier.fillMaxSize(),
-            contentScale = ContentScale.Crop
+            contentScale = ContentScale.Crop,
+            alignment = when (sport) {
+                MotusSport.SWIM -> BiasAlignment(-.13f, 0f)
+                MotusSport.BOX -> BiasAlignment(.10f, 0f)
+                MotusSport.FREE -> BiasAlignment(0f, -.07f)
+                else -> Alignment.Center
+            }
         )
-        // Subtle cinematic shade for white type. Never tint the photo pink.
+        // White studio photography needs its own readable foreground treatment.
+        val brightPhoto = sport == MotusSport.FREE
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
-                    0f to Color(0xFF101525).copy(alpha = .43f),
-                    .27f to Color(0xFF101525).copy(alpha = .12f),
-                    .56f to Color(0xFF101525).copy(alpha = .29f),
-                    1f to Color(0xFF0C1020).copy(alpha = .71f)
+                    0f to Color(0xFF101525).copy(alpha = if (brightPhoto) .58f else .38f),
+                    .27f to Color(0xFF101525).copy(alpha = if (brightPhoto) .40f else .12f),
+                    .58f to Color(0xFF101525).copy(alpha = if (brightPhoto) .36f else .20f),
+                    1f to Color(0xFF0C1020).copy(alpha = if (brightPhoto) .57f else .68f)
                 )
             )
         )
@@ -239,6 +247,17 @@ fun MotusActiveWorkoutScreen(
         else (duration - seconds).coerceIn(0, duration)
     val calories = MotusCalories.estimate(sport, profile.weightKg,
         (past + previously + currentWork).coerceAtLeast(0) / 60.0)
+    val originalTitle = ex.titleForSet((set - 1).coerceAtLeast(0))
+    val displayTitle = when {
+        sport == MotusSport.FREE -> "Movimiento libre"
+        sport.trackingOnly -> "Sesión de " + sport.label.lowercase(Locale.getDefault())
+        originalTitle.contains(" · ") ->
+            originalTitle.substringAfter(" · ").replaceFirstChar { it.uppercase() }
+        else -> originalTitle
+    }
+    val blockDescription = if (sport.trackingOnly) "Actividad continua"
+        else "Bloque " + (index + 1) + " de " + total +
+            "  ·  Serie " + set + " de " + ex.sets
 
     var routeOpen by remember { mutableStateOf(false) }
     var musicOpen by remember { mutableStateOf(false) }
@@ -321,17 +340,14 @@ fun MotusActiveWorkoutScreen(
                 }
 
                 Spacer(Modifier.height(10.dp))
-                Text(ex.titleForSet((set - 1).coerceAtLeast(0)), color = RoseWhite,
+                Text(displayTitle, color = RoseWhite,
                     fontSize = if (narrow) 20.sp else 23.sp,
                     lineHeight = 27.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.fillMaxWidth(),
                     textAlign = TextAlign.Center, maxLines = 2,
                     overflow = TextOverflow.Ellipsis)
-                Text(
-                    if (sport.trackingOnly) "Actividad continua"
-                    else "Bloque " + (index + 1) + " de " + total +
-                        "  ·  Serie " + set + " de " + ex.sets,
-                    color = RoseWhite.copy(alpha = .70f),
+                Text(blockDescription,
+                    color = RoseWhite.copy(alpha = .86f),
                     fontSize = 11.sp, textAlign = TextAlign.Center)
 
                 // Hero stays one compact composition, not two disconnected regions.
@@ -355,11 +371,11 @@ fun MotusActiveWorkoutScreen(
                     modifier = Modifier.fillMaxWidth()
                         .clip(RoundedCornerShape(25.dp))
                         .background(Brush.verticalGradient(listOf(
-                            RoseWhite.copy(alpha=.17f),
-                            Color(0xFFBCC1C8).copy(alpha=.09f),
-                            Color(0xFF27252F).copy(alpha=.19f)
+                            Color(0xFF172338).copy(alpha=.44f),
+                            Color(0xFF1C293B).copy(alpha=.30f),
+                            Color(0xFF111A2B).copy(alpha=.40f)
                         )))
-                        .border(1.dp,RoseWhite.copy(alpha=.38f),
+                        .border(1.dp,RoseWhite.copy(alpha=.35f),
                             RoundedCornerShape(25.dp))
                 ) {
                     Column(Modifier.fillMaxWidth().padding(
@@ -480,17 +496,21 @@ fun MotusActiveWorkoutScreen(
                 }
             }
 
-            // Pinned actions: no more buttons cut off below a scrolling dashboard.
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color(0xFF1D1C25).copy(alpha = .61f),
-                border = BorderStroke(1.dp, RoseWhite.copy(alpha = .23f)),
-                shape = RoundedCornerShape(topStart = 27.dp, topEnd = 27.dp)
+            // The controls dissolve into the photograph rather than forming a dark slab.
+            Box(
+                modifier = Modifier.fillMaxWidth().background(
+                    Brush.verticalGradient(
+                        0f to Color.Transparent,
+                        .25f to Color(0xFF101729).copy(alpha = .32f),
+                        1f to Color(0xFF0B1223).copy(alpha = .84f)
+                    )
+                )
             ) {
                 Column(Modifier.fillMaxWidth()
-                    .padding(horizontal = if (narrow) 15.dp else 19.dp, vertical = 9.dp)
+                    .padding(horizontal = if (narrow) 15.dp else 19.dp)
+                    .padding(top = 25.dp, bottom = 10.dp)
                     .navigationBarsPadding(),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         MotusPremiumAction(
@@ -574,11 +594,12 @@ private fun MotusPremiumAction(
 ) {
     val color = if (primary) RosePlum else RoseWhite
     Surface(onClick = onClick,
-        modifier = modifier.heightIn(min = 56.dp),
+        modifier = modifier.heightIn(min = 58.dp),
         shape = RoundedCornerShape(24.dp),
-        color = if (primary) RoseWhite.copy(alpha = .95f)
-            else RoseWhite.copy(alpha = .14f),
-        border = BorderStroke(1.dp, RoseWhite.copy(alpha = .40f))
+        color = if (primary) RoseWhite.copy(alpha = .96f)
+            else Color(0xFFDCE9FF).copy(alpha = .15f),
+        border = BorderStroke(1.dp,
+            RoseWhite.copy(alpha = if (primary) .75f else .36f))
     ) {
         Row(Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
