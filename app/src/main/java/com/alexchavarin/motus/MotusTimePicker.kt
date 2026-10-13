@@ -207,7 +207,8 @@ fun MotusTimePicker(
         }
         if (!compact) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                listOf(30, 45, 60, 120, 240).forEach { quick ->
+                (if (maxMinutes <= 10) (minMinutes..maxMinutes).toList()
+                    else listOf(30, 45, 60, 120, 240)).forEach { quick ->
                     if (quick in minMinutes..maxMinutes &&
                         (quick - minMinutes) % stepMinutes == 0) {
                         Surface(

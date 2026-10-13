@@ -1274,10 +1274,7 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                 Text(if (rest) "descanso" else ex.title.lowercase(), modifier = Modifier.fillMaxWidth(),
                     color = WHITE, fontSize = 24.sp, textAlign = TextAlign.Center)
                 Spacer(Modifier.height(18.dp))
-                Text("%02d:%02d".format(seconds / 60, seconds % 60),
-                    modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
-                    color = WHITE, fontSize = 68.sp, fontWeight = FontWeight.Light)
-                MotusWorkoutPulse()
+                MotusCountdownRuler(seconds, segmentTotal, rest)
                 if (sport.trackingOnly) {
                     Text("≈ " + MotusCalories.estimate(sport, profile.weightKg,
                         (segmentTotal - seconds).coerceAtLeast(0) / 60.0) +
@@ -1286,7 +1283,6 @@ private fun SessionScreen(ex: WorkoutExercise?, index: Int, total: Int, set: Int
                         modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
                 }
                 Spacer(Modifier.height(6.dp))
-                MinimalTimeRuler(seconds, segmentTotal)
                 Text(if (rest) "Respira y recupera energía"
                     else if (sport.trackingOnly) "Actividad libre · tiempo y pulso"
                     else "Serie $set · ${ex.reps} repeticiones", color = WHITE.copy(alpha=.75f),
@@ -1509,16 +1505,18 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
         }
         Glass(Modifier.fillMaxWidth()) {
             Text("Descansos personalizados", color = WHITE, fontSize = 20.sp)
-            Text("Entre series: ${rest / 60} min", color = WHITE)
-            Slider(value = (rest / 60f).coerceIn(1f, 5f),
-                onValueChange = { onRest(it.roundToInt().coerceIn(1, 5) * 60) },
-                valueRange = 1f..5f, steps = 3,
-                colors = SliderDefaults.colors(activeTrackColor = YELLOW, thumbColor = WHITE))
-            Text("Entre ejercicios: ${exerciseRest / 60} min", color = WHITE)
-            Slider(value = (exerciseRest / 60f).coerceIn(1f, 5f),
-                onValueChange = { onExerciseRest(it.roundToInt().coerceIn(1, 5) * 60) },
-                valueRange = 1f..5f, steps = 3,
-                colors = SliderDefaults.colors(activeTrackColor = BLUE, thumbColor = WHITE))
+            MotusTimePicker(
+                minutes = rest / 60, onMinutesChange = { onRest(it * 60) },
+                minMinutes = 1, maxMinutes = 5, stepMinutes = 1,
+                title = "DESCANSO ENTRE SERIES"
+            )
+            HorizontalDivider(color = MotusStyle.current.text.copy(alpha = .1f))
+            MotusTimePicker(
+                minutes = exerciseRest / 60,
+                onMinutesChange = { onExerciseRest(it * 60) },
+                minMinutes = 1, maxMinutes = 5, stepMinutes = 1,
+                title = "DESCANSO ENTRE EJERCICIOS"
+            )
             Text("Selecciona de 1 a 5 minutos para cada tipo de pausa.",
                 color = WHITE.copy(alpha = .74f), fontSize = 12.sp)
         }
