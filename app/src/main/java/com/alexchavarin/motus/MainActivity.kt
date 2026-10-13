@@ -1049,43 +1049,7 @@ private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () ->
 @Composable
 private fun HistoryScreen(onBack: () -> Unit, onGym: () -> Unit,
     onProgress: () -> Unit, onSettings: () -> Unit) {
-    val ctx = LocalContext.current
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-        .padding(18.dp).padding(bottom = 170.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Header("Historial", "Tu recorrido con MOTUS", onBack)
-        Glass(Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.FitnessCenter, null, tint=MotusStyle.current.action)
-            Text("${MotusStore.sessions(ctx)}", color=WHITE, fontSize=48.sp)
-            Text("Entrenamientos registrados", color=WHITE)
-        }
-        Glass(Modifier.fillMaxWidth()) {
-            Icon(Icons.Default.Timer, null, tint=MotusStyle.current.success)
-            Text("${MotusStore.minutes(ctx)} min", color=WHITE, fontSize=45.sp)
-            Text("Tiempo total realizado", color=WHITE)
-        }
-        Glass(Modifier.fillMaxWidth()) {
-            Text("Última sesión", color=WHITE.copy(alpha=.82f))
-            Text(MotusStore.lastDate(ctx).ifBlank { "Sin entrenamientos todavía" }, color=WHITE, fontSize=25.sp)
-        }
-        val lastGps = GpsProgressStore.last(ctx)
-        if (lastGps.start > 0L && lastGps.points.isNotEmpty()) {
-            Glass(Modifier.fillMaxWidth()) {
-                Text("ÚLTIMA RUTA GPS", color=WHITE, fontSize=17.sp)
-                Text(String.format(java.util.Locale.getDefault(), "%.2f km registrados", lastGps.meters/1000.0),
-                    color=WHITE, fontSize=27.sp)
-                Text("Distancia registrada desde el teléfono", color=WHITE.copy(alpha=.73f), fontSize=12.sp)
-                MotusRouteMap(lastGps.points)
-            }
-        }
-        Glass(Modifier.fillMaxWidth()) {
-            Text("MEDALLAS", color=WHITE, fontSize=22.sp)
-            Text("Se desbloquean con sesiones y minutos registrados.", color=WHITE.copy(alpha=.78f), fontSize=12.sp)
-            MotusAwards.all(ctx).forEach { award ->
-                Text((if (award.unlocked) "✦ " else "◇ ") + award.title +
-                    " · " + award.condition, color=if (award.unlocked) WHITE else WHITE.copy(alpha=.55f), fontSize=14.sp)
-            }
-        }
-    }
+    MotusHistoryDashboard(onGym = onGym, onProgress = onProgress)
 }
 
 @Composable
@@ -1322,30 +1286,7 @@ private fun DoneScreen(duration: Int, sport: MotusSport, profile: FitnessProfile
 private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> Unit,
     onGallery: () -> Unit, onGym: () -> Unit, onHistory: () -> Unit,
     onSettings: () -> Unit) {
-    val ctx = LocalContext.current
-    val sessions = remember(version) { MotusStore.sessions(ctx) }
-    val mins = remember(version) { MotusStore.minutes(ctx) }
-    val last = remember(version) { MotusStore.lastDate(ctx) }
-    Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
-        .padding(22.dp).padding(bottom = 145.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Header("Tu evolución", "Tu estado actual frente a tu meta", onBack)
-        Glass(Modifier.fillMaxWidth()) {
-            Text("Resultados visibles", color=WHITE, fontSize=21.sp)
-            Text("Registra tus cambios con fotografías tomadas desde MOTUS.",
-                color=WHITE.copy(alpha=.78f), fontSize=12.sp)
-            MotusButton("Abrir mi galería de progreso →", Modifier.fillMaxWidth(), onClick=onGallery)
-        }
-        Glass(Modifier.fillMaxWidth()) {
-            Text("TU META PERSONAL", color = WHITE, letterSpacing = 2.sp, fontSize = 11.sp)
-            GoalProgressGraphic(profile, MotusStore.sessionsThisWeek(ctx))
-            Text("Actualiza tus medidas desde Perfil para reflejar nuevos avances.",
-                color = WHITE.copy(alpha = .79f), fontSize = 12.sp)
-        }
-        MotusWearEvolution()
-        Text("Para ver entrenamientos, duración y fechas, abre Historial.",
-            color = WHITE.copy(alpha = .75f), fontSize = 12.sp)
-    }
+    MotusProgressDashboard(profile, onGallery = onGallery, onHistory = onHistory)
 }
 
 @Composable

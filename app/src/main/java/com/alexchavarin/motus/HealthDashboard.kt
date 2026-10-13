@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -57,8 +58,12 @@ private fun DashboardSurface(modifier: Modifier = Modifier, content: @Composable
 @Composable
 private fun DashboardHeader(title: String, icon: ImageVector, accent: Color) {
     Row(verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(20.dp))
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Box(Modifier.size(33.dp).background(accent.copy(alpha = .105f),
+            RoundedCornerShape(11.dp)), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = accent,
+                modifier = Modifier.size(19.dp))
+        }
         Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = accent)
     }
 }
@@ -81,7 +86,7 @@ private fun DashboardActivity(
     onSensorPermission: () -> Unit
 ) {
     DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Actividad", Icons.Default.DirectionsWalk, MotusVisual.Orange)
+        DashboardHeader("Actividad", Icons.Rounded.DirectionsWalk, MotusVisual.Orange)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             DashboardMetric("Pasos hoy", currentSteps(activity), Modifier.weight(1f))
             DashboardMetric("Distancia", currentKm(activity), Modifier.weight(1f))
@@ -110,7 +115,7 @@ private fun DashboardActivity(
 private fun DashboardTraining(profile: FitnessProfile, sessions: Int,
     onGym: () -> Unit, onProgress: () -> Unit) {
     DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Entrenamientos", Icons.Default.FitnessCenter, MotusVisual.Sleep)
+        DashboardHeader("Entrenamientos", Icons.Rounded.FitnessCenter, MotusVisual.Sleep)
         Text(sessions.toString(), fontSize = 33.sp, fontWeight = FontWeight.Bold,
             color = MotusStyle.current.text)
         Text("Entrenamientos completados", fontSize = 12.sp,
@@ -128,7 +133,7 @@ private fun DashboardGps(onHistory: () -> Unit) {
     val ctx = LocalContext.current
     val gps = remember { GpsProgressStore.last(ctx) }
     DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Rutas GPS", Icons.Default.Map, MotusVisual.Route)
+        DashboardHeader("Rutas GPS", Icons.Rounded.Map, MotusVisual.Route)
         Text(if (gps.points.isEmpty()) "Tu próxima ruta aparecerá aquí."
             else String.format(Locale.getDefault(), "%.2f km", gps.meters / 1000),
             color = MotusStyle.current.text, fontWeight = FontWeight.Bold, fontSize = 22.sp)
@@ -144,7 +149,7 @@ private fun DashboardGps(onHistory: () -> Unit) {
 @Composable
 private fun DashboardMusic() {
     DashboardSurface(Modifier.fillMaxWidth()) {
-        DashboardHeader("Tu música", Icons.Default.MusicNote, MotusVisual.Orange)
+        DashboardHeader("Tu música", Icons.Rounded.MusicNote, MotusVisual.Orange)
         MotusMusicPlayer(compact = true)
     }
 }
@@ -211,7 +216,7 @@ fun HealthDashboardPhone(
             IconButton(onClick = onProfile,
                 modifier = Modifier.background(
                     if (pal.lightStatusIcons) Color.White else pal.middle, CircleShape)) {
-                Icon(Icons.Default.Person, "Editar perfil", tint = pal.text)
+                Icon(Icons.Rounded.Person, "Editar perfil", tint = pal.text)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -219,7 +224,7 @@ fun HealthDashboardPhone(
             Text("Datos anclados", color = pal.text,
                 fontSize = 21.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = onSettings) {
-                Text("Ajustes", color = MotusVisual.Orange)
+                Text("Personalizar", color = MotusVisual.Orange)
             }
         }
         DashboardActivity(activity, healthAuthorized, healthAvailable, sensorsGranted,
@@ -259,14 +264,14 @@ fun HealthDashboardTablet(
             IconButton(onClick = onProfile,
                 modifier = Modifier.background(if (pal.lightStatusIcons) Color.White
                     else pal.middle, CircleShape)) {
-                Icon(Icons.Default.AccountCircle, "Mi perfil", tint = MotusVisual.Orange)
+                Icon(Icons.Rounded.AccountCircle, "Mi perfil", tint = MotusVisual.Orange)
             }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text, fontSize = 21.sp,
                 fontWeight = FontWeight.Bold)
-            TextButton(onClick = onSettings) { Text("Editar", color = MotusVisual.Orange) }
+            TextButton(onClick = onSettings) { Text("Personalizar", color = MotusVisual.Orange) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.weight(1.15f)) {
