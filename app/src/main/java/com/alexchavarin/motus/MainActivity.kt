@@ -625,6 +625,7 @@ private fun MotusApp() {
                 onProfile = { screen = "profileOverview" },
                 onGym = { screen = "gym" },
                 onWeather = { weatherReturn = "home"; screen = "weather" },
+                onGallery = { screen = "gallery" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" })
             "gym" -> GymScreen(minutes, sport, onWeather = {
                 weatherReturn = "gym"; screen = "weather"
@@ -1079,7 +1080,7 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
 private fun HomeScreen(p: FitnessProfile, version: Int,
     onSettings: () -> Unit,
     onProfile: () -> Unit, onGym: () -> Unit, onWeather: () -> Unit,
-    onProgress: () -> Unit, onHistory: () -> Unit) {
+    onGallery: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit) {
     val ctx = LocalContext.current
     val sessions = remember(version) { MotusStore.sessions(ctx) }
     val photo = File(ctx.filesDir, "avatar.jpg")
@@ -1136,7 +1137,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             healthAuthorized = healthAuthorized, healthAvailable = MotusHealth.available(ctx),
             sensorsGranted = sensorAllowed,
             onProfile = onProfile, onGym = onGym, onProgress = onProgress,
-            onWeather = onWeather, onHistory = onHistory, onSettings = onSettings,
+            onWeather = onWeather, onGallery = onGallery,
+            onHistory = onHistory, onSettings = onSettings,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
             onSensorPermission = enableSteps
         )
