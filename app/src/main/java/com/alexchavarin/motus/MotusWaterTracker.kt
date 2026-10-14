@@ -108,50 +108,14 @@ internal object MotusWaterStore {
 private fun waterNumber(value: Int): String =
     NumberFormat.getIntegerInstance(WaterLocale).format(value)
 
-@Composable
-private fun MotusWaterRing(ml: Int, goal: Int) {
-    val progress = (ml.toFloat() / goal.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val animated by animateFloatAsState(
-        targetValue = progress,
-        animationSpec = tween(durationMillis = 650),
-        label = "Progreso del agua"
-    )
-    Box(Modifier.size(158.dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize().padding(10.dp)) {
-            val width = 12.dp.toPx()
-            drawArc(
-                color = WaterBlue.copy(alpha = .12f),
-                startAngle = -90f, sweepAngle = 360f, useCenter = false,
-                style = Stroke(width = width, cap = StrokeCap.Round)
-            )
-            if (animated > 0f) drawArc(
-                color = WaterBlue,
-                startAngle = -90f, sweepAngle = animated * 360f,
-                useCenter = false,
-                style = Stroke(width = width, cap = StrokeCap.Round)
-            )
-        }
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(waterNumber(ml), fontSize = 29.sp, fontWeight = FontWeight.Bold,
-                color = WaterInk)
-            Text("de " + waterNumber(goal) + " ml", fontSize = 12.sp, color = WaterMuted)
-            Text(((ml.toFloat() / goal.coerceAtLeast(1)) * 100f).toInt().toString() + "%",
-                fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = WaterBlue)
-        }
-    }
-}
 
-/**
- * A genuine, persistent water tracker reached via the yellow droplet shortcut.
- * It does not alter the approved six-square home layout.
- */
-@OptIn(ExperimentalMaterial3Api::class)
+/** MOTUS Water 2.0: photographic-clock hierarchy without fabricated values. */
 @Composable
 fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val haptic = rememberMotusHaptic()
     var date by remember { mutableStateOf(LocalDate.now()) }
-    var records by remember(date) { mutableStateOf(MotusWaterStore.entries(context, date)) }
+    var records by remember { mutableStateOf(MotusWaterStore.entries(context, date)) }
     var goal by remember { mutableIntStateOf(MotusWaterStore.goalMl(context)) }
     var revision by remember { mutableIntStateOf(0) }
     var customInput by remember { mutableStateOf("") }
@@ -159,284 +123,244 @@ fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
     var editingGoal by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf("") }
     val total = records.sumOf { it.ml }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val percentage = (total * 100f / goal.coerceAtLeast(1)).toInt()
 
     LaunchedEffect(context) {
         while (true) {
-            delay(30_000L)
-            val today = LocalDate.now()
-            if (today != date) {
-                date = today
-                records = MotusWaterStore.entries(context, today)
+            delay(20_000L)
+            val current = LocalDate.now()
+            if (current != date) {
+                date = current
+                records = MotusWaterStore.entries(context, current)
                 revision++
             }
         }
     }
-
     fun addWater(ml: Int) {
-        val today = LocalDate.now()
-        if (today != date) date = today
-        if (MotusWaterStore.add(context, today, ml)) {
-            records = MotusWaterStore.entries(context, today)
+        val current = LocalDate.now()
+        if (current != date) date = current
+        if (MotusWaterStore.add(context, current, ml)) {
+            records = MotusWaterStore.entries(context, current)
             error = ""
             revision++
-            haptic(MotusHapticEvent.SELECT)
-        } else {
-            error = "No se pudo guardar el registro. Vuelve a intentarlo."
-        }
+            haptic(MotusHapticEvent.CONFIRM)
+        } else error = "No se pudo guardar el registro. Inténtalo nuevamente."
     }
 
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        containerColor = WaterSurface,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        scrimColor = Color(0xFF0C1023).copy(alpha = .42f)
+    MotusWellnessShell(
+        title = "Agua bebida",
+        date = date.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", WaterLocale))
+            .replaceFirstChar { it.uppercase(WaterLocale) },
+        symbol = Icons.Rounded.WaterDrop,
+        accent = WaterBlue,
+        secondary = WaterYellow,
+        onDismiss = onDismiss
     ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 22.dp)
-                .navigationBarsPadding()
-                .padding(bottom = 28.dp),
-            verticalArrangement = Arrangement.spacedBy(17.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(shape = RoundedCornerShape(18.dp), color = WaterYellow) {
-                    Box(Modifier.size(55.dp), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.WaterDrop, contentDescription = null,
-                            tint = WaterInk, modifier = Modifier.size(30.dp))
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Agua bebida", fontSize = 25.sp,
-                        fontWeight = FontWeight.Bold, color = WaterInk)
-                    Text(date.format(DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", WaterLocale))
-                        .replaceFirstChar { it.uppercase() },
-                        fontSize = 12.sp, color = WaterMuted)
-                }
-            }
+        MotusWellnessHero(
+            eyebrow = "Tu hidratación",
+            value = waterNumber(total),
+            unit = "de " + waterNumber(goal) + " ml",
+            description = if (total >= goal) "Tu meta de hoy está completa."
+                else "Faltan " + waterNumber(goal - total) + " ml para tu meta.",
+            progress = total.toFloat() / goal.coerceAtLeast(1),
+            accent = WaterBlue,
+            secondary = WaterYellow,
+            trailing = percentage.toString() + "%"
+        )
 
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(26.dp),
-                color = Color.White,
-                border = androidx.compose.foundation.BorderStroke(
-                    1.dp, WaterBlue.copy(alpha = .12f))
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 15.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    MotusWaterRing(total, goal)
-                    Column(Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Text(if (total >= goal) "¡Meta registrada!" else "Tu progreso de hoy",
-                            color = WaterInk, fontSize = 17.sp,
-                            fontWeight = FontWeight.SemiBold)
-                        Text(
-                            if (total >= goal) "Has alcanzado tu meta configurada."
-                            else "Faltan " + waterNumber(goal - total) + " ml para tu meta.",
-                            color = WaterMuted, fontSize = 12.sp, lineHeight = 17.sp
-                        )
-                        TextButton(onClick = {
-                            editingGoal = !editingGoal
-                            goalInput = goal.toString()
-                        }, contentPadding = PaddingValues(0.dp)) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null,
-                                modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(5.dp))
-                            Text("Ajustar meta", fontSize = 12.sp)
-                        }
-                    }
-                }
+        MotusWellnessSectionTitle("Añadir agua", "REGISTRO RÁPIDO")
+        Row(Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(150, 250, 500).forEach { ml ->
+                MotusWellnessAction(
+                    label = "+" + ml.toString() + " ml",
+                    accent = if (ml == 250) WaterYellow else WaterBlue,
+                    foreground = if (ml == 250) WaterInk else Color.White,
+                    modifier = Modifier.weight(1f)
+                ) { addWater(ml) }
             }
+        }
 
-            if (editingGoal) {
-                Surface(color = Color(0xFFF1F6FA), shape = RoundedCornerShape(18.dp)) {
-                    Column(Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                        Text("Tu meta diaria (500–7,000 ml)",
-                            color = WaterInk, fontWeight = FontWeight.SemiBold)
-                        OutlinedTextField(
-                            value = goalInput,
-                            onValueChange = { goalInput = it.filter(Char::isDigit).take(4) },
-                            singleLine = true, label = { Text("Mililitros") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            TextButton(onClick = { editingGoal = false }) {
-                                Text("Cancelar")
-                            }
-                            Button(
-                                onClick = {
-                                    val proposed = goalInput.toIntOrNull()
-                                    if (proposed != null &&
-                                        MotusWaterStore.setGoalMl(context, proposed)) {
-                                        goal = proposed
-                                        editingGoal = false
-                                        error = ""
-                                    } else {
-                                        error = "Selecciona una meta entre 500 y 7,000 ml."
-                                    }
-                                },
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = WaterYellow, contentColor = WaterInk)
-                            ) { Text("Guardar meta") }
-                        }
-                    }
-                }
-            }
-
-            Text("Añadir agua", color = WaterInk, fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold)
-            Row(Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(150, 250, 500).forEach { ml ->
-                    Button(
-                        onClick = { addWater(ml) },
-                        modifier = Modifier.weight(1f).height(52.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        contentPadding = PaddingValues(horizontal = 5.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = WaterYellow, contentColor = WaterInk)
-                    ) {
-                        Icon(Icons.Rounded.Add, contentDescription = null,
-                            modifier = Modifier.size(15.dp))
-                        Text(ml.toString() + " ml", fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold)
-                    }
-                }
-            }
+        MotusWellnessGlassCard {
             Row(Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = customInput,
-                    onValueChange = {
-                        customInput = it.filter(Char::isDigit).take(4)
-                    },
-                    modifier = Modifier.weight(1f),
-                    singleLine = true,
+                    onValueChange = { customInput = it.filter(Char::isDigit).take(4) },
                     label = { Text("Otra cantidad (ml)") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    shape = RoundedCornerShape(15.dp)
+                    singleLine = true,
+                    modifier = Modifier.weight(1f),
+                    shape = RoundedCornerShape(16.dp)
                 )
-                Button(
-                    onClick = {
-                        val ml = customInput.toIntOrNull()
-                        if (ml != null && ml in 50..2000) {
-                            addWater(ml)
-                            customInput = ""
-                        } else {
-                            error = "Introduce una cantidad entre 50 y 2,000 ml."
-                        }
-                    },
-                    enabled = customInput.toIntOrNull()?.let { it in 50..2000 } == true,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = WaterBlue, contentColor = Color.White),
-                    modifier = Modifier.height(56.dp),
-                    shape = RoundedCornerShape(15.dp)
+                MotusWellnessAction(
+                    label = "Añadir", accent = WaterBlue,
+                    enabled = customInput.toIntOrNull()?.let { it in 50..2000 } == true
                 ) {
-                    Text("Añadir")
+                    val ml = customInput.toIntOrNull()
+                    if (ml != null && ml in 50..2000) {
+                        addWater(ml)
+                        customInput = ""
+                    }
                 }
             }
-            if (error.isNotEmpty()) {
-                Text(error, color = Color(0xFFB32336), fontSize = 12.sp)
-            }
-
-            HorizontalDivider(color = WaterInk.copy(alpha = .09f))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("Registros de hoy", color = WaterInk,
-                        fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                    Text(records.size.toString() + " registros",
-                        fontSize = 12.sp, color = WaterMuted)
-                }
-                if (records.isNotEmpty()) TextButton(onClick = {
-                    if (MotusWaterStore.undoLast(context, date)) {
-                        records = MotusWaterStore.entries(context, date)
-                        revision++
-                        haptic(MotusHapticEvent.SELECT)
-                    } else error = "No se pudo deshacer el último registro."
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()) {
+                Text("Meta diaria", color = WaterInk, fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold)
+                TextButton(onClick = {
+                    editingGoal = !editingGoal
+                    goalInput = goal.toString()
                 }) {
-                    Icon(Icons.Rounded.Undo, contentDescription = null,
-                        modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Edit, contentDescription = null,
+                        modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("Deshacer último")
+                    Text(waterNumber(goal) + " ml  ·  Cambiar")
                 }
             }
+            if (editingGoal) {
+                Text("Personaliza tu meta entre 500 y 7,000 ml.",
+                    color = WaterMuted, fontSize = 12.sp)
+                OutlinedTextField(
+                    value = goalInput,
+                    onValueChange = { goalInput = it.filter(Char::isDigit).take(4) },
+                    label = { Text("Meta en ml") },
+                    singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(15.dp),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    MotusWellnessAction("Guardar meta", WaterYellow,
+                        foreground = WaterInk, modifier = Modifier.weight(1f)) {
+                        val target = goalInput.toIntOrNull()
+                        if (target != null && MotusWaterStore.setGoalMl(context, target)) {
+                            goal = target
+                            editingGoal = false
+                            error = ""
+                        } else error = "La meta debe estar entre 500 y 7,000 ml."
+                    }
+                    TextButton(onClick = { editingGoal = false }) { Text("Cancelar") }
+                }
+            }
+        }
+        if (error.isNotBlank()) Text(error, color = Color(0xFFB42336),
+            fontSize = 12.sp)
+
+        MotusWellnessSectionTitle("Registros de hoy",
+            records.size.toString() + if (records.size == 1) " registro" else " registros")
+        MotusWellnessGlassCard {
             if (records.isEmpty()) {
-                Text("Aún no has registrado agua hoy.",
-                    color = WaterMuted, fontSize = 13.sp)
-            } else {
-                val formatter = remember { SimpleDateFormat("HH:mm", WaterLocale) }
-                records.asReversed().take(6).forEach { entry ->
-                    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.WaterDrop, contentDescription = null,
-                            tint = WaterBlue, modifier = Modifier.size(19.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Text("+" + waterNumber(entry.ml) + " ml",
-                            color = WaterInk, fontWeight = FontWeight.Medium,
-                            modifier = Modifier.weight(1f))
-                        Text(formatter.format(Date(entry.recordedAt)),
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Surface(color = WaterBlue.copy(alpha = .10f),
+                        shape = RoundedCornerShape(18.dp)) {
+                        Box(Modifier.size(55.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.WaterDrop, contentDescription = null,
+                                tint = WaterBlue, modifier = Modifier.size(29.dp))
+                        }
+                    }
+                    Column {
+                        Text("Tu registro comienza aquí",
+                            color = WaterInk, fontWeight = FontWeight.SemiBold)
+                        Text("Añade tu primera cantidad de agua.",
                             color = WaterMuted, fontSize = 12.sp)
                     }
                 }
-                if (records.size > 6) Text(
-                    "Y " + (records.size - 6) + " registros anteriores de hoy.",
-                    color = WaterMuted, fontSize = 12.sp)
-            }
-
-            HorizontalDivider(color = WaterInk.copy(alpha = .09f))
-            Text("Últimos 7 días", color = WaterInk,
-                fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-            val days = remember(date, revision) {
-                (6 downTo 0).map { offset ->
-                    val day = date.minusDays(offset.toLong())
-                    day to MotusWaterStore.entries(context, day).sumOf { it.ml }
+            } else {
+                Row(Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Movimientos del día", color = WaterInk,
+                        fontWeight = FontWeight.Medium)
+                    TextButton(onClick = {
+                        if (MotusWaterStore.undoLast(context, date)) {
+                            records = MotusWaterStore.entries(context, date)
+                            revision++
+                            haptic(MotusHapticEvent.SELECT)
+                        } else error = "No se pudo deshacer el último registro."
+                    }) {
+                        Icon(Icons.Rounded.Undo, contentDescription = null,
+                            modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Deshacer último")
+                    }
+                }
+                val clock = remember { SimpleDateFormat("HH:mm", WaterLocale) }
+                records.asReversed().forEachIndexed { index, entry ->
+                    if (index > 0)
+                        HorizontalDivider(color = WaterInk.copy(alpha = .06f))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Surface(color = WaterBlue.copy(alpha = .12f),
+                            shape = RoundedCornerShape(14.dp)) {
+                            Box(Modifier.size(43.dp), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Rounded.WaterDrop,
+                                    contentDescription = null, tint = WaterBlue,
+                                    modifier = Modifier.size(22.dp))
+                            }
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text("+" + waterNumber(entry.ml) + " ml",
+                            color = WaterInk, fontSize = 17.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f))
+                        Text(clock.format(Date(entry.recordedAt)), color = WaterMuted,
+                            fontSize = 12.sp)
+                    }
                 }
             }
+        }
+
+        MotusWellnessSectionTitle("Últimos 7 días", "HISTORIAL")
+        val days = remember(date, revision) {
+            (6 downTo 0).map { offset ->
+                val day = date.minusDays(offset.toLong())
+                day to MotusWaterStore.entries(context, day).sumOf { it.ml }
+            }
+        }
+        MotusWellnessGlassCard {
+            Text("Volumen registrado por día", color = WaterMuted,
+                fontSize = 12.sp)
             Row(
-                Modifier.fillMaxWidth().height(92.dp),
+                modifier = Modifier.fillMaxWidth().height(144.dp),
                 verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(9.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 days.forEach { (day, amount) ->
                     Column(Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.height(62.dp).fillMaxWidth(),
-                            contentAlignment = Alignment.BottomCenter) {
+                        Box(
+                            Modifier.height(104.dp).fillMaxWidth(),
+                            contentAlignment = Alignment.BottomCenter
+                        ) {
                             Box(
-                                Modifier.fillMaxWidth(.58f)
+                                Modifier.fillMaxWidth(.65f)
                                     .fillMaxHeight(
                                         (amount.toFloat() / goal.coerceAtLeast(1))
                                             .coerceIn(0f, 1f)
                                     )
                                     .background(
-                                        if (day == date) WaterYellow else WaterBlue.copy(alpha = .60f),
-                                        RoundedCornerShape(topStart = 5.dp, topEnd = 5.dp)
+                                        if (day == date) WaterYellow else WaterBlue,
+                                        RoundedCornerShape(topStart = 9.dp,
+                                            topEnd = 9.dp)
                                     )
                             )
                         }
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            day.format(DateTimeFormatter.ofPattern("EE", WaterLocale))
-                                .take(2).uppercase(WaterLocale),
-                            fontSize = 10.sp, color = WaterMuted
-                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(day.format(DateTimeFormatter.ofPattern(
+                            "EE", WaterLocale)).take(2).uppercase(WaterLocale),
+                            color = if (day == date) WaterInk else WaterMuted,
+                            fontSize = 11.sp,
+                            fontWeight = if (day == date) FontWeight.Bold
+                                else FontWeight.Medium)
                     }
                 }
             }
-            Text(
-                "Registros privados guardados en este dispositivo. " +
-                    "La meta es personalizable y no sustituye indicaciones médicas.",
-                color = WaterMuted, fontSize = 11.sp, lineHeight = 15.sp
-            )
+            Text("Datos guardados únicamente en este dispositivo.",
+                color = WaterMuted, fontSize = 11.sp)
         }
+        Spacer(Modifier.height(4.dp))
     }
 }
