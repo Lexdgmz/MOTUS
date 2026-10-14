@@ -458,7 +458,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
         WorkoutRestService.cancel(ctx)
         if (MotusGpsService.supported(sport)) {
             MotusGpsService.stop(ctx)
-            GpsProgressStore.complete(ctx, startTime)
+            GpsProgressStore.complete(ctx, startTime, sport.id, elapsed)
         }
         MotusStore.logSession(ctx, elapsed)
         MotusProfileStats.recordSession(
@@ -566,7 +566,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             "profileOverview" -> "home"
             "profile" -> if (MotusStore.hasProfile(ctx))
                 profileEditReturn else "profile"
-            "session", "settings", "progress", "history", "gym", "done", "v6" -> "home"
+            "session", "settings", "progress", "history", "gym", "done", "v6", "steps", "health" -> "home"
             else -> "home"
         }
     }
@@ -697,7 +697,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onBack = { screen = "home" },
                 onEdit = { profileEditReturn = "profileOverview"; screen = "profile" },
                 onProgress = { screen = "progress" },
-                onWorkout = { screen = "gym" }
+                onWorkout = { screen = "gym" },
+                onHealth = { screen = "health" }, onSteps = { screen = "steps" }
             )
             "home" -> HomeScreen(profile, version,
                 onSettings = { screen = "settings" },
@@ -711,7 +712,11 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onGym = { screen = "gym" },
                 onWeather = { weatherReturn = "home"; screen = "weather" },
                 onGallery = { screen = "gallery" },
-                onProgress = { screen = "progress" }, onHistory = { screen = "history" })
+                onProgress = { screen = "progress" }, onHistory = { screen = "history" },
+                onHealth = { screen = "health" }, onSteps = { screen = "steps" })
+            "health" -> MotusHealthCenterScreen(onBack = { screen = "home" }, heightCm = profile.heightCm)
+            "steps" -> MotusStepsScreen(onBack = { screen = "home" },
+                onHealth = { screen = "health" }, heightCm = profile.heightCm)
             "gym" -> GymScreen(minutes, sport, onWeather = {
                 weatherReturn = "gym"; screen = "weather"
             }, onMyRoutine = {
@@ -1219,7 +1224,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
     onSettings: () -> Unit,
     onRoutines: () -> Unit, onNutrition: () -> Unit,
     onProfile: () -> Unit, onGym: () -> Unit, onWeather: () -> Unit,
-    onGallery: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit) {
+    onGallery: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit,
+    onHealth: () -> Unit, onSteps: () -> Unit) {
     val ctx = LocalContext.current
     val sessions = remember(version) { MotusStore.sessions(ctx) }
     val photo = File(ctx.filesDir, "avatar.jpg")
@@ -1269,7 +1275,7 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             onWeather = onWeather, onHistory = onHistory, onSettings = onSettings,
             onRoutines = onRoutines, onNutrition = onNutrition,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
-            onSensorPermission = enableSteps
+            onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps
         )
     } else {
         HealthDashboardPhone(
@@ -1281,7 +1287,7 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             onHistory = onHistory, onSettings = onSettings,
             onRoutines = onRoutines, onNutrition = onNutrition,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
-            onSensorPermission = enableSteps
+            onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps
         )
     }
 }

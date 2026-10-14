@@ -30,7 +30,8 @@ fun MotusProfileOverview(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onProgress: () -> Unit,
-    onWorkout: () -> Unit
+    onWorkout: () -> Unit,
+    onHealth: () -> Unit, onSteps: () -> Unit
 ) {
     val ctx = LocalContext.current
     val pal = MotusStyle.current
@@ -55,10 +56,10 @@ fun MotusProfileOverview(
                     tint = pal.text)
             }
             Column(Modifier.weight(1f)) {
-                Text("MOTUS", fontSize = 20.sp, color = pal.text,
-                    fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-                Text("TU PERFIL", color = pal.text.copy(alpha = .5f),
-                    letterSpacing = 2.sp, fontSize = 10.sp)
+                Text("MI PERFIL", fontSize = 23.sp, color = pal.text,
+                    fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("TU HISTORIA · TUS METAS", color = pal.text.copy(alpha = .55f),
+                    letterSpacing = 1.5.sp, fontSize = 10.sp)
             }
             TextButton(onClick = onEdit) {
                 Icon(Icons.Rounded.Edit, null, modifier = Modifier.size(16.dp),
@@ -67,12 +68,27 @@ fun MotusProfileOverview(
                 Text("Editar", color = MotusVisual.Orange)
             }
         }
-        MotusProfileHero(
-            profile = profile,
-            detailed = true,
-            tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840,
-            onClick = onEdit
-        )
+        MotusProfileShowcase(profile = profile, onEdit = onEdit)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Surface(onClick = onHealth, modifier = Modifier.weight(1f),
+                color = cardColor, shape = RoundedCornerShape(21.dp),
+                border = BorderStroke(1.dp, pal.text.copy(alpha = .10f))) {
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Favorite, null, tint = MotusVisual.Heart)
+                    Spacer(Modifier.width(9.dp))
+                    Text("Mi salud", color = pal.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+            Surface(onClick = onSteps, modifier = Modifier.weight(1f),
+                color = cardColor, shape = RoundedCornerShape(21.dp),
+                border = BorderStroke(1.dp, pal.text.copy(alpha = .10f))) {
+                Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.DirectionsWalk, null, tint = MotusVisual.Route)
+                    Spacer(Modifier.width(9.dp))
+                    Text("Mis pasos", color = pal.text, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+            }
+        }
 
         ProfilePanel(cardColor) {
             BoxWithConstraints(Modifier.fillMaxWidth()) {

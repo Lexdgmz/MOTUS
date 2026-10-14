@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import org.json.JSONObject
+import org.json.JSONArray
 import java.util.Locale
 
 data class GpsProgress(
@@ -30,6 +31,11 @@ data class GpsProgress(
     val tracking: Boolean = false,
     val paused: Boolean = false,
     val noSignal: Boolean = false
+)
+
+internal data class MotusRecordedRoute(
+    val sport: String, val progress: GpsProgress,
+    val durationMinutes: Int, val finishedAt: Long
 )
 
 /** Stores only on-device route data. No data is sent to Gemini. */
@@ -113,10 +119,35 @@ object GpsProgressStore {
     @Synchronized fun discard(c: Context, start: Long) {
         if (read(c).start == start) prefs(c).edit().remove("current").apply()
     }
-    @Synchronized fun complete(c: Context, start: Long) {
+    fun history(c: Context): List<MotusRecordedRoute> = runCatching {
+        val rows = JSONArray(prefs(c).getString("routes_v6", "[]"))
+        (0 until rows.length()).mapNotNull { index ->
+            val entry = rows.optJSONObject(index) ?: return@mapNotNull null
+            MotusRecordedRoute(entry.optString("sport", "unknown"),
+                parse(entry.toString()), entry.optInt("durationMinutes"),
+                entry.optLong("finishedAt"))
+        }
+    }.getOrDefault(emptyList())
+
+    @Synchronized fun complete(c: Context, start: Long, sport: String = "unknown",
+        durationMinutes: Int = 0) {
         val current = read(c)
         if (current.start == start && current.start != 0L) {
             write(c, "last", current)
+            if (current.points.isNotEmpty()) {
+                val pref = prefs(c)
+                val old = runCatching {
+                    JSONArray(pref.getString("routes_v6", "[]"))
+                }.getOrDefault(JSONArray())
+                val route = JSONObject(pref.getString("last", "{}") ?: "{}").apply {
+                    put("sport", sport)
+                    put("durationMinutes", durationMinutes)
+                    put("finishedAt", System.currentTimeMillis())
+                }
+                val next = JSONArray().put(route)
+                for (i in 0 until minOf(old.length(), 19)) next.put(old.get(i))
+                pref.edit().putString("routes_v6", next.toString()).apply()
+            }
             prefs(c).edit().remove("current").apply()
         }
     }

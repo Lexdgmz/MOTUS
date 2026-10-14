@@ -307,7 +307,8 @@ fun MotusHomePhaseA(
     onWeather: () -> Unit, onGallery: () -> Unit,
     onHistory: () -> Unit, onSettings: () -> Unit,
     onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
-    onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
+    onConnectHealth: () -> Unit, onSensorPermission: () -> Unit,
+    onHealth: () -> Unit, onSteps: () -> Unit
 ) {
     val context = LocalContext.current
     val stats = remember(sessions) { MotusProfileStats.read(context) }
@@ -390,12 +391,13 @@ fun MotusHomePhaseA(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    MotusHomeSolidMetric("Ritmo cardíaco", heartValue, "lpm",
+                    MotusHomeSolidMetric("Mi salud", if (heartValue == "—") "Ver" else heartValue,
+                        if (heartValue == "—") "datos" else "lpm",
                         Icons.Rounded.Favorite, HomeGreen, Modifier.weight(1f)
-                    ) { dialog = "Ritmo cardíaco" }
+                    ) { onHealth() }
                     MotusHomeSolidMetric("Pasos", steps, "",
                         Icons.Rounded.DirectionsWalk, HomeYellow, Modifier.weight(1f)
-                    ) { dialog = "Pasos" }
+                    ) { onSteps() }
                 }
                 Row(
                     Modifier.fillMaxWidth(),

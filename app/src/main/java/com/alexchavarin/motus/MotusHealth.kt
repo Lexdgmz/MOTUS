@@ -88,11 +88,12 @@ class HealthRationaleActivity : androidx.activity.ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContentView(android.widget.ScrollView(this).apply {
             addView(android.widget.TextView(this@HealthRationaleActivity).apply {
-                text = "MOTUS · Privacidad de actividad física\n\nMOTUS solicita leer pasos y distancia " +
-                    "en Health Connect exclusivamente para mostrar tu actividad diaria en Inicio. " +
-                    "Los datos se procesan en el dispositivo, no se envían a Gemini ni a servidores. " +
-                    "Puedes revocar estos permisos en Health Connect en cualquier momento. " +
-                    "Si eliges usar el sensor del teléfono, MOTUS contará pasos desde el primer registro del día con la app activa; la distancia será estimada."
+                text = "MOTUS · Privacidad de salud y actividad física\n\nMOTUS puede leer " +
+                    "las categorías que autorices: actividad, corazón, signos vitales, " +
+                    "composición corporal, sueño, hidratación y ejercicio. " +
+                    "Los datos se consultan en el dispositivo y no se envían a Gemini " +
+                    "ni a servidores de MOTUS. Los permisos pueden revocarse en Health Connect. " +
+                    "Los campos sin datos no se estiman; el sensor puede producir distancia estimada."
                 textSize = 18f
                 setPadding(32, 48, 32, 48)
             })

@@ -82,7 +82,7 @@ private fun DashboardMetric(label: String, value: String, modifier: Modifier = M
 private fun DashboardActivity(
     activity: DayActivity?, healthAuthorized: Boolean, healthAvailable: Boolean,
     sensorsGranted: Boolean, onRefresh: () -> Unit, onConnectHealth: () -> Unit,
-    onSensorPermission: () -> Unit
+    onSensorPermission: () -> Unit, onSteps: () -> Unit
 ) {
     MotusFoldCard("Actividad", currentSteps(activity) + " pasos · " + currentKm(activity),
         Icons.Rounded.DirectionsWalk, MotusVisual.Orange) {
@@ -103,6 +103,9 @@ private fun DashboardActivity(
             TextButton(onClick = onSensorPermission) {
                 Text("Habilitar sensor de pasos", color = MotusVisual.Orange)
             }
+        }
+        TextButton(onClick = onSteps) {
+            Text("Ver pasos, resultados y rutas →", color = MotusVisual.Route)
         }
         TextButton(onClick = onRefresh) {
             Text("Actualizar datos ↻", color = MotusVisual.Orange)
@@ -156,7 +159,7 @@ private fun DashboardMusic() {
 }
 
 @Composable
-private fun DashboardHeart() {
+private fun DashboardHeart(onHealth: () -> Unit) {
     val ctx = LocalContext.current
     var last by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(
         MotusWearStore.lastReceived(ctx)) }
@@ -192,6 +195,7 @@ private fun DashboardHeart() {
             Text("Última lectura: " + it.bpm + " lpm",
                 color = MotusStyle.current.text.copy(alpha = .74f), fontSize = 12.sp)
         }
+        TextButton(onClick = onHealth) { Text("Abrir Mi salud →", color = MotusVisual.Route) }
     }
 }
 
@@ -203,7 +207,8 @@ fun HealthDashboardPhone(
     onWeather: () -> Unit, onGallery: () -> Unit,
     onHistory: () -> Unit, onSettings: () -> Unit,
     onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
-    onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
+    onConnectHealth: () -> Unit, onSensorPermission: () -> Unit,
+    onHealth: () -> Unit, onSteps: () -> Unit
 ) {
     MotusHomePhaseA(
         profile = profile, sessions = sessions, activity = activity,
@@ -213,7 +218,8 @@ fun HealthDashboardPhone(
         onWeather = onWeather, onGallery = onGallery,
         onHistory = onHistory, onSettings = onSettings,
         onRoutines = onRoutines, onNutrition = onNutrition, onRefresh = onRefresh,
-        onConnectHealth = onConnectHealth, onSensorPermission = onSensorPermission
+        onConnectHealth = onConnectHealth, onSensorPermission = onSensorPermission,
+        onHealth = onHealth, onSteps = onSteps
     )
 }
 
@@ -229,7 +235,8 @@ fun HealthDashboardTablet(
     onWeather: () -> Unit,
     onHistory: () -> Unit, onSettings: () -> Unit,
     onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
-    onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
+    onConnectHealth: () -> Unit, onSensorPermission: () -> Unit,
+    onHealth: () -> Unit, onSteps: () -> Unit
 ) {
     val pal = MotusStyle.current
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
@@ -279,14 +286,14 @@ fun HealthDashboardTablet(
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Box(Modifier.weight(1.15f)) {
                 DashboardActivity(activity, healthAuthorized, healthAvailable, sensorsGranted,
-                    onRefresh, onConnectHealth, onSensorPermission)
+                    onRefresh, onConnectHealth, onSensorPermission, onSteps)
             }
             Box(Modifier.weight(1f)) {
                 DashboardTraining(profile, sessions, onGym, onProgress)
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.weight(1f)) { DashboardHeart() }
+            Box(Modifier.weight(1f)) { DashboardHeart(onHealth) }
             Box(Modifier.weight(1f)) { DashboardGps(onHistory) }
         }
         DashboardMusic()
