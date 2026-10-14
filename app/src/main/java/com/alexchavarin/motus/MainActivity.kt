@@ -411,26 +411,28 @@ private fun MotusApp(overlayReopenNonce: Int) {
         else workout.getOrNull(sessionIndex + 1)?.titleForSet(0) ?: "tu siguiente ejercicio"
     }
 
-    fun requestGeminiRoutine() {
-        val key = LocalKeyVault.read(ctx)
-        when {
-            key.isBlank() -> error = "Añade tu clave de Gemini en Configuración."
-            !MotusStore.hasConsent(ctx) -> error = "Autoriza el envío de tus datos físicos en Configuración."
-            else -> {
-                generating = true; error = ""
-                scope.launch {
-                    try {
-                        val generated = withContext(Dispatchers.IO) {
-                            GeminiService.generate(profile, minutes, rest, key)
-                        }
-                        workout = generated
-                        generatedByAi = true
-                        MotusStore.saveWorkout(ctx, workout)
-                    } catch (e: Exception) {
-                        error = (e.message ?: "No fue posible generar una rutina con IA.") +
-                            " Puedes seguir usando la rutina local."
-                    } finally { generating = false }
+    fun requestSelectedAiRoutine() {
+        // Explicit action only. Entering a workout never invokes AI.
+        if (generating) return
+        if (!MotusAiPreferences.ready(ctx)) {
+            error = MotusAiPreferences.setupHint(ctx)
+            return
+        }
+        generating = true
+        error = ""
+        scope.launch {
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    MotusRoutineAi.generate(ctx, profile, minutes, rest)
                 }
+                workout = result
+                generatedByAi = true
+                MotusStore.saveWorkout(ctx, workout)
+            } catch (e: Exception) {
+                error = (e.message ?: "La IA no respondió.") +
+                    " Conservamos tu rutina local."
+            } finally {
+                generating = false
             }
         }
     }
@@ -716,15 +718,12 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     MotusStore.saveWorkout(ctx, workout)
                     generatedByAi = false
                     error = ""; screen = "plan"
-                    if (sport == MotusSport.GYM && LocalKeyVault.read(ctx).isNotBlank() && MotusStore.hasConsent(ctx)) {
-                        requestGeminiRoutine()
-                    }
                     }
                 })
             "weather" -> MotusWeatherScreen(sport, onBack = { screen = weatherReturn })
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
                 onBack = { screen = "gym" }, onStart = { startSession() },
-                onRegenerate = { requestGeminiRoutine() }, onSettings = { screen = "settings" },
+                onRegenerate = { requestSelectedAiRoutine() }, onSettings = { screen = "settings" },
                 onReplace = { idx, setIndex, newId ->
                     if (sport == MotusSport.GYM && idx in workout.indices &&
                         newId in ExerciseCatalog.items &&
@@ -1406,9 +1405,6 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
     onBack: () -> Unit, onGym: () -> Unit,
     onProgress: () -> Unit, onHistory: () -> Unit) {
     val ctx = LocalContext.current
-    var apiKey by remember { mutableStateOf("") }
-    var hasKey by remember { mutableStateOf(LocalKeyVault.read(ctx).isNotBlank()) }
-    var consent by remember { mutableStateOf(MotusStore.hasConsent(ctx)) }
     var status by remember { mutableStateOf("") }
     var notifs by remember { mutableStateOf(MotusStore.notificationsEnabled(ctx)) }
     var vibra by remember { mutableStateOf(MotusStore.vibrateEnabled(ctx)) }
@@ -1518,13 +1514,14 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                 })
             }
         }
+        MotusAiSettingsPanel()
         // Secondary settings are available without dominating the main page.
         Glass(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Opciones avanzadas", color = WHITE, fontSize = 18.sp,
                         fontWeight = FontWeight.SemiBold)
-                    Text("Sincronización experimental y Gemini",
+                    Text("Sincronización experimental",
                         color = WHITE.copy(alpha = .65f), fontSize = 12.sp)
                 }
                 TextButton(onClick = { advancedOpen = !advancedOpen }) {
@@ -1598,50 +1595,6 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
             Text("Android solicitará permiso para avisos. Con la app en segundo plano, Android puede " +
                 "retrasar ligeramente una alarma según el ahorro de batería.",
                 color = WHITE.copy(alpha = .77f), fontSize = 12.sp)
-        }
-        if (advancedOpen) {
-        Glass(Modifier.fillMaxWidth()) {
-            Text("Acceso a IA con tu cuenta", color = WHITE, fontSize = 20.sp)
-            Text("En preparación: continuar con Google para generar rutinas mediante la configuración de Firebase de MOTUS; también evaluaremos el acceso oficial con ChatGPT. No necesitarás introducir una clave personal cuando estas conexiones estén habilitadas.",
-                color = WHITE.copy(alpha = .80f), fontSize = 12.sp)
-            Text("Por ahora se mantiene el modo experimental de Gemini con clave propia para no perder ninguna función que ya utilizas.",
-                color = WHITE.copy(alpha = .69f), fontSize = 11.sp)
-        }
-        Glass(Modifier.fillMaxWidth()) {
-            Text("Gemini AI · Modo de prueba", color = WHITE, fontSize = 21.sp)
-            Text(if (hasKey) "Clave configurada en este teléfono" else "Añade tu clave de Google AI Studio",
-                color = WHITE.copy(alpha = .78f), fontSize = 13.sp)
-            OutlinedTextField(apiKey, { apiKey = it.trim() },
-                label = { Text("Pegar clave (solo en este dispositivo)") },
-                visualTransformation = PasswordVisualTransformation(), singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedTextColor = WHITE, unfocusedTextColor = WHITE,
-                    focusedLabelColor = WHITE, unfocusedLabelColor = WHITE,
-                    focusedBorderColor = WHITE, unfocusedBorderColor = WHITE.copy(alpha = .35f)))
-            Text("Se cifra con Android Keystore. No se añade al APK ni a GitHub. Para uso personal de prueba.",
-                color = WHITE.copy(alpha = .75f), fontSize = 11.sp)
-            MotusButton("Guardar clave", Modifier.fillMaxWidth(), enabled = apiKey.isNotBlank()) {
-                try {
-                    LocalKeyVault.save(ctx, apiKey); apiKey = ""; hasKey = true
-                    status = "Clave guardada localmente."
-                } catch (_: Exception) { status = "No se pudo guardar la clave." }
-            }
-            TextButton(onClick = {
-                LocalKeyVault.save(ctx, ""); hasKey = false; status = "Clave borrada."
-            }) { Text("Borrar clave", color = WHITE) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(checked = consent, onCheckedChange = {
-                    consent = it; MotusStore.saveConsent(ctx, it)
-                }, colors = CheckboxDefaults.colors(checkedColor = GREEN, uncheckedColor = WHITE))
-                Text("Autorizo enviar mis datos físicos a Gemini para generar rutinas.",
-                    color = WHITE, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            }
-            Text("Se enviarán edad, altura, peso, % de grasa (si se indicó), meta, nivel y limitaciones. " +
-                "Nunca el nombre ni la foto. Google procesará la solicitud según las condiciones de su servicio.",
-                color = WHITE.copy(alpha = .72f), fontSize = 11.sp)
-            if (status.isNotEmpty()) Text(status, color = YELLOW, fontSize = 12.sp)
-        }
         }
         Glass(Modifier.fillMaxWidth()) {
             Text("Actualizaciones de MOTUS", color = WHITE, fontSize = 20.sp)

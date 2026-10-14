@@ -50,3 +50,14 @@ git push origin alpha-1.0
 ## MOTUS 1.0 Alpha 2
 
 Añade selección de seis deportes y medallas locales. El alcance y limitaciones están en [docs/ALPHA2-STATUS.md](docs/ALPHA2-STATUS.md). La integración Wear OS sigue en desarrollo.
+
+
+## MOTUS 6.0.0 Alpha 1 · Intelligence
+
+The first 6.0.0 alpha introduces a user-controlled AI provider selector
+(Local / Gemini / ChatGPT), plus OpenAI's documented open-source OAuth
+flow with optional ChatGPT-plan usage. **No AI call happens automatically.**
+
+See [the 6.0.0 Alpha 1 notes](docs/ALPHA6.0.0-AI-PROVIDERS.md) for privacy,
+limits, installation tests, and the planned routines/nutrition features.
+The repository is still private while third-party assets and licensing are reviewed.
