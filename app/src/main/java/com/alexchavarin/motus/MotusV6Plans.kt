@@ -112,6 +112,39 @@ internal object MotusV6Store {
         return p(ctx).edit().putString("routines", arr.toString()).commit()
     }
 
+
+    /** Atomic import: existing routines survive if a batch cannot be saved. */
+    fun saveImportedRoutines(ctx: Context, incoming: List<MotusPersonalRoutine>): Boolean {
+        if (incoming.isEmpty()) return false
+        val previous = routines(ctx)
+        if (previous.size + incoming.size > 80) return false
+        if (incoming.any { item ->
+                item.title.isBlank() || item.exercises.isEmpty() ||
+                    item.exercises.size > 60 ||
+                    item.exercises.any { ex ->
+                        ex.id.isBlank() || ex.reps.isBlank() ||
+                            ex.sets !in 1..8 || ex.workSec !in 15..7200 ||
+                            ex.restSec !in 15..900
+                    }
+            }) return false
+        val array = JSONArray()
+        (incoming + previous).forEach { r ->
+            val lines = JSONArray()
+            r.exercises.forEach { e ->
+                lines.put(JSONObject().apply {
+                    put("id", e.id); put("sets", e.sets); put("reps", e.reps)
+                    put("work", e.workSec); put("rest", e.restSec)
+                })
+            }
+            array.put(JSONObject().apply {
+                put("key", r.key); put("title", r.title)
+                put("coach", r.coach); put("day", r.day)
+                put("source", r.source); put("exercises", lines)
+            })
+        }
+        return p(ctx).edit().putString("routines", array.toString()).commit()
+    }
+
     fun removeRoutine(ctx: Context, key: String): Boolean {
         val next = routines(ctx).filterNot { it.key == key }
         val arr = JSONArray()
@@ -165,6 +198,15 @@ internal object MotusV6Store {
         val index = next.indexOfFirst { it.key == meal.key }
         if (index >= 0) next[index] = meal else next.add(meal)
         return persistMeals(ctx, next)
+    }
+
+    /** Atomic meal-plan import; grocery list updates from stored meals. */
+    fun saveImportedMeals(ctx: Context, incoming: List<MotusPlannedMeal>): Boolean {
+        if (incoming.isEmpty()) return false
+        val previous = meals(ctx)
+        if (previous.size + incoming.size > 200) return false
+        if (incoming.any { it.title.isBlank() || it.day !in 0..6 }) return false
+        return persistMeals(ctx, previous + incoming)
     }
 
     fun removeMeal(ctx: Context, key: String): Boolean =

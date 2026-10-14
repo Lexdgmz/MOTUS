@@ -94,8 +94,8 @@ internal fun MotusV6RoutineLibrary(
         Spacer(Modifier.width(7.dp))
         Text("Configurar MotusAI",color=V6Blue)
     }
-    Text("Alpha 1: importación de archivos .txt y texto pegado. " +
-        "Lectura automática de PDF e imágenes en desarrollo.",
+    Text("Además del texto, ahora puedes importar PDF y fotos con Gemini " +
+        "desde el botón superior. Revisa cada campo antes de guardar.",
         color=pal.text.copy(alpha=.62f),fontSize=11.sp)
 }
 
@@ -289,7 +289,7 @@ internal fun MotusV6RoutineEditor(
     TextButton(onClick=onCancel,modifier=Modifier.fillMaxWidth()) {
         Text("Cancelar",color=pal.text)
     }
-    Text("PDF y fotografías necesitarán interpretación por IA con " +
-        "autorización expresa; no se procesan en esta alfa.",
+    Text("Si tienes un PDF o una imagen, vuelve a Mis rutinas " +
+        "y utiliza «Importar desde PDF o imagen con IA».",
         color=pal.text.copy(alpha=.62f),fontSize=11.sp)
 }

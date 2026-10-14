@@ -161,7 +161,7 @@ internal fun MotusAiHubScreen(onBack: () -> Unit) {
                     MotusAiFeatureRow(
                         Icons.Rounded.FileUpload,
                         "Importar rutina o dieta",
-                        "Disponible: importar rutinas y dietas en texto. PDFs y fotos, pronto.",
+                        "Disponible: texto y documentos PDF o imagen mediante Gemini autorizado.",
                         available = true
                     )
                     HorizontalDivider(color = palette.text.copy(alpha = .12f))

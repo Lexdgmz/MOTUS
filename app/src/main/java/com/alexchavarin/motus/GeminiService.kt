@@ -142,4 +142,98 @@ object GeminiService {
         }
         throw IllegalStateException("Google devolvió 404 para los modelos disponibles. $lastError".take(270))
     }
+    /**
+     * Document-to-JSON interpretation. Called only after a user chooses a PDF
+     * or image and explicitly asks to analyze it. The account's BYOK key is
+     * never embedded in the APK. Do not send any profile or medical records.
+     *
+     * Keep the raw media ephemeral: one request and no local file persistence.
+     */
+    internal fun interpretDocument(
+        prompt: String,
+        mimeType: String,
+        media: ByteArray,
+        key: String
+    ): JSONObject {
+        require(key.isNotBlank()) { "Configura primero tu clave de Gemini en MotusAI." }
+        require(mimeType in setOf("application/pdf", "image/jpeg", "image/png", "image/webp")) {
+            "Tipo de documento no compatible con Gemini."
+        }
+        require(media.isNotEmpty() && media.size <= 8 * 1024 * 1024) {
+            "El documento debe ocupar como máximo 8 MB."
+        }
+        val parts = JSONArray()
+            .put(JSONObject().put("text", prompt))
+            .put(JSONObject().put("inline_data", JSONObject()
+                .put("mime_type", mimeType)
+                .put("data", android.util.Base64.encodeToString(media, android.util.Base64.NO_WRAP))))
+        val body = JSONObject().apply {
+            put("contents", JSONArray().put(JSONObject()
+                .put("role", "user").put("parts", parts)))
+            put("generationConfig", JSONObject()
+                .put("responseMimeType", "application/json")
+                .put("temperature", 0.1)
+                .put("maxOutputTokens", 8192))
+        }
+
+        val choices = availableModels(key).filter {
+            // Exclude experimental preview/image/audio-specific or unrelated models.
+            !it.contains("image") && !it.contains("audio") && !it.contains("tts")
+        }.sortedWith(compareBy<String> {
+            when {
+                it.contains("2.5-flash") && !it.contains("lite") -> 0
+                it.contains("3-flash") -> 1
+                it.contains("2.5-pro") -> 2
+                it.contains("flash-lite") -> 3
+                else -> 4
+            }
+        }.thenBy { it })
+        require(choices.isNotEmpty()) {
+            "No hay modelos compatibles disponibles para esta clave de Gemini."
+        }
+        var lastError = ""
+        for (model in choices.take(7)) {
+            val (status, response) = http("$model:generateContent", key, body)
+            if (status == 404) {
+                lastError = apiMessage(response)
+                continue
+            }
+            if (status !in 200..299) {
+                val reason = apiMessage(response)
+                throw IllegalStateException(when (status) {
+                    400 -> "Gemini rechazó este archivo o solicitud. $reason"
+                    401, 403 -> "Clave sin autorización para analizar documentos. $reason"
+                    413 -> "El archivo es demasiado grande para esta solicitud."
+                    429 -> "Se alcanzó el límite de consultas de tu clave Gemini."
+                    else -> "No se pudo analizar el documento (HTTP $status). $reason"
+                }.trim().take(360))
+            }
+            val json = JSONObject(response)
+            val candidate = json.optJSONArray("candidates")?.optJSONObject(0)
+                ?: throw IllegalStateException(
+                    "Gemini no devolvió una interpretación. Revisa el contenido del archivo."
+                )
+            val fragments = candidate.optJSONObject("content")
+                ?.optJSONArray("parts") ?: JSONArray()
+            val value = (0 until fragments.length()).joinToString("") { i ->
+                fragments.optJSONObject(i)?.optString("text").orEmpty()
+            }.trim().removePrefix("```json") // Kept for compatibility with raw JSON responses.
+                .removePrefix("```")
+                .removeSuffix("```").trim()
+            if (value.isBlank()) throw IllegalStateException(
+                "Gemini no encontró texto legible. Prueba otra fotografía."
+            )
+            return try {
+                JSONObject(value)
+            } catch (_: org.json.JSONException) {
+                throw IllegalStateException(
+                    "Gemini no devolvió un formato válido. No se guardó ningún dato."
+                )
+            }
+        }
+        throw IllegalStateException(
+            "Gemini no dispone de un modelo compatible con esta clave. $lastError".take(300)
+        )
+    }
+
 }

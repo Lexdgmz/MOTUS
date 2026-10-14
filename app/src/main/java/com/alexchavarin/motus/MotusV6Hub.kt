@@ -43,6 +43,7 @@ internal fun MotusV6HubScreen(
     var editingRoutine by remember { mutableStateOf<MotusPersonalRoutine?>(null) }
     var editingMeal by remember { mutableStateOf<MotusPlannedMeal?>(null) }
     var editorMode by remember { mutableStateOf("") }
+    var importKind by remember { mutableStateOf("routines") }
     var refresh by remember { mutableIntStateOf(0) }
     var pendingRoutineDelete by remember { mutableStateOf<MotusPersonalRoutine?>(null) }
     var pendingMealDelete by remember { mutableStateOf<MotusPlannedMeal?>(null) }
@@ -70,6 +71,7 @@ internal fun MotusV6HubScreen(
                 Text(when (editorMode) {
                     "routine" -> "Editar rutina"
                     "meal" -> "Editar comida"
+                    "ai_import" -> "Importar con IA"
                     else -> "Tu espacio personal"
                 }, color = pal.text, fontSize = 24.sp,
                     fontWeight = FontWeight.Bold)
@@ -88,6 +90,33 @@ internal fun MotusV6HubScreen(
                     }
                 },
                 onCancel = { editorMode = "" }
+            )
+        } else if (editorMode == "ai_import") {
+            MotusV6DocumentImportScreen(
+                kind = importKind,
+                onCancel = { editorMode = "" },
+                onConfigureAi = {
+                    editorMode = ""
+                    onOpenAi()
+                },
+                onSaveRoutines = { imported ->
+                    val success = MotusV6Store.saveImportedRoutines(ctx, imported)
+                    if (success) {
+                        refresh++
+                        page = "routines"
+                        editorMode = ""
+                    }
+                    success
+                },
+                onSaveMeals = { imported ->
+                    val success = MotusV6Store.saveImportedMeals(ctx, imported)
+                    if (success) {
+                        refresh++
+                        page = "meals"
+                        editorMode = ""
+                    }
+                    success
+                }
             )
         } else if (editorMode == "meal") {
             MotusV6MealEditor(
@@ -145,21 +174,49 @@ internal fun MotusV6HubScreen(
                 }
             }
             when (page) {
-                "routines" -> MotusV6RoutineLibrary(
-                    items = remember(refresh) { MotusV6Store.routines(ctx) },
-                    onNew = { editingRoutine=null; editorMode="routine" },
-                    onEdit = { editingRoutine=it; editorMode="routine" },
-                    onUse = onUseRoutine,
-                    onDelete = { pendingRoutineDelete=it },
-                    onOpenAi=onOpenAi
-                )
-                "meals" -> MotusV6MealsLibrary(
-                    items=remember(refresh) { MotusV6Store.meals(ctx) },
-                    onNew={ editingMeal=null; editorMode="meal" },
-                    onEdit={ editingMeal=it; editorMode="meal" },
-                    onDelete={ pendingMealDelete=it },
-                    onImported={ refresh++ }, onOpenAi=onOpenAi
-                )
+                "routines" -> {
+                    Button(onClick = {
+                        importKind = "routines"
+                        editorMode = "ai_import"
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(17.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MotusVisual.Insight
+                        )) {
+                        Icon(Icons.Rounded.DocumentScanner, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Importar rutina desde PDF o imagen con IA")
+                    }
+                    MotusV6RoutineLibrary(
+                        items = remember(refresh) { MotusV6Store.routines(ctx) },
+                        onNew = { editingRoutine=null; editorMode="routine" },
+                        onEdit = { editingRoutine=it; editorMode="routine" },
+                        onUse = onUseRoutine,
+                        onDelete = { pendingRoutineDelete=it },
+                        onOpenAi=onOpenAi
+                    )
+                }
+                "meals" -> {
+                    Button(onClick = {
+                        importKind = "meals"
+                        editorMode = "ai_import"
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
+                        shape = RoundedCornerShape(17.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = MotusVisual.Insight
+                        )) {
+                        Icon(Icons.Rounded.DocumentScanner, null)
+                        Spacer(Modifier.width(8.dp))
+                        Text("Importar dieta desde PDF o imagen con IA")
+                    }
+                    MotusV6MealsLibrary(
+                        items=remember(refresh) { MotusV6Store.meals(ctx) },
+                        onNew={ editingMeal=null; editorMode="meal" },
+                        onEdit={ editingMeal=it; editorMode="meal" },
+                        onDelete={ pendingMealDelete=it },
+                        onImported={ refresh++ }, onOpenAi=onOpenAi
+                    )
+                }
                 "groceries" -> MotusV6ShoppingList(refresh)
             }
         }

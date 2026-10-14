@@ -342,6 +342,10 @@ fun MotusHomePhaseA(
     val calories = stats.estimatedCalories?.let {
         NumberFormat.getIntegerInstance(Locale("es", "MX")).format(it)
     } ?: "—"
+    // Personal libraries replace the old completed-workouts / calorie tiles.
+    // Always read when the screen re-enters composition after an import.
+    val ownRoutineCount = MotusV6Store.routines(context).size
+    val plannedMealCount = MotusV6Store.meals(context).size
     Box(Modifier.fillMaxSize().background(HomeFrost)) {
         MotusHomeAurora()
         Column(
@@ -397,13 +401,18 @@ fun MotusHomePhaseA(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
-                    MotusHomeSolidMetric("Entrenamientos completados", sessions.toString(), "",
+                    MotusHomeSolidMetric(
+                        "Mi rutina",
+                        ownRoutineCount.toString(),
+                        if (ownRoutineCount == 1) "rutina" else "rutinas",
                         Icons.Rounded.FitnessCenter, HomeOrange, Modifier.weight(1f)
-                    ) { onHistory() }
-                    MotusHomeSolidMetric("Calorías", calories,
-                        if (calories == "—") "" else "kcal",
-                        Icons.Rounded.LocalFireDepartment, HomeBlue, Modifier.weight(1f)
-                    ) { dialog = "Calorías" }
+                    ) { onRoutines() }
+                    MotusHomeSolidMetric(
+                        "Mi alimentación",
+                        plannedMealCount.toString(),
+                        if (plannedMealCount == 1) "comida" else "comidas",
+                        Icons.Rounded.RestaurantMenu, HomeBlue, Modifier.weight(1f)
+                    ) { onNutrition() }
                 }
                 Spacer(Modifier.height(1.dp))
                 MotusHomeQuickAccess(
@@ -414,35 +423,6 @@ fun MotusHomePhaseA(
                     onAchievements = onProfile,
                     onUpcoming = { dialog = it }
                 )
-                Row(Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Surface(onClick = onRoutines,
-                        modifier = Modifier.weight(1f).height(55.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        color = HomeBlue) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center) {
-                            Icon(Icons.Rounded.FitnessCenter, null,
-                                tint = Color.White, modifier = Modifier.size(21.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text("Mis rutinas", color = Color.White,
-                                fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Surface(onClick = onNutrition,
-                        modifier = Modifier.weight(1f).height(55.dp),
-                        shape = RoundedCornerShape(20.dp),
-                        color = HomeGreen) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center) {
-                            Icon(Icons.Rounded.Restaurant, null,
-                                tint = Color.White, modifier = Modifier.size(21.dp))
-                            Spacer(Modifier.width(7.dp))
-                            Text("Mi alimentación", color = Color.White,
-                                fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
                 Spacer(Modifier.height(7.dp))
                 MotusHomeDailyPreview(
                     revision = wellnessRevision,

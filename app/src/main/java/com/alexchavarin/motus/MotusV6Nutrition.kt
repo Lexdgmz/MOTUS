@@ -149,8 +149,8 @@ internal fun MotusV6MealsLibrary(
         Spacer(Modifier.width(7.dp))
         Text("Configurar MotusAI",color=V6Blue)
     }
-    Text("El escáner de calorías y las dietas generadas por IA " +
-        "llegarán en fases posteriores. Ningún valor nutricional se inventa.",
+    Text("La importación de dietas desde PDF e imágenes está disponible " +
+        "con Gemini en el botón superior. El escáner calórico llegará después.",
         color=pal.text.copy(alpha=.65f),fontSize=11.sp)
 }
 
