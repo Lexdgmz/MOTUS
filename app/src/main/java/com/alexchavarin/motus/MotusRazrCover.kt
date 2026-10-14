@@ -6,7 +6,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -19,8 +26,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,226 +61,354 @@ fun MotusRazrCoverScreen(
     onNext: () -> Unit,
     onShowHome: () -> Unit
 ) {
-    val pal = MotusStyle.current
     val ctx = LocalContext.current
     val haptic = rememberMotusHaptic()
-    var tab by rememberSaveable(destination) {
-        mutableIntStateOf(when (destination) {
-            "gym" -> 1
-            "session" -> 3
-            else -> 0
-        })
-    }
+    var tab by rememberSaveable { mutableIntStateOf(
+        when(destination) { "gym" -> 1; "session" -> 3; else -> 0 }
+    ) }
     var sportChosen by rememberSaveable { mutableStateOf(false) }
     var lastTab by rememberSaveable { mutableIntStateOf(0) }
+    val ink = Color(0xFF172032)
+    val white = Color.White
+    val azure = Color(0xFF009CDF)
+    val yellow = Color(0xFFFFB900)
+    val green = Color(0xFF5EBD3E)
+    val violet = Color(0xFF973999)
+    val sports = MotusSport.values().toList()
+    val sportColors = listOf(green, yellow, Color(0xFFF78200),
+        Color(0xFFE23838), violet, azure)
+    val sessions = remember(activeSession) { MotusStore.sessions(ctx) }
+    val cachedWeather = remember { MotusWeatherCache.last(ctx) }
+    val temperature = if (MotusWeatherCache.enabled(ctx) && cachedWeather != null)
+        cachedWeather.temp.toInt().toString() + "°" else "—°"
+    val tabs = if(activeSession) listOf("Resumen","Entrenar","Música","Sesión")
+        else listOf("Resumen","Entrenar","Música")
 
-    BackHandler(enabled = tab == 2 || sportChosen || tab != 0) {
+    LaunchedEffect(destination, activeSession) {
+        if(destination == "session" && activeSession) tab = 3
+        if(!activeSession && tab == 3) tab = 0
+    }
+    BackHandler(enabled = tab != 0 || sportChosen) {
         when {
             tab == 2 -> tab = lastTab.coerceIn(0, 1)
-            tab == 1 && sportChosen -> sportChosen = false
+            sportChosen && tab == 1 -> sportChosen = false
             else -> { tab = 0; onShowHome() }
         }
     }
-    if (tab == 2) {
+    if(tab == 2) {
         MotusCoverMusicFullScreen(onBack = { tab = lastTab.coerceIn(0, 1) })
         return
     }
-    val tabs = if (activeSession)
-        listOf("Resumen", "Entrenar", "Música", "Sesión")
-        else listOf("Resumen", "Entrenar", "Música")
-    Column(
-        Modifier.fillMaxSize()
-            .background(if (pal.lightStatusIcons) MotusVisual.SoftMist else pal.top)
-            .safeDrawingPadding()
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("MOTUS", color = pal.action,
-                fontSize = 18.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
-            Spacer(Modifier.weight(1f))
-            if (activeSession)
-                Text("● EN CURSO", color = MotusVisual.Ready, fontSize = 11.sp,
-                    fontWeight = FontWeight.SemiBold)
-            else Text("Razr 60 Ultra", color = pal.text.copy(alpha = .48f), fontSize = 10.sp)
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val short = maxHeight < 370.dp
+        val motion = rememberInfiniteTransition(label = "Cover Aurora")
+        val drift by motion.animateFloat(
+            initialValue = .29f, targetValue = .74f,
+            animationSpec = infiniteRepeatable(tween(11000), RepeatMode.Reverse),
+            label = "Luz de cubierta"
+        )
+        Canvas(Modifier.fillMaxSize().background(Color(0xFFF7F9FD))) {
+            drawRect(Brush.verticalGradient(listOf(
+                Color(0xFFF9FBFF), Color(0xFFF5FAFF), Color(0xFFF9F6FF))))
+            val p = Offset(size.width*.17f, size.height*.32f)
+            drawCircle(Brush.radialGradient(listOf(
+                azure.copy(alpha=.16f), Color.Transparent),
+                center=p,radius=size.width*.80f), size.width*.80f,p)
+            val q = Offset(size.width*.86f, size.height*drift)
+            drawCircle(Brush.radialGradient(listOf(
+                violet.copy(alpha=.12f), Color.Transparent),
+                center=q,radius=size.width*.68f), size.width*.68f,q)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            tabs.forEachIndexed { index, name ->
-                val chosen = tab == index
-                Surface(
-                    onClick = {
-                        haptic(MotusHapticEvent.NAVIGATE)
-                        if (index == 2) lastTab = tab.coerceIn(0, 1)
-                        tab = index
-                    },
-                    modifier = Modifier.weight(1f).height(37.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (chosen) pal.action.copy(alpha = .15f)
-                        else if (pal.lightStatusIcons) Color.White else pal.middle,
-                    border = BorderStroke(1.dp, if (chosen) pal.action.copy(alpha = .50f)
-                        else pal.text.copy(alpha = .08f))
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Text(name, fontSize = 11.sp, maxLines = 1,
-                            fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium,
-                            color = if (chosen) pal.action else pal.text)
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding()
+                .padding(horizontal = if(maxWidth<370.dp) 12.dp else 17.dp,
+                    vertical = if(short) 5.dp else 8.dp),
+            verticalArrangement = Arrangement.spacedBy(if(short) 7.dp else 10.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().height(32.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("MOTUS", color = ink, fontSize=23.sp,
+                    letterSpacing=3.sp, fontWeight=FontWeight.Black)
+                Spacer(Modifier.weight(1f))
+                Surface(shape=RoundedCornerShape(50.dp),
+                    color=white.copy(alpha=.71f),
+                    border=BorderStroke(1.dp,white.copy(alpha=.96f))) {
+                    Row(Modifier.padding(horizontal=9.dp,vertical=5.dp),
+                        verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.size(6.dp).background(
+                            if(activeSession) green else azure,CircleShape))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if(activeSession) "EN CURSO" else "TU ESPACIO",
+                            color=ink,fontSize=9.sp,fontWeight=FontWeight.Bold)
                     }
                 }
             }
-        }
-        AnimatedContent(
-            targetState = tab,
-            modifier = Modifier.fillMaxWidth().weight(1f),
-            transitionSpec = { fadeIn(tween(180)).togetherWith(fadeOut(tween(140))) },
-            label = "Panel del Razr"
-        ) { page ->
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                when (page) {
-                    0 -> {
-                        MotusWeatherWidget(sport = selectedSport, compact = true,
-                            showDetailsButton = false, onDetails = {})
-                        CoverTile {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.DirectionsWalk, null,
-                                    tint = pal.action, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.width(11.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text("Actividad", color = pal.text,
-                                        fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
-                                    Text(MotusStore.sessions(ctx).toString() + " sesiones completadas",
-                                        color = pal.text.copy(alpha = .67f), fontSize = 12.sp)
-                                }
-                            }
-                        }
-                        if (activeSession) {
-                            CoverTile {
-                                MotusCountdownRuler(remainingSeconds, durationSeconds,
-                                    isRest, compact = true)
-                                TextButton(onClick = {
-                                    haptic(MotusHapticEvent.SELECT); tab = 3
-                                }) {
-                                    Text("Volver a la sesión →", color = pal.action)
-                                }
-                            }
-                        } else {
-                            Button(onClick = {
-                                haptic(MotusHapticEvent.NAVIGATE); tab = 1
-                            }, modifier = Modifier.fillMaxWidth().height(44.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = pal.action),
-                                shape = RoundedCornerShape(16.dp)) {
-                                Icon(Icons.Rounded.FitnessCenter, null,
-                                    modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(7.dp))
-                                Text("Elegir entrenamiento")
-                            }
-                        }
+            // One optical rail, with common icon/caption baseline.
+            Row(
+                Modifier.fillMaxWidth()
+                    .shadow(6.dp,RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(white.copy(alpha=.84f))
+                    .padding(4.dp),
+                horizontalArrangement=Arrangement.spacedBy(3.dp)
+            ) {
+                tabs.forEachIndexed { i,label ->
+                    Box(
+                        Modifier.weight(1f).height(34.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if(tab==i) ink else Color.Transparent)
+                            .clickable {
+                                haptic(MotusHapticEvent.NAVIGATE)
+                                if(i==2) lastTab=tab.coerceIn(0,1)
+                                tab=i
+                            },
+                        contentAlignment=Alignment.Center
+                    ) {
+                        Text(label,maxLines=1,fontSize=if(tabs.size==4)10.sp else 12.sp,
+                            fontWeight=if(tab==i)FontWeight.Bold else FontWeight.Medium,
+                            color=if(tab==i)white else Color(0xFF647184))
                     }
-                    1 -> {
-                        if (!sportChosen) {
-                            Text("Elige tu actividad", color = pal.text,
-                                fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                            MotusSport.values().toList().chunked(3).forEach { group ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                    modifier = Modifier.fillMaxWidth()) {
-                                    group.forEach { candidate ->
-                                        val chosen = selectedSport == candidate
-                                        Surface(onClick = {
-                                            haptic(MotusHapticEvent.SELECT)
-                                            onSport(candidate)
-                                            sportChosen = true
-                                        }, modifier = Modifier.weight(1f).height(66.dp),
-                                            shape = RoundedCornerShape(16.dp),
-                                            color = if (chosen) pal.action.copy(alpha = .12f)
-                                                else if (pal.lightStatusIcons) Color.White else pal.middle,
-                                            border = BorderStroke(1.dp, if (chosen)
-                                                pal.action.copy(alpha=.5f) else pal.text.copy(alpha=.10f))) {
-                                            Column(verticalArrangement = Arrangement.Center,
-                                                horizontalAlignment = Alignment.CenterHorizontally) {
-                                                Icon(MotusSportSymbol.forSport(candidate),
-                                                    contentDescription = null,
-                                                    tint = if (chosen) pal.action else pal.text,
-                                                    modifier = Modifier.size(22.dp))
-                                                Spacer(Modifier.height(3.dp))
-                                                Text(candidate.label, color = pal.text,
-                                                    fontSize = 10.sp, maxLines = 1)
+                }
+            }
+            AnimatedContent(
+                targetState=tab,
+                modifier=Modifier.fillMaxWidth().weight(1f),
+                transitionSpec={
+                    fadeIn(tween(220)).togetherWith(fadeOut(tween(140)))
+                },
+                label="Nueva pantalla externa MOTUS"
+            ) { page ->
+                Column(Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom=12.dp),
+                    verticalArrangement=Arrangement.spacedBy(9.dp)
+                ) {
+                    when(page) {
+                        0 -> {
+                            CoverImmersiveCard {
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(if(activeSession) "SESIÓN ACTIVA" else "TU MOVIMIENTO",
+                                            color=white.copy(alpha=.74f),fontSize=9.sp,
+                                            letterSpacing=2.sp,fontWeight=FontWeight.Bold)
+                                        Spacer(Modifier.height(7.dp))
+                                        Text(if(activeSession)
+                                                coverTime(remainingSeconds)
+                                             else "Hoy es un buen día.",
+                                            color=white,fontWeight=FontWeight.Bold,
+                                            fontSize=if(activeSession)37.sp else
+                                                if(short)21.sp else 24.sp,
+                                            lineHeight=27.sp,maxLines=2)
+                                        Text(if(activeSession) selectedSport.label +
+                                                (if(running) " · En curso" else " · En pausa")
+                                             else "Muévete a tu ritmo.",
+                                            color=white.copy(alpha=.8f),fontSize=11.sp)
+                                    }
+                                    Icon(if(activeSession) Icons.Rounded.Timer
+                                        else Icons.Rounded.AutoAwesome,null,
+                                        tint=white,modifier=Modifier.size(38.dp))
+                                }
+                                Surface(onClick={
+                                    haptic(MotusHapticEvent.NAVIGATE)
+                                    tab=if(activeSession)3 else 1
+                                },color=white,shape=RoundedCornerShape(16.dp),
+                                    modifier=Modifier.fillMaxWidth().height(39.dp)) {
+                                    Row(Modifier.padding(horizontal=14.dp),
+                                        verticalAlignment=Alignment.CenterVertically) {
+                                        Text(if(activeSession) "Volver a la sesión"
+                                            else "Elegir entrenamiento",
+                                            modifier=Modifier.weight(1f),color=ink,
+                                            fontSize=12.sp,fontWeight=FontWeight.Bold)
+                                        Icon(Icons.Rounded.ArrowForward,null,tint=ink,
+                                            modifier=Modifier.size(18.dp))
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                                CoverVividMetric(Modifier.weight(1f),yellow,
+                                    Icons.Rounded.WbSunny,"CLIMA",temperature,"Tiempo actual")
+                                CoverVividMetric(Modifier.weight(1f),green,
+                                    Icons.Rounded.FitnessCenter,"ENTRENOS",
+                                    sessions.toString(),"Completados")
+                            }
+                        }
+                        1 -> {
+                            if(!sportChosen) {
+                                Text("Elige tu movimiento",color=ink,
+                                    fontSize=20.sp,fontWeight=FontWeight.Bold)
+                                Text("DOCE FORMAS DE EMPEZAR",
+                                    color=Color(0xFF7B8290),fontSize=10.sp,
+                                    letterSpacing=1.sp,fontWeight=FontWeight.Bold)
+                                sports.chunked(2).forEach { group ->
+                                    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                                        group.forEach { sport ->
+                                            val i=sports.indexOf(sport)
+                                            val c=sportColors[i%sportColors.size]
+                                            val fg=if(i%6==0 || i%6==1)ink else white
+                                            Box(
+                                                Modifier.weight(1f).height(75.dp)
+                                                    .clip(RoundedCornerShape(20.dp))
+                                                    .background(c)
+                                                    .clickable {
+                                                        haptic(MotusHapticEvent.SELECT)
+                                                        onSport(sport)
+                                                        sportChosen=true
+                                                    }
+                                            ) {
+                                                Canvas(Modifier.matchParentSize()) {
+                                                    drawCircle(white.copy(alpha=.14f),
+                                                        radius=size.width*.42f,
+                                                        center=Offset(size.width*.98f,
+                                                            size.height*.95f))
+                                                }
+                                                Row(
+                                                    Modifier.fillMaxSize().padding(11.dp),
+                                                    verticalAlignment=Alignment.CenterVertically,
+                                                    horizontalArrangement=Arrangement.spacedBy(7.dp)
+                                                ) {
+                                                    Icon(MotusSportSymbol.forSport(sport),null,
+                                                        tint=fg,modifier=Modifier.size(25.dp))
+                                                    Text(sport.label,color=fg,fontSize=12.sp,
+                                                        maxLines=2,lineHeight=14.sp,
+                                                        fontWeight=FontWeight.Bold,
+                                                        overflow=TextOverflow.Ellipsis)
+                                                }
+                                            }
+                                        }
+                                        repeat(2-group.size) {
+                                            Spacer(Modifier.weight(1f))
+                                        }
+                                    }
+                                }
+                            } else {
+                                CoverImmersiveCard {
+                                    Row(verticalAlignment=Alignment.CenterVertically) {
+                                        Icon(MotusSportSymbol.forSport(selectedSport),null,
+                                            tint=white,modifier=Modifier.size(28.dp))
+                                        Spacer(Modifier.width(10.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text("ENTRENAMIENTO",
+                                                color=white.copy(alpha=.7f),fontSize=9.sp)
+                                            Text(selectedSport.label,color=white,
+                                                fontSize=18.sp,fontWeight=FontWeight.Bold)
+                                        }
+                                        TextButton(onClick={sportChosen=false}) {
+                                            Text("Cambiar",color=white,fontSize=11.sp)
+                                        }
+                                    }
+                                }
+                                Surface(color=white.copy(alpha=.80f),
+                                    shape=RoundedCornerShape(23.dp),
+                                    modifier=Modifier.fillMaxWidth()) {
+                                    Column(Modifier.padding(14.dp),
+                                        horizontalAlignment=Alignment.CenterHorizontally) {
+                                        Text("TU TIEMPO",fontSize=10.sp,
+                                            letterSpacing=1.3.sp,color=ink)
+                                        Row(Modifier.fillMaxWidth(),
+                                            verticalAlignment=Alignment.CenterVertically,
+                                            horizontalArrangement=Arrangement.SpaceBetween) {
+                                            CoverTimeButton(Icons.Rounded.Remove) {
+                                                haptic(MotusHapticEvent.TICK)
+                                                onMinutes((minutes-15).coerceAtLeast(30))
+                                            }
+                                            Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                                                Text(minutes.toString(),fontSize=43.sp,
+                                                    color=ink,fontWeight=FontWeight.Light,
+                                                    lineHeight=47.sp)
+                                                Text("MINUTOS",fontSize=10.sp,color=ink)
+                                            }
+                                            CoverTimeButton(Icons.Rounded.Add) {
+                                                haptic(MotusHapticEvent.TICK)
+                                                onMinutes((minutes+15).coerceAtMost(240))
                                             }
                                         }
                                     }
-                                    repeat(3-group.size) { Spacer(Modifier.weight(1f)) }
                                 }
-                            }
-                        } else {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(MotusSportSymbol.forSport(selectedSport), null,
-                                    tint = pal.action, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(selectedSport.label, color = pal.text, fontSize = 17.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f))
-                                TextButton(onClick = { sportChosen = false }) {
-                                    Text("Cambiar", color = pal.action)
+                                Surface(onClick={
+                                    haptic(MotusHapticEvent.CONFIRM)
+                                    if(activeSession)tab=3 else onStart()
+                                },modifier=Modifier.fillMaxWidth().height(44.dp),
+                                    shape=RoundedCornerShape(18.dp),color=azure) {
+                                    Box(contentAlignment=Alignment.Center) {
+                                        Text(if(activeSession)"Volver al entrenamiento"
+                                            else "Comenzar · "+minutes+" min",
+                                            color=white,fontSize=13.sp,
+                                            fontWeight=FontWeight.Bold)
+                                    }
                                 }
-                            }
-                            CoverTile {
-                                MotusTimePicker(
-                                    minutes = minutes, onMinutesChange = onMinutes,
-                                    title = "DURACIÓN DEL ENTRENAMIENTO",
-                                    compact = true
-                                )
-                            }
-                            Button(onClick = {
-                                haptic(MotusHapticEvent.CONFIRM)
-                                if (activeSession) tab = 3 else onStart()
-                            }, modifier = Modifier.fillMaxWidth().height(48.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = MotusVisual.Ready),
-                                shape = RoundedCornerShape(19.dp)) {
-                                Icon(Icons.Rounded.CheckCircle, null, modifier = Modifier.size(19.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(if (activeSession) "Volver a sesión" else "¡Listo!",
-                                    fontWeight = FontWeight.Bold)
                             }
                         }
-                    }
-                    else -> {
-                        if (!activeSession) {
-                            CoverTile {
-                                Text("No hay una sesión activa.", color = pal.text)
+                        3 -> {
+                            CoverImmersiveCard {
+                                Text("MOTUS / EN MOVIMIENTO",
+                                    color=white.copy(alpha=.72f),fontSize=10.sp,
+                                    letterSpacing=1.sp)
+                                Row(verticalAlignment=Alignment.CenterVertically) {
+                                    Text(selectedSport.label,
+                                        color=white,fontSize=19.sp,
+                                        fontWeight=FontWeight.Bold,
+                                        modifier=Modifier.weight(1f))
+                                    Text(if(running)"● En curso" else "● En pausa",
+                                        color=if(running)Color(0xFFAEFFD6)
+                                            else Color(0xFFFFD47F),fontSize=10.sp)
+                                }
+                                Box(Modifier.fillMaxWidth().height(80.dp),
+                                    contentAlignment=Alignment.Center) {
+                                    Canvas(Modifier.fillMaxSize()) {
+                                        val progress=(1f-remainingSeconds.toFloat()/
+                                            durationSeconds.coerceAtLeast(1)).coerceIn(0f,1f)
+                                        val r=size.height*.40f
+                                        val origin=Offset(size.width/2-r,size.height/2-r)
+                                        val shape=androidx.compose.ui.geometry.Size(r*2,r*2)
+                                        drawArc(white.copy(alpha=.22f),160f,220f,false,
+                                            topLeft=origin,size=shape,
+                                            style=Stroke(3.dp.toPx(),cap=StrokeCap.Round))
+                                        drawArc(Brush.sweepGradient(listOf(
+                                            azure,Color(0xFF8CFFFF),white)),
+                                            160f,220f*progress,false,
+                                            topLeft=origin,size=shape,
+                                            style=Stroke(4.dp.toPx(),cap=StrokeCap.Round))
+                                    }
+                                    Text(coverTime(remainingSeconds),color=white,
+                                        fontSize=44.sp,fontWeight=FontWeight.Light)
+                                }
+                                Text(if(isRest)"DESCANSO" else
+                                    coverTime(durationSeconds)+" · tiempo total",
+                                    color=white.copy(alpha=.73f),
+                                    fontSize=10.sp,
+                                    modifier=Modifier.align(Alignment.CenterHorizontally))
                             }
-                        } else {
-                            CoverTile {
-                                Text(if (running) "EN MOVIMIENTO" else "EN PAUSA",
-                                    color = if (running) MotusVisual.Ready else MotusVisual.Caution,
-                                    fontSize = 11.sp, letterSpacing = 1.sp)
-                                MotusCountdownRuler(remainingSeconds, durationSeconds,
-                                    isRest, compact = true)
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    Button(onClick = {
-                                        haptic(MotusHapticEvent.SELECT); onPause()
-                                    }, modifier = Modifier.weight(1f),
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = pal.action),
-                                        shape = RoundedCornerShape(15.dp)) {
-                                        Icon(if (running) Icons.Rounded.Pause
-                                            else Icons.Rounded.PlayArrow, null,
-                                            modifier = Modifier.size(18.dp))
+                            Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
+                                Surface(onClick={
+                                    haptic(MotusHapticEvent.SELECT);onPause()
+                                },modifier=Modifier.weight(1f).height(46.dp),
+                                    color=white,shape=RoundedCornerShape(17.dp)) {
+                                    Row(verticalAlignment=Alignment.CenterVertically,
+                                        horizontalArrangement=Arrangement.Center) {
+                                        Icon(if(running)Icons.Rounded.Pause
+                                            else Icons.Rounded.PlayArrow,null,
+                                            tint=ink,modifier=Modifier.size(20.dp))
                                         Spacer(Modifier.width(5.dp))
-                                        Text(if (running) "Pausar" else "Seguir", fontSize = 12.sp)
-                                    }
-                                    OutlinedButton(onClick = {
-                                        haptic(MotusHapticEvent.CONFIRM); onNext()
-                                    }, modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(15.dp)) {
-                                        Text(if (selectedSport.trackingOnly) "Finalizar"
-                                            else "Siguiente", fontSize = 12.sp,
-                                            color = pal.text)
+                                        Text(if(running)"Pausar" else "Continuar",
+                                            color=ink,fontWeight=FontWeight.Bold,
+                                            fontSize=12.sp)
                                     }
                                 }
-                                TextButton(onClick = { onShowHome(); tab = 0 }) {
-                                    Text("Ir a Resumen · sesión continua", fontSize = 12.sp,
-                                        color = pal.action)
+                                Surface(onClick={
+                                    haptic(MotusHapticEvent.CONFIRM);onNext()
+                                },modifier=Modifier.weight(1f).height(46.dp),
+                                    color=green,shape=RoundedCornerShape(17.dp)) {
+                                    Box(contentAlignment=Alignment.Center) {
+                                        Text(if(selectedSport.trackingOnly)"Finalizar"
+                                            else "Siguiente",color=ink,
+                                            fontWeight=FontWeight.Bold,fontSize=12.sp)
+                                    }
                                 }
+                            }
+                            TextButton(onClick={onShowHome();tab=0},
+                                modifier=Modifier.align(Alignment.CenterHorizontally)) {
+                                Text("Volver a Resumen · sesión continua",
+                                    color=ink,fontSize=11.sp)
                             }
                         }
                     }
@@ -277,13 +419,79 @@ fun MotusRazrCoverScreen(
 }
 
 @Composable
-private fun CoverTile(content: @Composable ColumnScope.() -> Unit) {
-    val p = MotusStyle.current
-    Surface(shape = RoundedCornerShape(21.dp),
-        color = if (p.lightStatusIcons) Color.White else p.middle,
-        shadowElevation = if (p.lightStatusIcons) 2.dp else 0.dp,
-        border = BorderStroke(1.dp, p.text.copy(alpha = .08f))) {
-        Column(Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp), content = content)
+private fun CoverImmersiveCard(content: @Composable ColumnScope.() -> Unit) {
+    val white = Color.White
+    Box(Modifier.fillMaxWidth()
+        .shadow(8.dp,RoundedCornerShape(25.dp))
+        .clip(RoundedCornerShape(25.dp))
+        .background(Brush.linearGradient(listOf(
+            Color(0xFF08192D),Color(0xFF123E61),Color(0xFF0B2038))))) {
+        Canvas(Modifier.matchParentSize()) {
+            val point=Offset(size.width*.88f,size.height*.18f)
+            drawCircle(Brush.radialGradient(listOf(
+                Color(0xFF009CDF).copy(alpha=.47f),Color.Transparent),
+                center=point,radius=size.width*.5f),
+                size.width*.5f,point)
+            val low=Offset(size.width*.06f,size.height*.94f)
+            drawCircle(Brush.radialGradient(listOf(
+                Color(0xFF973999).copy(alpha=.20f),Color.Transparent),
+                center=low,radius=size.width*.55f),
+                size.width*.55f,low)
+        }
+        Column(Modifier.padding(14.dp),
+            verticalArrangement=Arrangement.spacedBy(10.dp),
+            content=content)
     }
+}
+
+@Composable
+private fun CoverVividMetric(
+    modifier: Modifier,
+    color: Color,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    value: String,
+    caption: String
+) {
+    val fg=Color(0xFF142032)
+    Box(modifier.heightIn(min=93.dp)
+        .clip(RoundedCornerShape(20.dp))
+        .background(color)) {
+        Canvas(Modifier.matchParentSize()) {
+            drawCircle(Color.White.copy(alpha=.13f),
+                size.width*.39f,
+                Offset(size.width*.99f,size.height*.92f))
+        }
+        Column(Modifier.fillMaxWidth().padding(12.dp),
+            verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+                Text(title,color=fg,fontSize=9.sp,fontWeight=FontWeight.Bold,
+                    modifier=Modifier.weight(1f),maxLines=1)
+                Icon(icon,null,tint=fg,modifier=Modifier.size(16.dp))
+            }
+            Text(value,color=fg,fontSize=28.sp,
+                fontWeight=FontWeight.ExtraBold,lineHeight=30.sp)
+            Text(caption,color=fg.copy(alpha=.78f),fontSize=10.sp)
+        }
+    }
+}
+
+@Composable
+private fun CoverTimeButton(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit
+) {
+    Surface(onClick=onClick,
+        shape=CircleShape,
+        color=Color(0xFFF4F8FF),
+        modifier=Modifier.size(43.dp)) {
+        Box(contentAlignment=Alignment.Center) {
+            Icon(icon,null,tint=Color(0xFF142032),modifier=Modifier.size(22.dp))
+        }
+    }
+}
+
+private fun coverTime(seconds: Int): String {
+    val s=seconds.coerceAtLeast(0)
+    return (s/60).toString()+":"+(s%60).toString().padStart(2,'0')
 }
