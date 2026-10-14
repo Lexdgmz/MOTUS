@@ -232,7 +232,8 @@ fun MotusSupplementTrackerSheet(onDismiss: () -> Unit) {
             accent = SupplementOrange,
             secondary = Color(0xFFFFB900),
             trailing = if (plans.isEmpty()) "SIN REGISTROS"
-                else (100 * complete / plans.size).toString() + "%"
+                else (100 * complete / plans.size).toString() + "%",
+            artwork = MotusWellnessArtwork.SUPPLEMENTS
         )
 
         MotusWellnessSectionTitle("Mis horarios",
