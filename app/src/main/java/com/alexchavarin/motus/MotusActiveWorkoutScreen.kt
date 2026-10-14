@@ -63,7 +63,7 @@ private val RoseEdge = Color.White.copy(alpha = .26f)
 
 /** A fixed, full-bleed photographic backdrop for the selected MOTUS activity.
  * It never changes when the next block or set starts. */
-private fun motusActivityPhotoName(sport: MotusSport): String = when (sport) {
+internal fun motusActivityPhotoName(sport: MotusSport): String = when (sport) {
     MotusSport.GYM -> "motus_bg_gym"
     MotusSport.WALK -> "motus_bg_walk"
     MotusSport.RUN -> "motus_bg_run"

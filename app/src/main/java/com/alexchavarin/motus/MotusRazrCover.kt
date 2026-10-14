@@ -12,6 +12,11 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.BiasAlignment
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.background
@@ -339,7 +344,7 @@ fun MotusRazrCoverScreen(
                             }
                         }
                         3 -> {
-                            CoverImmersiveCard {
+                            CoverImmersiveCard(photoSport = selectedSport) {
                                 Text("MOTUS / EN MOVIMIENTO",
                                     color=white.copy(alpha=.72f),fontSize=10.sp,
                                     letterSpacing=1.sp)
@@ -352,31 +357,11 @@ fun MotusRazrCoverScreen(
                                         color=if(running)Color(0xFFAEFFD6)
                                             else Color(0xFFFFD47F),fontSize=10.sp)
                                 }
-                                Box(Modifier.fillMaxWidth().height(80.dp),
-                                    contentAlignment=Alignment.Center) {
-                                    Canvas(Modifier.fillMaxSize()) {
-                                        val progress=(1f-remainingSeconds.toFloat()/
-                                            durationSeconds.coerceAtLeast(1)).coerceIn(0f,1f)
-                                        val r=size.height*.40f
-                                        val origin=Offset(size.width/2-r,size.height/2-r)
-                                        val shape=androidx.compose.ui.geometry.Size(r*2,r*2)
-                                        drawArc(white.copy(alpha=.22f),160f,220f,false,
-                                            topLeft=origin,size=shape,
-                                            style=Stroke(3.dp.toPx(),cap=StrokeCap.Round))
-                                        drawArc(Brush.sweepGradient(listOf(
-                                            azure,Color(0xFF8CFFFF),white)),
-                                            160f,220f*progress,false,
-                                            topLeft=origin,size=shape,
-                                            style=Stroke(4.dp.toPx(),cap=StrokeCap.Round))
-                                    }
-                                    Text(coverTime(remainingSeconds),color=white,
-                                        fontSize=44.sp,fontWeight=FontWeight.Light)
-                                }
-                                Text(if(isRest)"DESCANSO" else
-                                    coverTime(durationSeconds)+" · tiempo total",
-                                    color=white.copy(alpha=.73f),
-                                    fontSize=10.sp,
-                                    modifier=Modifier.align(Alignment.CenterHorizontally))
+                                CoverTimerIndicator(
+                                    remainingSeconds = remainingSeconds,
+                                    durationSeconds = durationSeconds,
+                                    isRest = isRest
+                                )
                             }
                             Row(horizontalArrangement=Arrangement.spacedBy(9.dp)) {
                                 Surface(onClick={
@@ -419,28 +404,167 @@ fun MotusRazrCoverScreen(
 }
 
 @Composable
-private fun CoverImmersiveCard(content: @Composable ColumnScope.() -> Unit) {
-    val white = Color.White
-    Box(Modifier.fillMaxWidth()
-        .shadow(8.dp,RoundedCornerShape(25.dp))
-        .clip(RoundedCornerShape(25.dp))
-        .background(Brush.linearGradient(listOf(
-            Color(0xFF08192D),Color(0xFF123E61),Color(0xFF0B2038))))) {
-        Canvas(Modifier.matchParentSize()) {
-            val point=Offset(size.width*.88f,size.height*.18f)
-            drawCircle(Brush.radialGradient(listOf(
-                Color(0xFF009CDF).copy(alpha=.47f),Color.Transparent),
-                center=point,radius=size.width*.5f),
-                size.width*.5f,point)
-            val low=Offset(size.width*.06f,size.height*.94f)
-            drawCircle(Brush.radialGradient(listOf(
-                Color(0xFF973999).copy(alpha=.20f),Color.Transparent),
-                center=low,radius=size.width*.55f),
-                size.width*.55f,low)
+private fun CoverImmersiveCard(
+    photoSport: MotusSport? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val shape = RoundedCornerShape(25.dp)
+    Box(
+        Modifier.fillMaxWidth()
+            .shadow(8.dp, shape)
+            .clip(shape)
+            .background(Color(0xFF091A2E))
+    ) {
+        if (photoSport != null) {
+            // Reuse the EXACT sporting photos installed by the existing
+            // GitHub build workflow, identical to the internal timer.
+            val ctx = LocalContext.current
+            val resource = remember(photoSport, ctx) {
+                @Suppress("DEPRECATION")
+                val id = ctx.resources.getIdentifier(
+                    motusActivityPhotoName(photoSport), "drawable", ctx.packageName
+                )
+                if (id != 0) id else R.drawable.motus_bg_gym
+            }
+            Image(
+                painter = painterResource(resource),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = when (photoSport) {
+                    MotusSport.SWIM -> BiasAlignment(-.12f, .08f)
+                    MotusSport.BOX -> BiasAlignment(.10f, .02f)
+                    MotusSport.FREE -> BiasAlignment(0f, -.12f)
+                    else -> Alignment.Center
+                },
+                modifier = Modifier.matchParentSize()
+            )
+            // A real photographic overlay, NOT a replacement gradient.
+            // Text remains readable against bright and dark photo scenes.
+            Box(
+                Modifier.matchParentSize()
+                    .background(Brush.verticalGradient(listOf(
+                        Color(0xFF081725).copy(alpha = .59f),
+                        Color(0xFF0C1831).copy(alpha = .30f),
+                        Color(0xFF091525).copy(alpha = .38f),
+                        Color(0xFF07121E).copy(alpha = .73f)
+                    )))
+            )
+        } else {
+            Box(
+                Modifier.matchParentSize()
+                    .background(Brush.linearGradient(listOf(
+                        Color(0xFF08192D),
+                        Color(0xFF123E61),
+                        Color(0xFF0B2038)
+                    )))
+            )
+            Canvas(Modifier.matchParentSize()) {
+                val point = Offset(size.width * .88f, size.height * .18f)
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFF009CDF).copy(alpha = .47f), Color.Transparent),
+                        center = point, radius = size.width * .5f
+                    ), size.width * .5f, point
+                )
+                val low = Offset(size.width * .06f, size.height * .94f)
+                drawCircle(
+                    Brush.radialGradient(
+                        listOf(Color(0xFF973999).copy(alpha = .20f), Color.Transparent),
+                        center = low, radius = size.width * .55f
+                    ), size.width * .55f, low
+                )
+            }
         }
-        Column(Modifier.padding(14.dp),
-            verticalArrangement=Arrangement.spacedBy(10.dp),
-            content=content)
+        Column(
+            Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            content = content
+        )
+    }
+}
+
+@Composable
+private fun CoverTimerIndicator(
+    remainingSeconds: Int,
+    durationSeconds: Int,
+    isRest: Boolean
+) {
+    val progress = (
+        1f - remainingSeconds.toFloat() / durationSeconds.coerceAtLeast(1)
+    ).coerceIn(0f, 1f)
+    // External screen needs a broad *elliptical* 180° bowl.
+    // Older build measured radius from only 80dp of height, making
+    // the entire ring smaller than the clock's text.
+    Box(
+        Modifier.fillMaxWidth().height(126.dp),
+        contentAlignment = Alignment.TopCenter
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val x = size.width * .105f
+            val y = size.height * -.14f
+            val ellipse = androidx.compose.ui.geometry.Size(
+                size.width * .79f,
+                size.height * 1.11f
+            )
+            drawArc(
+                color = Color.White.copy(alpha = .53f),
+                startAngle = 180f,
+                sweepAngle = -180f,
+                useCenter = false,
+                topLeft = Offset(x, y),
+                size = ellipse,
+                style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
+            )
+            if (progress > 0f) {
+                drawArc(
+                    brush = Brush.linearGradient(listOf(
+                        Color(0xFF71F1F9),
+                        Color(0xFFBBF7FF),
+                        Color.White
+                    )),
+                    startAngle = 180f,
+                    sweepAngle = -180f * progress,
+                    useCenter = false,
+                    topLeft = Offset(x, y),
+                    size = ellipse,
+                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round)
+                )
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().padding(top = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.Center
+            ) {
+                Text(
+                    coverTime(remainingSeconds),
+                    color = Color.White,
+                    fontSize = 46.sp,
+                    fontWeight = FontWeight.ExtraLight,
+                    lineHeight = 52.sp,
+                    maxLines = 1
+                )
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    "/ " + coverTime(durationSeconds),
+                    color = Color.White.copy(alpha = .78f),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Light,
+                    modifier = Modifier.padding(bottom = 5.dp),
+                    maxLines = 1
+                )
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(
+                if (isRest) "DESCANSO" else "Tiempo restante",
+                color = Color.White.copy(alpha = .88f),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
     }
 }
 
