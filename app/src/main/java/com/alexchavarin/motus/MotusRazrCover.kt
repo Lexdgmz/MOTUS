@@ -95,13 +95,42 @@ fun MotusRazrCoverScreen(
     }
     BackHandler(enabled = tab != 0 || sportChosen) {
         when {
-            tab == 2 -> tab = lastTab.coerceIn(0, 1)
+            tab == 2 -> tab = if(activeSession && lastTab == 3) 3
+                else lastTab.coerceIn(0, 1)
             sportChosen && tab == 1 -> sportChosen = false
             else -> { tab = 0; onShowHome() }
         }
     }
     if(tab == 2) {
-        MotusCoverMusicFullScreen(onBack = { tab = lastTab.coerceIn(0, 1) })
+        MotusCoverMusicFullScreen(onBack = {
+            tab = if(activeSession && lastTab == 3) 3 else lastTab.coerceIn(0, 1)
+        })
+        return
+    }
+    // Dedicated photographic scene on the external display.
+    // The internal workout engine and phone-size active screen remain unchanged.
+    if (tab == 3 && activeSession) {
+        MotusCoverImmersiveWorkout(
+            sport = selectedSport,
+            running = running,
+            remainingSeconds = remainingSeconds,
+            durationSeconds = durationSeconds,
+            isRest = isRest,
+            onSelectTab = { target ->
+                haptic(MotusHapticEvent.NAVIGATE)
+                if (target == 2) lastTab = 3
+                tab = target
+                if (target == 0) onShowHome()
+            },
+            onPause = {
+                haptic(MotusHapticEvent.SELECT)
+                onPause()
+            },
+            onNext = {
+                haptic(MotusHapticEvent.CONFIRM)
+                onNext()
+            }
+        )
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {
