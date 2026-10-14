@@ -119,7 +119,7 @@ object GpsProgressStore {
     @Synchronized fun discard(c: Context, start: Long) {
         if (read(c).start == start) prefs(c).edit().remove("current").apply()
     }
-    fun history(c: Context): List<MotusRecordedRoute> = runCatching {
+    internal fun history(c: Context): List<MotusRecordedRoute> = runCatching {
         val rows = JSONArray(prefs(c).getString("routes_v6", "[]"))
         (0 until rows.length()).mapNotNull { index ->
             val entry = rows.optJSONObject(index) ?: return@mapNotNull null

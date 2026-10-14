@@ -1,6 +1,7 @@
 package com.alexchavarin.motus
 
 import androidx.compose.animation.core.*
+import androidx.compose.animation.animateColor
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
