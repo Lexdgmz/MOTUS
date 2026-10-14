@@ -240,7 +240,7 @@ internal object MotusV6DocumentAi {
                     "sin esos datos. Revísalos antes de guardar.")
             }
         }
-        MotusImportedDocument(routines = output, notes = notes, sourceName = filename)
+        return MotusImportedDocument(routines = output, notes = notes, sourceName = filename)
     }
 
     private fun parseMeals(doc: JSONObject, filename: String): MotusImportedDocument {
