@@ -24,11 +24,6 @@ import org.osmdroid.views.overlay.Polyline
 /** Real street map for locally stored GPS points; no simulated coordinates. */
 @Composable
 fun MotusRouteMap(points: List<Pair<Double, Double>>, modifier: Modifier = Modifier) {
-    if (points.isEmpty()) {
-        Text("El mapa aparecerá cuando el GPS registre la primera posición.",
-            color = MotusStyle.current.text.copy(alpha = .7f), fontSize = 12.sp)
-        return
-    }
     val ctx = LocalContext.current
     val map = remember(ctx) {
         Configuration.getInstance().userAgentValue = ctx.packageName + " MOTUS-alpha-map"
@@ -37,7 +32,14 @@ fun MotusRouteMap(points: List<Pair<Double, Double>>, modifier: Modifier = Modif
             setMultiTouchControls(true)
             setMinZoomLevel(3.0)
             setMaxZoomLevel(18.0)
-            controller.setZoom(15.0)
+            if (points.isEmpty()) {
+                // World overview while seeking GPS. No fabricated user marker.
+                controller.setZoom(2.0)
+                controller.setCenter(GeoPoint(0.0, 0.0))
+            } else {
+                controller.setZoom(15.0)
+                controller.setCenter(GeoPoint(points.last().first, points.last().second))
+            }
         }
     }
     var lastFittedCount by remember(map) { mutableIntStateOf(0) }

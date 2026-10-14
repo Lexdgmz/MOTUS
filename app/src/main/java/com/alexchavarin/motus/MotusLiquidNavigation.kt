@@ -78,97 +78,103 @@ fun MotusLiquidNavigation(
     )
     val ink = if (light) Color(0xFF333B4B) else Color.White
 
-    val glassMotion = rememberInfiniteTransition(label = "Reflejo MOTUS")
-    val glimmer by glassMotion.animateFloat(
-        initialValue = .12f, targetValue = .86f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6900),
-            repeatMode = RepeatMode.Reverse
-        ), label = "Reflejo de lente"
-    )
+
+    // One continuous optical surface. Avoid strokes or child layers at
+    // icon/text baseline; the previous white lines were visible through
+    // an excessively transparent dock.
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(79.dp)
+        Modifier.fillMaxWidth().height(82.dp)
             .padding(horizontal = 11.dp, vertical = 3.dp)
     ) {
         val cell = maxWidth / 5
-        val glassShape = RoundedCornerShape(35.dp)
+        val glassShape = RoundedCornerShape(34.dp)
         Box(
-            modifier = Modifier.fillMaxSize()
-                .shadow(9.dp, glassShape, clip = false)
+            Modifier.fillMaxSize()
+                .shadow(8.dp, glassShape, clip = false)
                 .clip(glassShape)
-                // The glass must be ONE rounded surface. Full-size Canvas
-                // rectangles inside nested Surfaces caused white strips.
                 .background(
                     Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = if (light) .60f else .31f),
-                            Color.White.copy(alpha = if (light) .30f else .17f),
-                            Color(0xFFCAEBF8).copy(alpha = .18f)
+                            if (light) Color(0xFFF7FAFC).copy(alpha = .92f)
+                            else Color(0xFF24334B).copy(alpha = .88f),
+                            if (light) Color(0xFFEBF5FB).copy(alpha = .86f)
+                            else Color(0xFF34435D).copy(alpha = .86f),
+                            if (light) Color(0xFFE5F0FA).copy(alpha = .92f)
+                            else Color(0xFF1D2C42).copy(alpha = .90f)
                         )
                     )
                 )
                 .border(
-                    BorderStroke(1.dp, Brush.linearGradient(listOf(
-                        Color.White.copy(alpha = .96f),
-                        Color.White.copy(alpha = .39f),
-                        Color(0xFFD5EEFF).copy(alpha = .85f)
-                    ))),
+                    BorderStroke(1.dp, Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = .95f),
+                            Color.White.copy(alpha = .30f),
+                            Color.White.copy(alpha = .81f)
+                        )
+                    )),
                     glassShape
                 )
         ) {
-            // Lens is clipped by its OWN shape and never creates
-            // a white rectangular layer at the label baseline.
+            // Constrain the selection lens to ONE slot and draw no internal
+            // rectangular Canvas that could create the small white square.
             val lensShape = RoundedCornerShape(28.dp)
             Box(
-                modifier = Modifier
-                    .offset(x = cell * position)
+                Modifier.offset(x = cell * position)
                     .width(cell).fillMaxHeight()
-                    .padding(5.dp)
+                    .padding(horizontal = 3.dp, vertical = 4.dp)
                     .clip(lensShape)
-                    .background(
-                        Brush.verticalGradient(listOf(
-                            Color.White.copy(alpha = .45f),
-                            color.copy(alpha = .16f),
-                            color.copy(alpha = .08f)
-                        ))
-                    )
+                    .background(Brush.verticalGradient(listOf(
+                        color.copy(alpha = .18f),
+                        color.copy(alpha = .09f),
+                        color.copy(alpha = .04f)
+                    )))
                     .border(
-                        BorderStroke(1.dp, Brush.linearGradient(listOf(
-                            Color.White.copy(alpha = .97f),
-                            color.copy(alpha = .42f),
-                            Color.White.copy(alpha = .58f)
-                        ))), lensShape
+                        BorderStroke(1.dp, color.copy(alpha = .33f)),
+                        lensShape
                     )
             )
-                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                    tabs.forEach { tab ->
-                        val chosen = tab.id == selected
-                        val labelColor by animateColorAsState(
-                            if (chosen) tab.accent else ink.copy(alpha = .83f),
-                            label = "Nav label"
-                        )
-                        val haptic = rememberMotusHaptic()
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                tabs.forEach { tab ->
+                    val chosen = tab.id == selected
+                    val tint by animateColorAsState(
+                        if (chosen) tab.accent else ink.copy(alpha = .79f),
+                        label = "Tinta navegación"
+                    )
+                    val haptic = rememberMotusHaptic()
+                    Box(
+                        Modifier.weight(1f).fillMaxHeight()
+                            .liquidClickable {
+                                haptic(MotusHapticEvent.NAVIGATE)
+                                tab.action()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
                         Column(
-                            modifier = Modifier.weight(1f).fillMaxHeight()
-                                .liquidClickable {
-                                    haptic(MotusHapticEvent.NAVIGATE)
-                                    tab.action()
-                                },
+                            modifier = Modifier.fillMaxWidth(),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.Center
                         ) {
-                            Icon(tab.icon, contentDescription = tab.label,
-                                tint = labelColor,
-                                modifier = Modifier.size(if (chosen) 24.dp else 22.dp))
+                            Icon(
+                                tab.icon, contentDescription = tab.label,
+                                tint = tint,
+                                modifier = Modifier.size(23.dp)
+                            )
                             Spacer(Modifier.height(4.dp))
-                            Text(tab.label, fontSize = 10.sp,
-                                color = labelColor, maxLines = 1,
+                            Text(
+                                tab.label,
+                                fontSize = 10.sp,
+                                lineHeight = 12.sp,
+                                color = tint,
+                                maxLines = 1,
+                                softWrap = false,
                                 textAlign = TextAlign.Center,
-                                fontWeight = if (chosen) FontWeight.Bold
-                                    else FontWeight.Medium)
+                                fontWeight = if (chosen) FontWeight.SemiBold
+                                    else FontWeight.Medium
+                            )
                         }
                     }
                 }
+            }
         }
     }
 }

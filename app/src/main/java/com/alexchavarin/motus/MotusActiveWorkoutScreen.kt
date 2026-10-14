@@ -278,7 +278,7 @@ fun MotusActiveWorkoutScreen(
         else "Bloque " + (index + 1) + " de " + total +
             "  ·  Serie " + set + " de " + ex.sets
 
-    var routeOpen by remember { mutableStateOf(false) }
+    var routeOpen by remember(hasGps) { mutableStateOf(hasGps) }
     var musicOpen by remember { mutableStateOf(false) }
     var detailsOpen by remember { mutableStateOf(false) }
     var gps by remember(started) { mutableStateOf(GpsProgressStore.read(context)) }
@@ -286,6 +286,7 @@ fun MotusActiveWorkoutScreen(
         mutableStateOf(MotusGpsService.hasPermission(context))
     }
     var gpsMessage by remember(started) { mutableStateOf("") }
+    var gpsPermissionRequested by remember(started) { mutableStateOf(false) }
     val startGps: () -> Unit = {
         GpsProgressStore.ensure(context, started)
         gpsMessage = if (MotusGpsService.start(context, started))
@@ -296,8 +297,18 @@ fun MotusActiveWorkoutScreen(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         gpsAllowed = granted
-        if (granted) startGps()
-        else gpsMessage = "Puedes continuar sin ubicación."
+        if (!granted) gpsMessage = "Sin permiso GPS. El temporizador seguirá funcionando."
+    }
+    LaunchedEffect(started, hasGps, gpsAllowed) {
+        if (hasGps && started > 0L) {
+            if (gpsAllowed) {
+                val saved = GpsProgressStore.read(context)
+                if (!saved.tracking || saved.start != started) startGps()
+            } else if (!gpsPermissionRequested) {
+                gpsPermissionRequested = true
+                permission.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            }
+        }
     }
     LaunchedEffect(started, hasGps) {
         while (hasGps) {
@@ -443,7 +454,11 @@ fun MotusActiveWorkoutScreen(
                                     tint = RoseWhite.copy(alpha = .77f),
                                     modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(8.dp))
-                                Text(if (gps.tracking) "Ruta activa" else "GPS opcional",
+                                Text(when {
+                                    gps.tracking -> "Ruta GPS activa"
+                                    gpsAllowed -> "Preparando GPS…"
+                                    else -> "Permiso de ubicación"
+                                },
                                     modifier = Modifier.weight(1f),
                                     fontSize = 12.sp,
                                     color = RoseWhite.copy(alpha = .86f))
@@ -463,17 +478,19 @@ fun MotusActiveWorkoutScreen(
                 AnimatedVisibility(routeOpen && hasGps) {
                     Surface(
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                        color = RoseWhite, shape = RoundedCornerShape(23.dp)
+                        color = Color(0xFFF3F8FF).copy(alpha = .86f),
+                        shape = RoundedCornerShape(23.dp),
+                        border = BorderStroke(1.dp, RoseWhite.copy(alpha = .83f)),
+                        shadowElevation = 5.dp
                     ) {
                         Column(Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(7.dp)) {
                             Text("Tu recorrido · OpenStreetMap",
                                 color = MotusVisual.Ink,
                                 fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                            if (gps.points.isNotEmpty()) {
-                                MotusRouteMap(gps.points)
-                            } else {
-                                Text("El mapa se mostrará cuando exista una posición GPS.",
+                            MotusRouteMap(gps.points)
+                            if (gps.points.isEmpty()) {
+                                Text("Buscando ubicación. El mapa se centrará en tu posición real cuando llegue la primera señal.",
                                     color = MotusVisual.Graphite, fontSize = 12.sp)
                             }
                             if (!gpsAllowed) {
