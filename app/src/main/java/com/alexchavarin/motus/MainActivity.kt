@@ -288,9 +288,12 @@ private fun MotusApp() {
             }
             win.navigationBarColor = when (screen) {
                 "welcome" -> android.graphics.Color.WHITE
-                "session" -> activeRose
+                "session" -> android.graphics.Color.TRANSPARENT
                 else -> if (palette.lightStatusIcons) android.graphics.Color.rgb(248, 250, 253)
                     else palette.bottom.toArgb()
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                win.isNavigationBarContrastEnforced = screen != "session"
             }
             @Suppress("DEPRECATION")
             win.decorView.systemUiVisibility = if (screen == "welcome" ||

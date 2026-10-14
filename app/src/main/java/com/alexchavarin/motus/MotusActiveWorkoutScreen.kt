@@ -496,13 +496,14 @@ fun MotusActiveWorkoutScreen(
                 }
             }
 
-            // The controls dissolve into the photograph rather than forming a dark slab.
+            // Optical floating controls: the photograph remains visible below.
+            // No rectangular dark footer, matching the floating glass reference.
             Box(
                 modifier = Modifier.fillMaxWidth().background(
                     Brush.verticalGradient(
                         0f to Color.Transparent,
-                        .25f to Color(0xFF101729).copy(alpha = .32f),
-                        1f to Color(0xFF0B1223).copy(alpha = .84f)
+                        .40f to Color(0xFF0B1525).copy(alpha = .10f),
+                        1f to Color(0xFF0B1525).copy(alpha = .32f)
                     )
                 )
             ) {
@@ -532,7 +533,18 @@ fun MotusActiveWorkoutScreen(
                             onSkip()
                         }
                     }
-                    Row(Modifier.fillMaxWidth(),
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp),
+                        shape = RoundedCornerShape(30.dp),
+                        color = Color(0xFFD9E8F3).copy(alpha = .16f),
+                        border = BorderStroke(1.dp, Brush.linearGradient(listOf(
+                            RoseWhite.copy(alpha = .81f),
+                            RoseWhite.copy(alpha = .29f),
+                            RoseWhite.copy(alpha = .64f)
+                        ))),
+                        shadowElevation = 4.dp
+                    ) {
+                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically) {
                         if (!resting && !sport.trackingOnly) {
@@ -554,6 +566,7 @@ fun MotusActiveWorkoutScreen(
                             haptic(MotusHapticEvent.DESTRUCTIVE)
                             onCancel()
                         }
+                    }
                     }
                 }
             }
@@ -596,10 +609,14 @@ private fun MotusPremiumAction(
     Surface(onClick = onClick,
         modifier = modifier.heightIn(min = 58.dp),
         shape = RoundedCornerShape(24.dp),
-        color = if (primary) RoseWhite.copy(alpha = .96f)
-            else Color(0xFFDCE9FF).copy(alpha = .15f),
-        border = BorderStroke(1.dp,
-            RoseWhite.copy(alpha = if (primary) .75f else .36f))
+        color = if (primary) RoseWhite.copy(alpha = .94f)
+            else Color(0xFFE4F1FE).copy(alpha = .21f),
+        border = BorderStroke(1.2.dp, Brush.linearGradient(listOf(
+            RoseWhite.copy(alpha = .88f),
+            RoseWhite.copy(alpha = if (primary) .78f else .36f),
+            RoseWhite.copy(alpha = .68f)
+        ))),
+        shadowElevation = if (primary) 5.dp else 2.dp
     ) {
         Row(Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,

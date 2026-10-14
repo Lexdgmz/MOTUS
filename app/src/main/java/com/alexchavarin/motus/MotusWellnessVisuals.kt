@@ -205,15 +205,10 @@ fun MotusWellnessHero(
                     Color(0xFF07182E)
                 ))
             )
-            // Preserve the original user-supplied artwork: remove its white
-            // field, then reinforce the coloured contour ridges behind metrics.
-            val whiteToTransparent = ColorMatrix(floatArrayOf(
-                1f,0f,0f,0f,0f,
-                0f,1f,0f,0f,0f,
-                0f,0f,1f,0f,0f,
-                -1f,-1f,-1f,0f,3f
-            ))
-            val imageSize = minOf(size.width * 1.22f, size.height * 1.85f).toInt()
+            // The image itself is the source art supplied by the user:
+            // transparent WebP preserves every original rounded contour.
+            // No geometric redraw, white-to-alpha matrix or artificial ribbons.
+            val imageSize = minOf(size.width * 1.34f, size.height * 1.43f).toInt()
             drawImage(
                 image = bitmap,
                 dstOffset = IntOffset(
@@ -221,48 +216,8 @@ fun MotusWellnessHero(
                     ((size.height - imageSize) / 2f).toInt()
                 ),
                 dstSize = IntSize(imageSize, imageSize),
-                alpha = 1f,
-                colorFilter = ColorFilter.colorMatrix(whiteToTransparent)
+                alpha = .98f
             )
-            // Bright ribbon contours make the organic movement perceptible
-            // even on photographs with extremely pale outer rings.
-            val palette = when (artwork) {
-                MotusWellnessArtwork.WATER ->
-                    listOf(Color(0xFF00B5A2), Color(0xFF009CDF), Color(0xFF71E0B5))
-                MotusWellnessArtwork.SUPPLEMENTS ->
-                    listOf(Color(0xFFFF9900), Color(0xFFEF4B23), Color(0xFFFFCF60))
-                MotusWellnessArtwork.CYCLE ->
-                    listOf(Color(0xFF973999), Color(0xFF8F73DB), Color(0xFFE2A1DA))
-            }
-            for (layer in 0..6) {
-                val j = layer.toFloat()
-                val k = 1f - layer / 9f
-                val path = Path().apply {
-                    moveTo(size.width * (.24f + j * .023f),
-                        size.height * (.09f + j * .018f))
-                    cubicTo(size.width * (.88f - j * .018f),
-                        size.height * (.05f + j * .025f),
-                        size.width * (1.13f - j * .015f),
-                        size.height * (.58f + j * .012f),
-                        size.width * (.81f - j * .020f),
-                        size.height * (.73f + j * .007f))
-                    cubicTo(size.width * (.57f - j * .013f),
-                        size.height * (.91f - j * .013f),
-                        size.width * (.28f + j * .011f),
-                        size.height * (.73f - j * .009f),
-                        size.width * (.24f + j * .023f),
-                        size.height * (.09f + j * .018f))
-                    close()
-                }
-                drawPath(
-                    path = path,
-                    brush = Brush.linearGradient(listOf(
-                        palette[layer % 3].copy(alpha = .08f + .026f * k),
-                        palette[(layer + 1) % 3].copy(alpha = .24f * k),
-                        palette[(layer + 2) % 3].copy(alpha = .08f)
-                    ))
-                )
-            }
             val center = Offset(size.width * .50f, size.height * .52f)
             drawCircle(
                 Brush.radialGradient(

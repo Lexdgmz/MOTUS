@@ -77,8 +77,8 @@ fun MotusLiquidNavigation(
         Surface(
             modifier = Modifier.fillMaxSize(),
             shape = glassShape,
-            color = if (light) Color.White.copy(alpha = .73f)
-                else Color(0xFF192238).copy(alpha = .73f),
+            color = if (light) Color.White.copy(alpha = .36f)
+                else Color(0xFFB5CBED).copy(alpha = .22f),
             border = BorderStroke(1.2.dp, Brush.linearGradient(
                 listOf(
                     Color.White.copy(alpha = .97f),
@@ -86,14 +86,14 @@ fun MotusLiquidNavigation(
                     Color.White.copy(alpha = .90f)
                 )
             )),
-            shadowElevation = 7.dp
+            shadowElevation = 12.dp
         ) {
             Box(Modifier.fillMaxSize().clip(glassShape)) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawRect(Brush.horizontalGradient(listOf(
-                        Color(0xFFFF315F).copy(alpha = .13f),
-                        Color.White.copy(alpha = .04f),
-                        Color(0xFF009CDF).copy(alpha = .15f)
+                        Color(0xFFFF315F).copy(alpha = .055f),
+                        Color.White.copy(alpha = .10f),
+                        Color(0xFF009CDF).copy(alpha = .075f)
                     )))
                     drawLine(
                         brush = Brush.horizontalGradient(listOf(
@@ -108,7 +108,8 @@ fun MotusLiquidNavigation(
                 Surface(
                     modifier = Modifier.offset(x = cell * position)
                         .width(cell).fillMaxHeight().padding(3.dp),
-                    color = color.copy(alpha = if (light) .19f else .25f),
+                    color = if (light) Color.White.copy(alpha = .38f)
+                        else color.copy(alpha = .35f),
                     shape = RoundedCornerShape(31.dp),
                     border = BorderStroke(1.2.dp, Brush.linearGradient(
                         listOf(
@@ -117,12 +118,13 @@ fun MotusLiquidNavigation(
                             Color.White.copy(alpha = .84f)
                         )
                     )),
-                    shadowElevation = 1.dp
+                    shadowElevation = 5.dp
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         Canvas(Modifier.fillMaxSize()) {
                             drawRect(Brush.verticalGradient(listOf(
-                                Color.White.copy(alpha = .25f),
+                                Color.White.copy(alpha = .57f),
+                                color.copy(alpha = .075f),
                                 Color.Transparent
                             )))
                         }
