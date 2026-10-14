@@ -305,7 +305,8 @@ fun MotusHomePhaseA(
     healthAuthorized: Boolean, healthAvailable: Boolean, sensorsGranted: Boolean,
     onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit,
     onWeather: () -> Unit, onGallery: () -> Unit,
-    onHistory: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit,
+    onHistory: () -> Unit, onSettings: () -> Unit,
+    onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
 ) {
     val context = LocalContext.current
@@ -413,6 +414,35 @@ fun MotusHomePhaseA(
                     onAchievements = onProfile,
                     onUpcoming = { dialog = it }
                 )
+                Row(Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Surface(onClick = onRoutines,
+                        modifier = Modifier.weight(1f).height(55.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        color = HomeBlue) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center) {
+                            Icon(Icons.Rounded.FitnessCenter, null,
+                                tint = Color.White, modifier = Modifier.size(21.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Mis rutinas", color = Color.White,
+                                fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Surface(onClick = onNutrition,
+                        modifier = Modifier.weight(1f).height(55.dp),
+                        shape = RoundedCornerShape(20.dp),
+                        color = HomeGreen) {
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center) {
+                            Icon(Icons.Rounded.Restaurant, null,
+                                tint = Color.White, modifier = Modifier.size(21.dp))
+                            Spacer(Modifier.width(7.dp))
+                            Text("Mi alimentación", color = Color.White,
+                                fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
                 Spacer(Modifier.height(7.dp))
                 MotusHomeDailyPreview(
                     revision = wellnessRevision,

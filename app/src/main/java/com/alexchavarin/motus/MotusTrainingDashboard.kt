@@ -41,7 +41,7 @@ fun MotusTrainingDashboard(
     minutes: Int, sport: MotusSport, onSport: (MotusSport) -> Unit,
     onMinutes: (Int) -> Unit, error: String,
     onBack: () -> Unit, onNext: () -> Unit, onWeather: () -> Unit,
-    tablet: Boolean
+    onMyRoutine: () -> Unit, tablet: Boolean
 ) {
     val pal = MotusStyle.current
     val pad = if (tablet) 24.dp else 19.dp
@@ -90,6 +90,14 @@ fun MotusTrainingDashboard(
                         modifier = Modifier.padding(top = 7.dp),
                         color = pal.text.copy(alpha = .62f),
                         fontSize = 13.sp)
+                    TextButton(onClick = onMyRoutine) {
+                        Icon(Icons.Rounded.Bookmark, null,
+                            tint = MotusVisual.Exercise,
+                            modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Mi propia rutina", color = MotusVisual.Exercise,
+                            fontWeight = FontWeight.Bold)
+                    }
                     MotusOrbitSportSelector(
                         current = sport,
                         onChoose = { chosen ->

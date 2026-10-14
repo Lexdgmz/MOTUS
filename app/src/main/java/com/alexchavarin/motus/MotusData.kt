@@ -182,7 +182,9 @@ object MotusStore {
         return (0 until arr.length()).mapNotNull { i ->
             val j = arr.optJSONObject(i) ?: return@mapNotNull null
             val id = j.optString("id")
-            if (id !in ExerciseCatalog.items) return@mapNotNull null
+            // Saved personal workouts may contain custom coach exercises.
+            // Keep a bounded non-empty label without requiring catalog membership.
+            if (id.isBlank() || id.length > 90) return@mapNotNull null
             val ids = j.optJSONArray("seriesIds")
             val sets = j.optInt("sets", 2).coerceIn(1, 5)
             WorkoutExercise(id, sets, j.optString("reps", "10"),

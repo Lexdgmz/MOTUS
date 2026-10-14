@@ -67,6 +67,7 @@ fun MotusColorRoutinePresentation(
     ai: Boolean, generating: Boolean, error: String,
     onBack: () -> Unit, onStart: () -> Unit,
     onRegenerate: () -> Unit, onSettings: () -> Unit,
+    onOwnRoutine: () -> Unit,
     onReplace: (Int, Int, String) -> Unit
 ) {
     val pal = MotusStyle.current
@@ -265,6 +266,13 @@ fun MotusColorRoutinePresentation(
             }
         }
         if (sport == MotusSport.GYM) {
+            TextButton(onClick = onOwnRoutine,
+                modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Icon(Icons.Rounded.Bookmark, null,
+                    tint = MotusVisual.Exercise)
+                Spacer(Modifier.width(7.dp))
+                Text("Mi propia rutina", color = MotusVisual.Exercise)
+            }
             TextButton(onClick = onSettings,
                 modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Configurar iA y descansos", color = MotusVisual.Insight)

@@ -201,7 +201,8 @@ fun HealthDashboardPhone(
     healthAuthorized: Boolean, healthAvailable: Boolean, sensorsGranted: Boolean,
     onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit,
     onWeather: () -> Unit, onGallery: () -> Unit,
-    onHistory: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit,
+    onHistory: () -> Unit, onSettings: () -> Unit,
+    onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
 ) {
     MotusHomePhaseA(
@@ -210,7 +211,8 @@ fun HealthDashboardPhone(
         sensorsGranted = sensorsGranted,
         onProfile = onProfile, onGym = onGym, onProgress = onProgress,
         onWeather = onWeather, onGallery = onGallery,
-        onHistory = onHistory, onSettings = onSettings, onRefresh = onRefresh,
+        onHistory = onHistory, onSettings = onSettings,
+        onRoutines = onRoutines, onNutrition = onNutrition, onRefresh = onRefresh,
         onConnectHealth = onConnectHealth, onSensorPermission = onSensorPermission
     )
 }
@@ -225,7 +227,8 @@ fun HealthDashboardTablet(
     healthAuthorized: Boolean, healthAvailable: Boolean, sensorsGranted: Boolean,
     onProfile: () -> Unit, onGym: () -> Unit, onProgress: () -> Unit,
     onWeather: () -> Unit,
-    onHistory: () -> Unit, onSettings: () -> Unit, onRefresh: () -> Unit,
+    onHistory: () -> Unit, onSettings: () -> Unit,
+    onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit
 ) {
     val pal = MotusStyle.current
@@ -251,6 +254,22 @@ fun HealthDashboardTablet(
         }
         MotusProfileHero(profile = profile, onClick = onProfile, tablet = true)
         MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Button(onClick = onRoutines, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = MotusVisual.Exercise),
+                shape = RoundedCornerShape(18.dp)) {
+                Icon(Icons.Rounded.FitnessCenter, null)
+                Spacer(Modifier.width(7.dp))
+                Text("Mis rutinas")
+            }
+            Button(onClick = onNutrition, modifier = Modifier.weight(1f),
+                colors = ButtonDefaults.buttonColors(containerColor = MotusVisual.Nutrition),
+                shape = RoundedCornerShape(18.dp)) {
+                Icon(Icons.Rounded.Restaurant, null)
+                Spacer(Modifier.width(7.dp))
+                Text("Mi alimentación")
+            }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
             Text("Datos anclados", color = pal.text, fontSize = 21.sp,

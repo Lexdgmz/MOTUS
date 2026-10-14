@@ -161,8 +161,8 @@ internal fun MotusAiHubScreen(onBack: () -> Unit) {
                     MotusAiFeatureRow(
                         Icons.Rounded.FileUpload,
                         "Importar rutina o dieta",
-                        "Próxima fase: leer PDFs y fotos para crear planes editables.",
-                        available = false
+                        "Disponible: importar rutinas y dietas en texto. PDFs y fotos, pronto.",
+                        available = true
                     )
                     HorizontalDivider(color = palette.text.copy(alpha = .12f))
                     MotusAiFeatureRow(
@@ -175,8 +175,8 @@ internal fun MotusAiHubScreen(onBack: () -> Unit) {
                     MotusAiFeatureRow(
                         Icons.Rounded.ShoppingBasket,
                         "Lista semanal de compras",
-                        "Próxima fase: ingredientes calculados desde tu dieta.",
-                        available = false
+                        "Disponible: sumas de ingredientes y lista semanal editable.",
+                        available = true
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
