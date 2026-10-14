@@ -103,14 +103,16 @@ fun MotusTrainingDashboard(
                         fontSize = 11.sp, color = pal.text.copy(alpha = .50f))
                 }
             } else {
-                val scrollState = rememberScrollState()
-                val scope = rememberCoroutineScope()
-                Column(
-                    Modifier.fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .padding(top = 17.dp),
-                    verticalArrangement = Arrangement.spacedBy(17.dp)
-                ) {
+                // The orbit owns vertical swipe gestures, so the confirmation
+                // cannot live below it inside the same scrolling column.
+                // Keep a sticky CTA ABOVE the floating navigation dock.
+                Box(Modifier.fillMaxSize()) {
+                    Column(
+                        Modifier.fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(top = 17.dp, bottom = 190.dp),
+                        verticalArrangement = Arrangement.spacedBy(17.dp)
+                    ) {
                     Text("¿Cuánto tiempo quieres entrenar?",
                         color = pal.text, fontSize = if (tablet) 30.sp else 26.sp,
                         fontWeight = FontWeight.Bold, lineHeight = 34.sp)
@@ -147,14 +149,7 @@ fun MotusTrainingDashboard(
                     MotusOrbitDurationPicker(
                         minutes = minutes,
                         onMinutesChange = onMinutes,
-                        // Selecting a number brings back the original
-                        // in-flow confirmation, not a button over the dock.
-                        onTimeTapped = {
-                            scope.launch {
-                                delay(130)
-                                scrollState.animateScrollTo(scrollState.maxValue)
-                            }
-                        },
+                        onTimeTapped = { },
                         tablet = tablet
                     )
                     if (error.isNotEmpty()) {
@@ -162,9 +157,14 @@ fun MotusTrainingDashboard(
                     }
                     MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
                     MotusMusicPlayer(compact = true)
+                }
                     Button(
                         onClick = onNext,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
+                        modifier = Modifier.align(Alignment.BottomCenter)
+                            .fillMaxWidth()
+                            // Dock: 79dp high + safe visual gap.
+                            .padding(bottom = 91.dp)
+                            .heightIn(min = 58.dp),
                         shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MotusVisual.Exercise,
@@ -177,8 +177,6 @@ fun MotusTrainingDashboard(
                         Text("Confirmar tiempo y continuar",
                             fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    // Real scroll clearance for the floating 79dp dock.
-                    Spacer(Modifier.height(112.dp))
                 }
             }
         }

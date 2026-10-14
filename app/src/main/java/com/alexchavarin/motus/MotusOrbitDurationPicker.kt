@@ -107,7 +107,34 @@ fun MotusOrbitDurationPicker(
                         "hacia arriba o abajo para elegir un tiempo."
                     stateDescription = "$selected minutos, $valueText"
                 }
-
+                .pointerInput(minMinutes, maxMinutes, stepMinutes) {
+                    var remainingDrag = 0f
+                    var gestureIndex = 0
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            gestureIndex = selectedIndexNow
+                            remainingDrag = 0f
+                        },
+                        onVerticalDrag = { change, drag ->
+                            change.consume()
+                            remainingDrag += drag
+                            val threshold = 43.dp.toPx()
+                            while (abs(remainingDrag) >= threshold) {
+                                val delta = if (remainingDrag < 0f) 1 else -1
+                                val next = (gestureIndex + delta).coerceIn(0, count - 1)
+                                if (next == gestureIndex) {
+                                    remainingDrag = 0f
+                                    break
+                                }
+                                gestureIndex = next
+                                haptic(MotusHapticEvent.TICK)
+                                latestOnChange(minMinutes + next * stepMinutes)
+                                remainingDrag -= if (delta == 1) -threshold else threshold
+                            }
+                        },
+                        onDragEnd = { remainingDrag = 0f }
+                    )
+                }
         ) {
             Canvas(Modifier.fillMaxSize()) {
                 val radius = radiusDp.toPx()
@@ -147,43 +174,6 @@ fun MotusOrbitDurationPicker(
                 drawCircle(pink, radius = 5.dp.toPx(), center = point(0f))
                 drawCircle(Color.White, radius = 2.dp.toPx(), center = point(0f))
             }
-
-
-            // Drags belong ONLY to the left numeric rail (170dp),
-            // leaving the description and the rest of the page scrollable.
-            Spacer(
-                Modifier.align(Alignment.CenterStart)
-                    .width(if (tablet) 240.dp else 170.dp)
-                    .fillMaxHeight()
-                    .pointerInput(minMinutes, maxMinutes, stepMinutes) {
-                        var remainingDrag = 0f
-                        var gestureIndex = 0
-                        detectVerticalDragGestures(
-                            onDragStart = {
-                                gestureIndex = selectedIndexNow
-                                remainingDrag = 0f
-                            },
-                            onVerticalDrag = { change, drag ->
-                                change.consume()
-                                remainingDrag += drag
-                                val threshold = 43.dp.toPx()
-                                while (abs(remainingDrag) >= threshold) {
-                                    val delta = if (remainingDrag < 0f) 1 else -1
-                                    val next = (gestureIndex + delta).coerceIn(0, count - 1)
-                                    if (next == gestureIndex) {
-                                        remainingDrag = 0f
-                                        break
-                                    }
-                                    gestureIndex = next
-                                    haptic(MotusHapticEvent.TICK)
-                                    latestOnChange(minMinutes + next * stepMinutes)
-                                    remainingDrag -= if (delta == 1) -threshold else threshold
-                                }
-                            },
-                            onDragEnd = { remainingDrag = 0f }
-                        )
-                    }
-            )
 
             // Tappable, spring-animated time labels follow the same circular rail.
             for (index in 0 until count) {

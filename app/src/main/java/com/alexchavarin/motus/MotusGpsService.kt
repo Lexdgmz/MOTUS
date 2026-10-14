@@ -38,9 +38,7 @@ class MotusGpsService : Service(), LocationListener {
                 PackageManager.PERMISSION_GRANTED
 
         fun supported(sport: MotusSport) =
-            sport == MotusSport.WALK || sport == MotusSport.RUN ||
-                sport == MotusSport.CYCLE || sport == MotusSport.HIKE ||
-                sport == MotusSport.GOLF
+            sport == MotusSport.WALK || sport == MotusSport.RUN || sport == MotusSport.CYCLE || sport == MotusSport.HIKE
 
         fun start(context: Context, session: Long): Boolean {
             if (session <= 0 || !hasPermission(context)) return false
