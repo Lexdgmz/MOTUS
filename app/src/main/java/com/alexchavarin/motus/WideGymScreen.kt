@@ -7,8 +7,9 @@ import androidx.compose.runtime.Composable
 fun WideGymScreen(
     minutes: Int, sport: MotusSport, onSport: (MotusSport) -> Unit,
     onMinutes: (Int) -> Unit, error: String,
-    onBack: () -> Unit, onNext: () -> Unit, onWeather: () -> Unit
+    onBack: () -> Unit, onNext: () -> Unit, onWeather: () -> Unit,
+    onMyRoutine: () -> Unit = {}
 ) {
     MotusTrainingDashboard(minutes, sport, onSport, onMinutes, error,
-        onBack, onNext, onWeather, tablet = true)
+        onBack, onNext, onWeather, onMyRoutine, tablet = true)
 }
