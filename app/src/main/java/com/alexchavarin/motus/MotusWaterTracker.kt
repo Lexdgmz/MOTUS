@@ -165,7 +165,8 @@ fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
             progress = total.toFloat() / goal.coerceAtLeast(1),
             accent = WaterBlue,
             secondary = WaterYellow,
-            trailing = percentage.toString() + "%"
+            trailing = percentage.toString() + "%",
+            artwork = MotusWellnessArtwork.WATER
         )
 
         MotusWellnessSectionTitle("Añadir agua", "REGISTRO RÁPIDO")
@@ -205,19 +206,23 @@ fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()) {
-                Text("Meta diaria", color = WaterInk, fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold)
-                TextButton(onClick = {
-                    editingGoal = !editingGoal
-                    goalInput = goal.toString()
-                }) {
-                    Icon(Icons.Rounded.Edit, contentDescription = null,
-                        modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(waterNumber(goal) + " ml  ·  Cambiar")
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("META DIARIA", color = WaterMuted, fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold, letterSpacing = 1.3.sp)
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text(waterNumber(goal) + " ml", color = WaterInk,
+                        fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f))
+                    TextButton(onClick = {
+                        editingGoal = !editingGoal
+                        goalInput = goal.toString()
+                    }) {
+                        Icon(Icons.Rounded.Edit, contentDescription = null,
+                            modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Cambiar", maxLines = 1)
+                    }
                 }
             }
             if (editingGoal) {
@@ -270,21 +275,30 @@ fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
                 }
             } else {
                 Row(Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Movimientos del día", color = WaterInk,
-                        fontWeight = FontWeight.Medium)
-                    TextButton(onClick = {
-                        if (MotusWaterStore.undoLast(context, date)) {
-                            records = MotusWaterStore.entries(context, date)
-                            revision++
-                            haptic(MotusHapticEvent.SELECT)
-                        } else error = "No se pudo deshacer el último registro."
-                    }) {
-                        Icon(Icons.Rounded.Undo, contentDescription = null,
-                            modifier = Modifier.size(17.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Deshacer último")
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("Movimientos", color = WaterInk,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.weight(1f), maxLines = 1)
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = WaterBlue.copy(alpha = .10f),
+                        onClick = {
+                            if (MotusWaterStore.undoLast(context, date)) {
+                                records = MotusWaterStore.entries(context, date)
+                                revision++
+                                haptic(MotusHapticEvent.SELECT)
+                            } else error = "No se pudo deshacer el último registro."
+                        }
+                    ) {
+                        Row(Modifier.padding(horizontal = 11.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Undo, "Deshacer último registro",
+                                tint = WaterBlue, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("Deshacer", color = WaterBlue,
+                                fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1)
+                        }
                     }
                 }
                 val clock = remember { SimpleDateFormat("HH:mm", WaterLocale) }
