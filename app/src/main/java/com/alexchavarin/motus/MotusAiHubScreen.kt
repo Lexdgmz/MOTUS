@@ -180,7 +180,7 @@ internal fun MotusAiHubScreen(onBack: () -> Unit) {
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.LockOutline, null,
+                    Icon(Icons.Rounded.Lock, null,
                         tint = palette.text.copy(alpha = .65f),
                         modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(7.dp))
