@@ -1,4 +1,4 @@
-name: MOTUS Alpha 5.1.14 - Immersive Workout Cover
+name: MOTUS Alpha 5.1.15 - Universal Flip Cover
 
 on:
   push:
@@ -61,7 +61,7 @@ jobs:
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-1.0-Alpha5.1.14-Android-APK
+          name: MOTUS-1.0-Alpha5.1.15-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -69,7 +69,7 @@ jobs:
       - name: Publicar APK del Galaxy Watch
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-1.0-Alpha5.1.14-WearOS-APK
+          name: MOTUS-1.0-Alpha5.1.15-WearOS-APK
           path: wear/build/outputs/apk/debug/wear-debug.apk
           if-no-files-found: error
           retention-days: 30

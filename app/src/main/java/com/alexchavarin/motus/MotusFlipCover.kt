@@ -46,11 +46,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Dedicated Razr exterior with MOTUS's same surfaces, sport icons, time ruler
+ * Dedicated Flip cover interface with MOTUS's same surfaces, sport icons, time ruler
  * and brand spectrum. Compact layout respects Android safe-display regions.
  */
 @Composable
-fun MotusRazrCoverScreen(
+fun MotusFlipCoverScreen(
     destination: String,
     selectedSport: MotusSport,
     minutes: Int,

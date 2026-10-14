@@ -218,7 +218,7 @@ internal fun MotusCoverImmersiveWorkout(
                 }
 
                 // The clock has real flexible space, but remains entirely
-                // visible even on the Razr's smaller outer viewport.
+                // visible even on compact Flip cover windows.
                 Spacer(Modifier.weight(1f))
                 CoverWideArcTimer(
                     remainingSeconds = remainingSeconds,

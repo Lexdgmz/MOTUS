@@ -564,15 +564,16 @@ private fun MotusApp(overlayReopenNonce: Int) {
             else -> "home"
         }
     }
-    // Razr external display: short viewport and Motorola hardware identification.
-    // An Android restriction may still require enabling external-app access in Moto Settings.
-    val compactWindow = LocalConfiguration.current.let {
-        it.screenWidthDp <= 530 && it.screenHeightDp <= 530
+    // Use the actual compact window size, not a Motorola/model whitelist.
+    // A Flip cover can be exposed by Android as a resized app window on any OEM.
+    // Keeping this derived from LocalConfiguration makes fold/unfold transitions
+    // immediately reselect the correct UI without touching workout state.
+    val coverExternal = LocalConfiguration.current.let { configuration ->
+        MotusCoverWindow.isCoverSized(
+            configuration.screenWidthDp, configuration.screenHeightDp
+        )
     }
-    val razrExternal = compactWindow &&
-        android.os.Build.MANUFACTURER.contains("motorola", ignoreCase = true) &&
-        android.os.Build.MODEL.contains("razr", ignoreCase = true)
-    val phoneDock = !razrExternal &&
+    val phoneDock = !coverExternal &&
         LocalConfiguration.current.screenWidthDp < 840 &&
         screen != "session" &&
         screen != "welcome" && screen != "permissions" &&
@@ -614,10 +615,10 @@ private fun MotusApp(overlayReopenNonce: Int) {
             },
             label = "Cambio suave de pantalla"
         ) { visibleScreen ->
-        if (razrExternal && visibleScreen in setOf(
+        if (coverExternal && visibleScreen in setOf(
                 "home", "gym", "session", "progress", "history", "settings", "weather", "plan", "done"
             )) {
-            MotusRazrCoverScreen(
+            MotusFlipCoverScreen(
                 destination = visibleScreen,
                 selectedSport = sport,
                 minutes = minutes,
