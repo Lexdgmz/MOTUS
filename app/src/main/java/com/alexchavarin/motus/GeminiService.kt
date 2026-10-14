@@ -1,5 +1,6 @@
 package com.alexchavarin.motus
 
+import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -147,13 +148,14 @@ object GeminiService {
      * or image and explicitly asks to analyze it. The account's BYOK key is
      * never embedded in the APK. Do not send any profile or medical records.
      *
-     * Keep the raw media ephemeral: one request and no local file persistence.
+     * Keep raw media ephemeral: bounded retries and no local file persistence.
      */
-    internal fun interpretDocument(
+    internal suspend fun interpretDocument(
         prompt: String,
         mimeType: String,
         media: ByteArray,
-        key: String
+        key: String,
+        onProgress: suspend (String) -> Unit = {}
     ): JSONObject {
         require(key.isNotBlank()) { "Configura primero tu clave de Gemini en MotusAI." }
         require(mimeType in setOf("application/pdf", "image/jpeg", "image/png", "image/webp")) {
@@ -191,49 +193,80 @@ object GeminiService {
         require(choices.isNotEmpty()) {
             "No hay modelos compatibles disponibles para esta clave de Gemini."
         }
+
+        // A temporary 503 means overload, not a malformed coach document.
+        // Retry once on the first model; then try up to two other models from
+        // the SAME user-selected Gemini provider. Cap requests to four.
+        var lastStatus = 0
         var lastError = ""
-        for (model in choices.take(7)) {
-            val (status, response) = http("$model:generateContent", key, body)
-            if (status == 404) {
-                lastError = apiMessage(response)
-                continue
+        val retryable = setOf(408, 500, 502, 503, 504)
+        for ((index, model) in choices.take(3).withIndex()) {
+            if (index > 0) {
+                onProgress("Probando otro modelo de Gemini…")
+                delay(800L)
             }
-            if (status !in 200..299) {
-                val reason = apiMessage(response)
-                throw IllegalStateException(when (status) {
-                    400 -> "Gemini rechazó este archivo o solicitud. $reason"
-                    401, 403 -> "Clave sin autorización para analizar documentos. $reason"
-                    413 -> "El archivo es demasiado grande para esta solicitud."
-                    429 -> "Se alcanzó el límite de consultas de tu clave Gemini."
-                    else -> "No se pudo analizar el documento (HTTP $status). $reason"
-                }.trim().take(360))
-            }
-            val json = JSONObject(response)
-            val candidate = json.optJSONArray("candidates")?.optJSONObject(0)
-                ?: throw IllegalStateException(
-                    "Gemini no devolvió una interpretación. Revisa el contenido del archivo."
+            val attempts = if (index == 0) 2 else 1
+            for (attempt in 0 until attempts) {
+                val (status, response) = http("$model:generateContent", key, body)
+                if (status == 404) {
+                    lastStatus = status
+                    lastError = apiMessage(response)
+                    break
+                }
+                if (status in retryable) {
+                    lastStatus = status
+                    lastError = apiMessage(response)
+                    if (attempt + 1 < attempts) {
+                        onProgress("Gemini ocupado. Reintentando…")
+                        delay(1600L)
+                        continue
+                    }
+                    break
+                }
+                if (status !in 200..299) {
+                    val reason = apiMessage(response)
+                    throw IllegalStateException(when (status) {
+                        400 -> "Gemini rechazó este archivo o solicitud. $reason"
+                        401, 403 -> "Clave sin autorización para analizar documentos. $reason"
+                        413 -> "El archivo es demasiado grande para esta solicitud."
+                        429 -> "Se alcanzó el límite de consultas de tu clave Gemini. " +
+                            "No se harán reintentos automáticos."
+                        else -> "No se pudo analizar el documento (HTTP $status). $reason"
+                    }.trim().take(360))
+                }
+                val json = JSONObject(response)
+                val candidate = json.optJSONArray("candidates")?.optJSONObject(0)
+                    ?: throw IllegalStateException(
+                        "Gemini no devolvió una interpretación. Revisa el contenido del archivo."
+                    )
+                val fragments = candidate.optJSONObject("content")
+                    ?.optJSONArray("parts") ?: JSONArray()
+                val value = (0 until fragments.length()).joinToString("") { i ->
+                    fragments.optJSONObject(i)?.optString("text").orEmpty()
+                }.trim().removePrefix("```json")
+                    .removePrefix("```")
+                    .removeSuffix("```").trim()
+                if (value.isBlank()) throw IllegalStateException(
+                    "Gemini no encontró texto legible. Prueba otra fotografía."
                 )
-            val fragments = candidate.optJSONObject("content")
-                ?.optJSONArray("parts") ?: JSONArray()
-            val value = (0 until fragments.length()).joinToString("") { i ->
-                fragments.optJSONObject(i)?.optString("text").orEmpty()
-            }.trim().removePrefix("```json") // Kept for compatibility with raw JSON responses.
-                .removePrefix("```")
-                .removeSuffix("```").trim()
-            if (value.isBlank()) throw IllegalStateException(
-                "Gemini no encontró texto legible. Prueba otra fotografía."
-            )
-            return try {
-                JSONObject(value)
-            } catch (_: org.json.JSONException) {
-                throw IllegalStateException(
-                    "Gemini no devolvió un formato válido. No se guardó ningún dato."
-                )
+                return try {
+                    JSONObject(value)
+                } catch (_: org.json.JSONException) {
+                    throw IllegalStateException(
+                        "Gemini no devolvió un formato válido. No se guardó ningún dato."
+                    )
+                }
             }
         }
+        if (lastStatus in retryable) throw IllegalStateException(
+            "Gemini no responde temporalmente (HTTP $lastStatus). " +
+                "Tu archivo sigue seleccionado. Prueba de nuevo en unos minutos; " +
+                "no se guardó ningún dato."
+        )
         throw IllegalStateException(
             "Gemini no dispone de un modelo compatible con esta clave. $lastError".take(300)
         )
+
     }
 
 }

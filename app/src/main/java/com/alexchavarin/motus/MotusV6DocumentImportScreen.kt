@@ -38,6 +38,7 @@ internal fun MotusV6DocumentImportScreen(
     var selectedUri by remember { mutableStateOf<Uri?>(null) }
     var name by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
+    var analysisStatus by remember { mutableStateOf("") }
     var error by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
     var analyzed by remember { mutableStateOf(false) }
@@ -107,10 +108,13 @@ internal fun MotusV6DocumentImportScreen(
             Button(onClick = {
                 val uri = selectedUri ?: return@Button
                 busy = true; error = ""; analyzed = false; notes = ""
+                analysisStatus = "Consultando a Gemini…"
                 routines.clear(); meals.clear()
                 scope.launch {
                     try {
-                        val result = MotusV6DocumentAi.interpret(ctx, uri, kind)
+                        val result = MotusV6DocumentAi.interpret(ctx, uri, kind) { status ->
+                            analysisStatus = status
+                        }
                         routines.addAll(result.routines)
                         meals.addAll(result.meals)
                         notes = result.notes
@@ -137,7 +141,10 @@ internal fun MotusV6DocumentImportScreen(
                         modifier = Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(8.dp))
-                Text(if (busy) "Interpretando documento…" else "Analizar con IA")
+                Text(if (busy) analysisStatus
+                    else if (error.isNotBlank()) "Reintentar análisis"
+                    else "Analizar con IA",
+                    fontSize = if (busy) 12.sp else 14.sp)
             }
         }
     }

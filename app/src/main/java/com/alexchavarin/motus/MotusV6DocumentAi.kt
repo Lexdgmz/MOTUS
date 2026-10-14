@@ -127,7 +127,8 @@ internal object MotusV6DocumentAi {
     suspend fun interpret(
         context: Context,
         uri: Uri,
-        type: String
+        type: String,
+        onProgress: suspend (String) -> Unit = {}
     ): MotusImportedDocument = withContext(Dispatchers.IO) {
         require(type == "routines" || type == "meals") {
             "Tipo de importación incorrecto."
@@ -142,7 +143,10 @@ internal object MotusV6DocumentAi {
         val (mime, media) = readMedia(context, uri, name)
         val instructions = if (type == "routines") routineInstructions else mealInstructions
         val result = GeminiService.interpretDocument(
-            instructions, mime, media, LocalKeyVault.read(context)
+            instructions, mime, media, LocalKeyVault.read(context),
+            onProgress = { status ->
+                withContext(Dispatchers.Main) { onProgress(status) }
+            }
         )
         return@withContext if (type == "routines") parseRoutines(result, name)
         else parseMeals(result, name)
