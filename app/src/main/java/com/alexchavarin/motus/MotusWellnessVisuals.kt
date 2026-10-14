@@ -189,6 +189,16 @@ fun MotusWellnessHero(
         MotusWellnessArtwork.SUPPLEMENTS -> R.drawable.motus_wellness_supplements
         MotusWellnessArtwork.CYCLE -> R.drawable.motus_wellness_cycle
     }
+    val organicMotion = rememberInfiniteTransition(label = "Formas orgánicas MOTUS")
+    val organicScale by organicMotion.animateFloat(
+        initialValue = .965f,
+        targetValue = 1.025f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 10500),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "Pulso orgánico"
+    )
     val context = LocalContext.current
     val bitmap = remember(resource) {
         ImageBitmap.imageResource(context.resources, resource)
@@ -208,7 +218,10 @@ fun MotusWellnessHero(
             // The image itself is the source art supplied by the user:
             // transparent WebP preserves every original rounded contour.
             // No geometric redraw, white-to-alpha matrix or artificial ribbons.
-            val imageSize = minOf(size.width * 1.34f, size.height * 1.43f).toInt()
+            // Keep the entire original contour in view. Older builds
+            // enlarged and cropped the artwork, making it look generic.
+            val imageSize = (minOf(size.width * .93f, size.height * 1.09f)
+                * organicScale).toInt()
             drawImage(
                 image = bitmap,
                 dstOffset = IntOffset(
@@ -216,18 +229,20 @@ fun MotusWellnessHero(
                     ((size.height - imageSize) / 2f).toInt()
                 ),
                 dstSize = IntSize(imageSize, imageSize),
-                alpha = .98f
+                alpha = .96f
             )
             val center = Offset(size.width * .50f, size.height * .52f)
+            // Keep the reference art readable, without covering its outer
+            // pastel layers with an opaque or dark radial paint.
             drawCircle(
                 Brush.radialGradient(
-                    0f to accent.copy(alpha = .23f),
-                    .57f to secondary.copy(alpha = .07f),
+                    0f to accent.copy(alpha = .12f),
+                    .52f to secondary.copy(alpha = .025f),
                     1f to Color.Transparent,
                     center = center,
-                    radius = size.width * .49f
+                    radius = size.width * .42f
                 ),
-                center = center, radius = size.width * .49f
+                center = center, radius = size.width * .42f
             )
             val radius = minOf(size.width * .34f, size.height * .32f)
             val topLeft = Offset(center.x - radius, center.y - radius)

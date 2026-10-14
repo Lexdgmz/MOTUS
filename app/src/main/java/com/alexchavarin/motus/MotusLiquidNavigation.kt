@@ -4,6 +4,11 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -36,7 +41,7 @@ private data class MotusNavTab(
 )
 
 /**
- * MOTUS 5.1.5. Floating frosted optical dock.
+ * MOTUS 5.1.7. Light-responsive floating optical dock.
  * The original navigation wiring and haptics stay untouched; only its
  * composition changes. No old theme-colored grey base remains behind it.
  */
@@ -70,63 +75,102 @@ fun MotusLiquidNavigation(
     )
     val ink = if (light) Color(0xFF333B4B) else Color.White
 
-    BoxWithConstraints(Modifier.fillMaxWidth().height(82.dp)
-        .padding(horizontal = 10.dp)) {
+    val glassMotion = rememberInfiniteTransition(label = "Reflejo MOTUS")
+    val glimmer by glassMotion.animateFloat(
+        initialValue = .12f, targetValue = .86f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 6900),
+            repeatMode = RepeatMode.Reverse
+        ), label = "Reflejo de lente"
+    )
+    BoxWithConstraints(
+        Modifier.fillMaxWidth().height(79.dp)
+            .padding(horizontal = 11.dp, vertical = 3.dp)
+    ) {
         val cell = maxWidth / 5
         val glassShape = RoundedCornerShape(35.dp)
         Surface(
             modifier = Modifier.fillMaxSize(),
             shape = glassShape,
-            color = if (light) Color.White.copy(alpha = .36f)
-                else Color(0xFFB5CBED).copy(alpha = .22f),
-            border = BorderStroke(1.2.dp, Brush.linearGradient(
-                listOf(
-                    Color.White.copy(alpha = .97f),
-                    Color(0xFFCAE5FA).copy(alpha = .77f),
-                    Color.White.copy(alpha = .90f)
-                )
-            )),
-            shadowElevation = 12.dp
+            color = if (light) Color.White.copy(alpha = .27f)
+                else Color(0xFFC8E0F4).copy(alpha = .18f),
+            border = BorderStroke(1.dp, Brush.linearGradient(listOf(
+                Color.White.copy(alpha = .98f),
+                Color.White.copy(alpha = .43f),
+                Color(0xFFD5EEFF).copy(alpha = .83f),
+                Color.White.copy(alpha = .96f)
+            ))),
+            shadowElevation = 8.dp
         ) {
             Box(Modifier.fillMaxSize().clip(glassShape)) {
                 Canvas(Modifier.fillMaxSize()) {
-                    drawRect(Brush.horizontalGradient(listOf(
-                        Color(0xFFFF315F).copy(alpha = .055f),
-                        Color.White.copy(alpha = .10f),
-                        Color(0xFF009CDF).copy(alpha = .075f)
+                    // Translucent refracted highlights, rather than an opaque
+                    // white/grey backing plate. The light slides slowly.
+                    drawRect(Brush.verticalGradient(listOf(
+                        Color.White.copy(alpha = .42f),
+                        Color.White.copy(alpha = .13f),
+                        Color(0xFFB3CDE5).copy(alpha = .07f)
                     )))
+                    val center = Offset(size.width * glimmer, size.height * .06f)
+                    drawCircle(Brush.radialGradient(
+                        listOf(
+                            Color.White.copy(alpha = .49f),
+                            Color.White.copy(alpha = .09f),
+                            Color.Transparent
+                        ), center = center, radius = size.width * .52f
+                    ), center = center, radius = size.width * .52f)
+                    val edgePadding = 14.dp.toPx()
                     drawLine(
-                        brush = Brush.horizontalGradient(listOf(
-                            Color.Transparent, Color.White.copy(alpha = .97f),
-                            Color.White.copy(alpha = .27f), Color.Transparent)),
-                        start = Offset(14.dp.toPx(), 1.3.dp.toPx()),
-                        end = Offset(size.width - 14.dp.toPx(), 1.3.dp.toPx()),
+                        Brush.horizontalGradient(listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = .98f),
+                            Color.White.copy(alpha = .39f),
+                            Color.Transparent
+                        )),
+                        Offset(edgePadding, 1.dp.toPx()),
+                        Offset(size.width - edgePadding, 1.dp.toPx()),
                         strokeWidth = 1.5.dp.toPx(),
                         cap = StrokeCap.Round
                     )
+                    drawLine(
+                        Color.White.copy(alpha = .42f),
+                        Offset(edgePadding, size.height - 1.dp.toPx()),
+                        Offset(size.width - edgePadding, size.height - 1.dp.toPx()),
+                        strokeWidth = 1.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
                 }
+                // A restrained lens instead of the large pastel block that
+                // protruded from the navigation bar on previous builds.
                 Surface(
-                    modifier = Modifier.offset(x = cell * position)
-                        .width(cell).fillMaxHeight().padding(3.dp),
-                    color = if (light) Color.White.copy(alpha = .38f)
-                        else color.copy(alpha = .35f),
-                    shape = RoundedCornerShape(31.dp),
-                    border = BorderStroke(1.2.dp, Brush.linearGradient(
-                        listOf(
-                            Color.White.copy(alpha = .97f),
-                            color.copy(alpha = .49f),
-                            Color.White.copy(alpha = .84f)
-                        )
-                    )),
-                    shadowElevation = 5.dp
+                    modifier = Modifier
+                        .offset(x = cell * position)
+                        .width(cell).fillMaxHeight().padding(5.dp),
+                    color = color.copy(alpha = .115f),
+                    shape = RoundedCornerShape(28.dp),
+                    border = BorderStroke(1.25.dp, Brush.verticalGradient(listOf(
+                        Color.White.copy(alpha = .98f),
+                        color.copy(alpha = .48f),
+                        Color.White.copy(alpha = .66f)
+                    ))),
+                    shadowElevation = 2.dp
                 ) {
                     Box(Modifier.fillMaxSize()) {
                         Canvas(Modifier.fillMaxSize()) {
                             drawRect(Brush.verticalGradient(listOf(
                                 Color.White.copy(alpha = .57f),
-                                color.copy(alpha = .075f),
-                                Color.Transparent
+                                Color.White.copy(alpha = .07f),
+                                color.copy(alpha = .025f)
                             )))
+                            drawCircle(
+                                Brush.radialGradient(listOf(
+                                    Color.White.copy(alpha = .31f),
+                                    Color.Transparent
+                                ), center = Offset(size.width * .27f, 0f),
+                                    radius = size.width * .86f),
+                                center = Offset(size.width * .27f, 0f),
+                                radius = size.width * .86f
+                            )
                         }
                     }
                 }
@@ -134,7 +178,7 @@ fun MotusLiquidNavigation(
                     tabs.forEach { tab ->
                         val chosen = tab.id == selected
                         val labelColor by animateColorAsState(
-                            if (chosen) tab.accent else ink.copy(alpha = .80f),
+                            if (chosen) tab.accent else ink.copy(alpha = .83f),
                             label = "Nav label"
                         )
                         val haptic = rememberMotusHaptic()
@@ -149,13 +193,13 @@ fun MotusLiquidNavigation(
                         ) {
                             Icon(tab.icon, contentDescription = tab.label,
                                 tint = labelColor,
-                                modifier = Modifier.size(if (chosen) 25.dp else 23.dp))
-                            Spacer(Modifier.height(5.dp))
+                                modifier = Modifier.size(if (chosen) 24.dp else 22.dp))
+                            Spacer(Modifier.height(4.dp))
                             Text(tab.label, fontSize = 10.sp,
                                 color = labelColor, maxLines = 1,
                                 textAlign = TextAlign.Center,
-                                fontWeight = if (chosen)
-                                    FontWeight.SemiBold else FontWeight.Medium)
+                                fontWeight = if (chosen) FontWeight.Bold
+                                    else FontWeight.Medium)
                         }
                     }
                 }

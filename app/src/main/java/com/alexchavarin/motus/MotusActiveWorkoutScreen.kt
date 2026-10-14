@@ -498,18 +498,10 @@ fun MotusActiveWorkoutScreen(
 
             // Optical floating controls: the photograph remains visible below.
             // No rectangular dark footer, matching the floating glass reference.
-            Box(
-                modifier = Modifier.fillMaxWidth().background(
-                    Brush.verticalGradient(
-                        0f to Color.Transparent,
-                        .40f to Color(0xFF0B1525).copy(alpha = .10f),
-                        1f to Color(0xFF0B1525).copy(alpha = .32f)
-                    )
-                )
-            ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth()
                     .padding(horizontal = if (narrow) 15.dp else 19.dp)
-                    .padding(top = 25.dp, bottom = 10.dp)
+                    .padding(top = 14.dp, bottom = 12.dp)
                     .navigationBarsPadding(),
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(),
@@ -536,14 +528,27 @@ fun MotusActiveWorkoutScreen(
                     Surface(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp),
                         shape = RoundedCornerShape(30.dp),
-                        color = Color(0xFFD9E8F3).copy(alpha = .16f),
-                        border = BorderStroke(1.dp, Brush.linearGradient(listOf(
-                            RoseWhite.copy(alpha = .81f),
-                            RoseWhite.copy(alpha = .29f),
-                            RoseWhite.copy(alpha = .64f)
+                        color = Color(0xFFE5F1FC).copy(alpha = .18f),
+                        border = BorderStroke(1.3.dp, Brush.linearGradient(listOf(
+                            RoseWhite.copy(alpha = .97f),
+                            RoseWhite.copy(alpha = .37f),
+                            RoseWhite.copy(alpha = .82f)
                         ))),
-                        shadowElevation = 4.dp
+                        shadowElevation = 7.dp
                     ) {
+                    Box {
+                        Canvas(Modifier.matchParentSize()) {
+                            drawRect(Brush.verticalGradient(listOf(
+                                RoseWhite.copy(alpha = .20f),
+                                RoseWhite.copy(alpha = .02f)
+                            )))
+                            drawLine(
+                                color = RoseWhite.copy(alpha = .67f),
+                                start = Offset(13.dp.toPx(), 1.dp.toPx()),
+                                end = Offset(size.width - 13.dp.toPx(), 1.dp.toPx()),
+                                strokeWidth = 1.1.dp.toPx()
+                            )
+                        }
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically) {
@@ -566,6 +571,7 @@ fun MotusActiveWorkoutScreen(
                             haptic(MotusHapticEvent.DESTRUCTIVE)
                             onCancel()
                         }
+                    }
                     }
                     }
                 }
@@ -609,15 +615,28 @@ private fun MotusPremiumAction(
     Surface(onClick = onClick,
         modifier = modifier.heightIn(min = 58.dp),
         shape = RoundedCornerShape(24.dp),
-        color = if (primary) RoseWhite.copy(alpha = .94f)
-            else Color(0xFFE4F1FE).copy(alpha = .21f),
-        border = BorderStroke(1.2.dp, Brush.linearGradient(listOf(
-            RoseWhite.copy(alpha = .88f),
-            RoseWhite.copy(alpha = if (primary) .78f else .36f),
-            RoseWhite.copy(alpha = .68f)
+        color = if (primary) RoseWhite.copy(alpha = .96f)
+            else Color(0xFFE5F3FF).copy(alpha = .22f),
+        border = BorderStroke(1.3.dp, Brush.linearGradient(listOf(
+            RoseWhite.copy(alpha = .96f),
+            RoseWhite.copy(alpha = if (primary) .84f else .33f),
+            RoseWhite.copy(alpha = .82f)
         ))),
-        shadowElevation = if (primary) 5.dp else 2.dp
+        shadowElevation = if (primary) 5.dp else 7.dp
     ) {
+        Box {
+            Canvas(Modifier.matchParentSize()) {
+                drawRect(Brush.verticalGradient(listOf(
+                    RoseWhite.copy(alpha = if (primary) .31f else .20f),
+                    Color.Transparent
+                )))
+                drawLine(
+                    RoseWhite.copy(alpha = .72f),
+                    Offset(18.dp.toPx(), 1.dp.toPx()),
+                    Offset(size.width - 18.dp.toPx(), 1.dp.toPx()),
+                    strokeWidth = 1.2.dp.toPx()
+                )
+            }
         Row(Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
@@ -629,6 +648,7 @@ private fun MotusPremiumAction(
                 lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center)
         }
+        }
     }
 }
 
@@ -638,7 +658,7 @@ private fun MotusQuietAction(
     onClick: () -> Unit
 ) {
     TextButton(onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 5.dp)) {
+        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 9.dp)) {
         Icon(icon, contentDescription = null,
             tint = RoseWhite.copy(alpha = .83f),
             modifier = Modifier.size(16.dp))
