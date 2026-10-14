@@ -30,6 +30,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.res.imageResource
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -153,7 +162,10 @@ fun MotusWellnessShell(
     }
 }
 
-/** Cinematic metric hero, identical geometry across Water / Supplements / Cycle. */
+/** Reuses the user's exact abstract organic backgrounds across wellbeing modules. */
+enum class MotusWellnessArtwork { WATER, SUPPLEMENTS, CYCLE }
+
+/** Cinematic metric hero, consistent geometry and module-specific artwork. */
 @Composable
 fun MotusWellnessHero(
     eyebrow: String,
@@ -163,73 +175,112 @@ fun MotusWellnessHero(
     progress: Float,
     accent: Color,
     secondary: Color,
-    trailing: String = ""
+    trailing: String = "",
+    artwork: MotusWellnessArtwork = MotusWellnessArtwork.WATER
 ) {
     val animated by animateFloatAsState(
         targetValue = progress.coerceIn(0f, 1f),
         animationSpec = tween(800),
         label = "Indicador de bienestar")
+    val resource = when (artwork) {
+        MotusWellnessArtwork.WATER -> R.drawable.motus_wellness_water
+        MotusWellnessArtwork.SUPPLEMENTS -> R.drawable.motus_wellness_supplements
+        MotusWellnessArtwork.CYCLE -> R.drawable.motus_wellness_cycle
+    }
+    val context = LocalContext.current
+    val bitmap = remember(resource) {
+        ImageBitmap.imageResource(context.resources, resource)
+    }
     Box(
-        Modifier.fillMaxWidth().height(294.dp)
+        Modifier.fillMaxWidth().height(300.dp)
             .clip(RoundedCornerShape(32.dp))
-            .background(Brush.linearGradient(listOf(
-                Color(0xFF0B1830), Color(0xFF142D4A), Color(0xFF0B1A32)
-            )))
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val c = Offset(size.width * .52f, size.height * .45f)
-            val radius = size.width * .46f
-            drawCircle(Brush.radialGradient(
-                0f to accent.copy(alpha = .39f),
-                .36f to secondary.copy(alpha = .19f),
-                1f to Color.Transparent,
-                center = c, radius = radius * 1.28f
-            ), radius = radius * 1.28f, center = c)
-            val rr = minOf(size.width * .365f, size.height * .45f)
+            drawRect(Brush.verticalGradient(
+                listOf(Color(0xFF08162C), Color(0xFF152D46), Color(0xFF08172D))
+            ))
+            // Source photos are opaque with white margins. A luminance-to-alpha
+            // color matrix removes their white background without a hard square.
+            val whiteToTransparent = ColorMatrix(floatArrayOf(
+                1f,0f,0f,0f,0f,
+                0f,1f,0f,0f,0f,
+                0f,0f,1f,0f,0f,
+                -.72f,-.72f,-.72f,0f,2.16f
+            ))
+            val imageSize = minOf(size.width * .94f, size.height * 1.40f).toInt()
+            drawImage(
+                image = bitmap,
+                dstOffset = IntOffset(
+                    ((size.width - imageSize) / 2f).toInt(),
+                    ((size.height - imageSize) / 2f).toInt()
+                ),
+                dstSize = IntSize(imageSize, imageSize),
+                alpha = .92f,
+                colorFilter = ColorFilter.colorMatrix(whiteToTransparent)
+            )
+            val c = Offset(size.width * .5f, size.height * .55f)
+            val coreR = minOf(size.width * .32f, size.height * .44f)
+            drawCircle(
+                brush = Brush.radialGradient(
+                    0f to accent.copy(alpha = .20f),
+                    .55f to secondary.copy(alpha = .06f),
+                    1f to Color.Transparent,
+                    center = c, radius = coreR
+                ), center = c, radius = coreR
+            )
+            // Keep the progress arc away from the eyebrow, unit and footer.
+            val rr = minOf(size.width * .35f, size.height * .34f)
             val top = Offset(c.x - rr, c.y - rr)
-            val sizeArc = Size(rr * 2f, rr * 2f)
+            val arcSize = Size(rr * 2f, rr * 2f)
             drawArc(White.copy(alpha = .24f), 155f, 230f, false,
-                topLeft = top, size = sizeArc,
-                style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+                topLeft = top, size = arcSize,
+                style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
             if (animated > 0f) {
-                drawArc(secondary.copy(alpha = .23f), 155f, 230f * animated, false,
-                    topLeft = top, size = sizeArc,
-                    style = Stroke(16.dp.toPx(), cap = StrokeCap.Round))
-                drawArc(White.copy(alpha = .97f), 155f, 230f * animated, false,
-                    topLeft = top, size = sizeArc,
-                    style = Stroke(4.dp.toPx(), cap = StrokeCap.Round))
+                drawArc(secondary.copy(alpha = .17f), 155f, 230f * animated, false,
+                    topLeft = top, size = arcSize,
+                    style = Stroke(11.dp.toPx(), cap = StrokeCap.Round))
+                drawArc(White.copy(alpha = .96f), 155f, 230f * animated, false,
+                    topLeft = top, size = arcSize,
+                    style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
                 val angle = Math.toRadians((155f + 230f * animated).toDouble())
                 val dot = Offset(
                     c.x + rr * kotlin.math.cos(angle).toFloat(),
                     c.y + rr * kotlin.math.sin(angle).toFloat()
                 )
-                drawCircle(White.copy(alpha = .22f), 10.dp.toPx(), dot)
-                drawCircle(White, 4.dp.toPx(), dot)
+                drawCircle(White.copy(alpha = .15f), 8.dp.toPx(), dot)
+                drawCircle(White, 3.dp.toPx(), dot)
             }
         }
+        Text(
+            eyebrow.uppercase(),
+            color = White.copy(alpha = .82f),
+            fontSize = 10.sp,
+            letterSpacing = 1.9.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.TopCenter).padding(top = 19.dp)
+        )
         Column(
-            modifier = Modifier.align(Alignment.TopCenter)
-                .fillMaxWidth().padding(top = 22.dp),
+            modifier = Modifier.align(Alignment.Center).padding(bottom = 0.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            verticalArrangement = Arrangement.spacedBy(1.dp)
         ) {
-            Text(eyebrow.uppercase(), color = White.copy(alpha = .79f),
-                fontSize = 11.sp, letterSpacing = 2.1.sp,
-                fontWeight = FontWeight.Medium)
-            Spacer(Modifier.height(31.dp))
-            Text(value, color = White, fontSize = if (value.length > 6) 49.sp else 65.sp,
-                fontWeight = FontWeight.Light,
+            Text(
+                value, color = White,
+                fontSize = if (value.length > 6) 46.sp else 60.sp,
+                fontWeight = FontWeight.Light, maxLines = 1
+            )
+            Text(unit, color = White.copy(alpha = .86f),
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1)
-            Text(unit, color = White.copy(alpha = .76f), fontSize = 14.sp,
-                fontWeight = FontWeight.SemiBold)
         }
         Row(
             modifier = Modifier.align(Alignment.BottomCenter)
-                .fillMaxWidth().padding(horizontal = 21.dp, vertical = 17.dp),
-            verticalAlignment = Alignment.Bottom
+                .fillMaxWidth()
+                .padding(horizontal = 19.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(description, color = White.copy(alpha = .91f),
-                fontSize = 13.sp, lineHeight = 18.sp,
+            Text(description, color = White.copy(alpha = .94f),
+                fontSize = 12.sp, lineHeight = 17.sp,
                 modifier = Modifier.weight(1f))
             if (trailing.isNotBlank()) {
                 Spacer(Modifier.width(8.dp))
