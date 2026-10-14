@@ -15,6 +15,9 @@ import androidx.health.connect.client.PermissionController
 import androidx.compose.ui.platform.LocalConfiguration
 import java.util.Locale
 import androidx.activity.ComponentActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -102,6 +105,15 @@ private val WHITE get() = MotusStyle.current.text
 private val INK get() = MotusStyle.current.onLight
 
 class MainActivity : ComponentActivity() {
+    private var overlayReopenNonce by mutableIntStateOf(0)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == MotusFloatingWorkoutService.OPEN)
+            overlayReopenNonce++
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // One-time visual migration to the approved light MOTUS Health identity.
@@ -129,7 +141,7 @@ class MainActivity : ComponentActivity() {
                 onSurface = colors.text, onBackground = colors.text)
             else darkColorScheme(primary = colors.action, secondary = colors.info,
                 background = colors.middle, surface = colors.middle, onSurface = colors.text)
-            MaterialTheme(colorScheme = scheme) { MotusApp() }
+            MaterialTheme(colorScheme = scheme) { MotusApp(overlayReopenNonce) }
         }
     }
 }
@@ -260,7 +272,7 @@ private fun Avatar(size: Int = 62) {
 }
 
 @Composable
-private fun MotusApp() {
+private fun MotusApp(overlayReopenNonce: Int) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val voiceCoach = remember(ctx) { MotusVoiceCoach(ctx.applicationContext) }
@@ -270,7 +282,14 @@ private fun MotusApp() {
         if (voiceEnabled) voiceCoach.say(message)
     }
     val restoredSession = remember { MotusStore.getActiveSession(ctx) }
-    var screen by rememberSaveable { mutableStateOf(if (restoredSession != null) "home" else "welcome") }
+    var screen by rememberSaveable {
+        mutableStateOf(
+            if (restoredSession != null &&
+                (ctx as? android.app.Activity)?.intent?.action ==
+                    MotusFloatingWorkoutService.OPEN) "session"
+            else if (restoredSession != null) "home" else "welcome"
+        )
+    }
     val permissionsPrefs = remember(ctx) { ctx.getSharedPreferences("motus_permissions_guide", Context.MODE_PRIVATE) }
     var permissionsReturn by rememberSaveable { mutableStateOf("") }
     var weatherReturn by rememberSaveable { mutableStateOf("gym") }
@@ -303,6 +322,17 @@ private fun MotusApp() {
         }
     }
     var sessionActive by remember { mutableStateOf(restoredSession != null) }
+    var overlayGranted by remember {
+        mutableStateOf(MotusFloatingWorkoutService.allowed(ctx))
+    }
+    var overlayOfferDismissed by rememberSaveable { mutableStateOf(false) }
+    val overlayPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        overlayGranted = MotusFloatingWorkoutService.allowed(ctx)
+        if (overlayGranted) overlayOfferDismissed = true
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
     var miniSessionTucked by rememberSaveable { mutableStateOf(false) }
     var confirmCancelSession by remember { mutableStateOf(false) }
     var capsuleDragPx by remember { mutableFloatStateOf(0f) }
@@ -329,6 +359,43 @@ private fun MotusApp() {
     var running by rememberSaveable { mutableStateOf(restoredSession?.running ?: false) }
     var startTime by rememberSaveable { mutableLongStateOf(restoredSession?.startedEpochMs ?: 0L) }
     var completedMinutes by remember { mutableIntStateOf(0) }
+    // Foreground overlay starts only while MOTUS is visible, after opt-in.
+    // Android draws the pill over other apps only when the OS permission is granted.
+    LaunchedEffect(sessionActive, screen, overlayGranted) {
+        if (!sessionActive) {
+            MotusFloatingWorkoutService.stop(ctx)
+        } else if (overlayGranted) {
+            if (MotusFloatingWorkoutService.start(ctx)) {
+                MotusFloatingWorkoutService.show(ctx, screen != "session")
+            }
+        }
+    }
+    LaunchedEffect(overlayReopenNonce) {
+        if (overlayReopenNonce > 0 && sessionActive) {
+            screen = "session"
+            MotusFloatingWorkoutService.show(ctx, false)
+        }
+    }
+    val latestSession by rememberUpdatedState(sessionActive)
+    val latestScreen by rememberUpdatedState(screen)
+    val latestPermission by rememberUpdatedState(overlayGranted)
+    DisposableEffect(lifecycleOwner, ctx) {
+        val listener = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP ->
+                    if (latestSession && latestPermission)
+                        MotusFloatingWorkoutService.show(ctx, true)
+                Lifecycle.Event.ON_START ->
+                    if (latestSession && latestPermission)
+                        MotusFloatingWorkoutService.show(ctx, latestScreen != "session")
+                Lifecycle.Event.ON_RESUME ->
+                    overlayGranted = MotusFloatingWorkoutService.allowed(ctx)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(listener)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(listener) }
+    }
     var version by remember { mutableIntStateOf(0) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun requestNotificationAccess() {
@@ -533,8 +600,9 @@ private fun MotusApp() {
                 )
             }
         AnimatedContent(
-            modifier = Modifier.weight(1f).fillMaxHeight()
-                .padding(bottom = if (phoneDock) 90.dp else 0.dp),
+            // Render the whole scene behind the floating navigation lens.
+            // The former 90dp reserved rectangle blocked optical interaction.
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             targetState = screen,
             transitionSpec = {
                 (fadeIn(tween(300, easing = FastOutSlowInEasing)) +
@@ -745,7 +813,7 @@ private fun MotusApp() {
             }
             // Tiny session indicator, always above the content and never over navigation.
             // Tuck it into a 40dp dot when even the small capsule feels intrusive.
-            if (sessionActive && screen != "session") {
+            if (sessionActive && screen != "session" && !overlayGranted) {
                 if (capsuleDragPx > 35f) {
                     Surface(modifier = Modifier.align(Alignment.BottomCenter)
                         .navigationBarsPadding().padding(bottom = 116.dp),
@@ -805,7 +873,8 @@ private fun MotusApp() {
                                     "Volver al entrenamiento", tint = MotusStyle.current.action,
                                     modifier = Modifier.size(17.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("%02d:%02d".format(seconds / 60, seconds % 60),
+                                Text((seconds / 60).toString() + ":" +
+                                    (seconds % 60).toString().padStart(2, '0'),
                                     color = WHITE, fontSize = 14.sp,
                                     fontWeight = FontWeight.Medium, maxLines = 1)
                             }
@@ -819,6 +888,27 @@ private fun MotusApp() {
                     }
                 }
             }
+        }
+        if (sessionActive && !overlayGranted && !overlayOfferDismissed) {
+            AlertDialog(
+                onDismissRequest = { overlayOfferDismissed = true },
+                title = { Text("Cápsula flotante de entrenamiento") },
+                text = { Text("Para mantener el contador visible y moverlo sobre otras " +
+                    "aplicaciones, Android necesita que autorices «Mostrar sobre otras apps». " +
+                    "La cápsula solo aparecerá durante un entrenamiento activo.") },
+                confirmButton = {
+                    TextButton(onClick = {
+                        overlayOfferDismissed = true
+                        overlayPermissionLauncher.launch(
+                            MotusFloatingWorkoutService.permissionIntent(ctx))
+                    }) { Text("Autorizar cápsula") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { overlayOfferDismissed = true }) {
+                        Text("Ahora no")
+                    }
+                }
+            )
         }
         if (confirmCancelSession) {
             AlertDialog(

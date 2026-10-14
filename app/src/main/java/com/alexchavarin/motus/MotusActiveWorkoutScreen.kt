@@ -4,6 +4,12 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -124,7 +130,7 @@ private fun motusClock(seconds: Int): String {
         hours.toString() + ":" + minutes.toString().padStart(2, '0') +
             ":" + secs.toString().padStart(2, '0')
     } else {
-        minutes.toString().padStart(2, '0') + ":" +
+        minutes.toString() + ":" +
             secs.toString().padStart(2, '0')
     }
 }
@@ -196,17 +202,30 @@ private fun MotusHeroTime(remaining: Int, duration: Int, resting: Boolean,
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.Center
             ) {
-                Text(
-                    remainingLabel, color=RoseWhite,
-                    fontSize=when {
-                        remainingLabel.length >= 8 -> 49.sp
-                        remainingLabel.length >= 6 -> 57.sp
-                        else -> 72.sp
+                AnimatedContent(
+                    targetState = remainingLabel,
+                    transitionSpec = {
+                        (fadeIn(tween(230)) + scaleIn(
+                            initialScale = .96f, animationSpec = tween(260)))
+                            .togetherWith(
+                                fadeOut(tween(260)) + scaleOut(
+                                    targetScale = 1.035f,
+                                    animationSpec = tween(260)))
                     },
-                    fontWeight=FontWeight.ExtraLight,
-                    lineHeight=78.sp, letterSpacing=(-2.2).sp,
-                    maxLines=1
-                )
+                    label = "Disolución líquida de los segundos"
+                ) { value ->
+                    Text(
+                        value, color = RoseWhite,
+                        fontSize = when {
+                            value.length >= 8 -> 49.sp
+                            value.length >= 6 -> 57.sp
+                            else -> 72.sp
+                        },
+                        fontWeight = FontWeight.ExtraLight,
+                        lineHeight = 78.sp, letterSpacing = (-2.2).sp,
+                        maxLines = 1
+                    )
+                }
                 Text(
                     " / " + durationLabel,
                     modifier=Modifier.padding(bottom=13.dp),
