@@ -290,6 +290,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             else if (restoredSession != null) "home" else "welcome"
         )
     }
+    var motusAiReturn by rememberSaveable { mutableStateOf("settings") }
     val permissionsPrefs = remember(ctx) { ctx.getSharedPreferences("motus_permissions_guide", Context.MODE_PRIVATE) }
     var permissionsReturn by rememberSaveable { mutableStateOf("") }
     var weatherReturn by rememberSaveable { mutableStateOf("gym") }
@@ -555,6 +556,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
         screen = when (screen) {
             "weather" -> weatherReturn.takeIf { it == "home" || it == "gym" } ?: "home"
             "plan" -> "gym"
+            "motus_ai" -> motusAiReturn
             "gallery" -> "progress"
             "permissions" -> permissionsReturn.ifBlank {
                 if (MotusStore.hasProfile(ctx)) "home" else "profile"
@@ -591,7 +593,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                         "session", "plan", "gym", "weather" -> "gym"
                         "gallery", "progress" -> "progress"
                         "history" -> "history"
-                        "settings" -> "settings"
+                        "settings", "motus_ai" -> "settings"
                         else -> "home"
                     },
                     onHome = { screen = "home" },
@@ -723,7 +725,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
             "weather" -> MotusWeatherScreen(sport, onBack = { screen = weatherReturn })
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
                 onBack = { screen = "gym" }, onStart = { startSession() },
-                onRegenerate = { requestSelectedAiRoutine() }, onSettings = { screen = "settings" },
+                onRegenerate = { requestSelectedAiRoutine() }, onSettings = {
+                    motusAiReturn = "plan"; screen = "motus_ai"
+                },
                 onReplace = { idx, setIndex, newId ->
                     if (sport == MotusSport.GYM && idx in workout.indices &&
                         newId in ExerciseCatalog.items &&
@@ -779,7 +783,11 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     voiceCoach.say("¿Listo para iniciar? El siguiente ejercicio es sentadillas. ¡Vamos!")
                 },
                 onBack = { screen = "home" }, onGym = { screen = "gym" },
-                onProgress = { screen = "progress" }, onHistory = { screen = "history" })
+                onProgress = { screen = "progress" }, onHistory = { screen = "history" },
+                onMotusAi = { motusAiReturn = "settings"; screen = "motus_ai" })
+            "motus_ai" -> MotusAiHubScreen(onBack = {
+                screen = motusAiReturn
+            })
             "progress" -> ProgressScreen(profile, version, onBack = { screen = "home" },
                 onGallery = { screen = "gallery" },
                 onGym = { screen = "gym" }, onHistory = { screen = "history" },
@@ -801,7 +809,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                         "session", "plan", "gym", "weather" -> "gym"
                         "gallery", "progress" -> "progress"
                         "history" -> "history"
-                        "settings" -> "settings"
+                        "settings", "motus_ai" -> "settings"
                         else -> "home"
                     },
                     onHome = { screen = "home" },
@@ -1403,7 +1411,8 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
     onExerciseRest: (Int) -> Unit,
     voiceEnabled: Boolean, onVoiceEnabled: (Boolean) -> Unit, onPreviewVoice: () -> Unit,
     onBack: () -> Unit, onGym: () -> Unit,
-    onProgress: () -> Unit, onHistory: () -> Unit) {
+    onProgress: () -> Unit, onHistory: () -> Unit,
+    onMotusAi: () -> Unit) {
     val ctx = LocalContext.current
     var status by remember { mutableStateOf("") }
     var notifs by remember { mutableStateOf(MotusStore.notificationsEnabled(ctx)) }
@@ -1514,7 +1523,55 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                 })
             }
         }
-        MotusAiSettingsPanel()
+        // MOTUS 6: intelligence settings have their own destination.
+        Surface(
+            onClick = {
+                settingsHaptic(MotusHapticEvent.NAVIGATE)
+                onMotusAi()
+            },
+            modifier = Modifier.fillMaxWidth(),
+            color = if (MotusStyle.current.lightStatusIcons) Color.White
+                else MotusStyle.current.middle,
+            shape = RoundedCornerShape(23.dp),
+            border = BorderStroke(
+                1.dp, MotusVisual.Exercise.copy(alpha = .27f)
+            )
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    Modifier.size(47.dp)
+                        .background(
+                            MotusVisual.AuroraLilac,
+                            RoundedCornerShape(15.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        Icons.Rounded.AutoAwesome, null,
+                        tint = MotusVisual.Insight,
+                        modifier = Modifier.size(27.dp)
+                    )
+                }
+                Spacer(Modifier.width(13.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        "MotusAI",
+                        color = MotusStyle.current.text,
+                        fontSize = 20.sp, fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        "Proveedores, modelos, conexiones y privacidad",
+                        color = MotusStyle.current.text.copy(alpha = .72f),
+                        fontSize = 12.sp
+                    )
+                }
+                Icon(Icons.Rounded.ChevronRight, null,
+                    tint = MotusStyle.current.action)
+            }
+        }
         // Secondary settings are available without dominating the main page.
         Glass(Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {

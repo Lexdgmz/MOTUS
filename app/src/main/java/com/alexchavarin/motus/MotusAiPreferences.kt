@@ -9,7 +9,11 @@ import android.content.Context
 internal enum class MotusAiChoice(val title: String) {
     LOCAL("Sin IA"),
     GEMINI("Gemini"),
-    CHATGPT("ChatGPT")
+    CHATGPT("ChatGPT"),
+    DEEPSEEK("DeepSeek"),
+    GROK("Grok"),
+    GROQ("GroqCloud"),
+    OPENROUTER("OpenRouter")
 }
 
 internal object MotusAiPreferences {
@@ -37,23 +41,37 @@ internal object MotusAiPreferences {
             LocalKeyVault.read(ctx).isNotBlank() && MotusStore.hasConsent(ctx)
         MotusAiChoice.CHATGPT ->
             MotusChatGptAuth.isConnected(ctx) && hasChatGptDataConsent(ctx)
+        MotusAiChoice.DEEPSEEK, MotusAiChoice.GROK,
+        MotusAiChoice.GROQ, MotusAiChoice.OPENROUTER ->
+            MotusRemoteAiKeys.read(ctx, choice(ctx)).isNotBlank() &&
+                MotusRemoteAiKeys.consent(ctx, choice(ctx))
     }
 
     fun setupHint(ctx: Context): String = when (choice(ctx)) {
-        MotusAiChoice.LOCAL -> "Selecciona Gemini o ChatGPT en Configuración."
+        MotusAiChoice.LOCAL -> "Selecciona un proveedor en MotusAI."
         MotusAiChoice.GEMINI -> when {
             LocalKeyVault.read(ctx).isBlank() ->
-                "Añade tu clave de prueba de Gemini en Configuración."
+                "Añade tu clave de prueba de Gemini en MotusAI."
             !MotusStore.hasConsent(ctx) ->
-                "Autoriza el envío de datos a Gemini en Configuración."
+                "Autoriza el envío de datos a Gemini en MotusAI."
             else -> "Gemini está listo."
         }
         MotusAiChoice.CHATGPT -> when {
             !MotusChatGptAuth.isConnected(ctx) ->
-                "Conecta tu cuenta de ChatGPT en Configuración."
+                "Conecta tu cuenta de ChatGPT en MotusAI."
             !hasChatGptDataConsent(ctx) ->
-                "Autoriza el envío de datos a ChatGPT en Configuración."
+                "Autoriza el envío de datos a ChatGPT en MotusAI."
             else -> "ChatGPT está listo."
+        }
+        MotusAiChoice.DEEPSEEK, MotusAiChoice.GROK,
+        MotusAiChoice.GROQ, MotusAiChoice.OPENROUTER -> when {
+            MotusRemoteAiKeys.read(ctx, choice(ctx)).isBlank() ->
+                "Guarda tu clave personal de " +
+                    MotusRemoteAiKeys.label(choice(ctx)) + "."
+            !MotusRemoteAiKeys.consent(ctx, choice(ctx)) ->
+                "Autoriza compartir datos con " +
+                    MotusRemoteAiKeys.label(choice(ctx)) + "."
+            else -> MotusRemoteAiKeys.label(choice(ctx)) + " está listo."
         }
     }
 }
@@ -77,6 +95,12 @@ internal object MotusRoutineAi {
             )
             MotusAiChoice.CHATGPT ->
                 MotusChatGptRoutine.generate(context, profile, minutes, rest)
+            MotusAiChoice.DEEPSEEK, MotusAiChoice.GROK,
+            MotusAiChoice.GROQ, MotusAiChoice.OPENROUTER ->
+                MotusRemoteAiRoutine.generate(
+                    context, MotusAiPreferences.choice(context),
+                    profile, minutes, rest
+                )
         }
     }
 }

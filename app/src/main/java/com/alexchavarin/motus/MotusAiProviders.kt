@@ -13,7 +13,11 @@ package com.alexchavarin.motus
 internal enum class MotusAiProvider {
     NONE,
     GEMINI,
-    CHATGPT
+    CHATGPT,
+    DEEPSEEK,
+    GROK,
+    GROQ,
+    OPENROUTER
 }
 
 internal enum class MotusAiFeature {

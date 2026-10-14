@@ -38,6 +38,17 @@ internal fun MotusAiSettingsPanel() {
     var chatGptAccount by remember { mutableStateOf(MotusChatGptAuth.accountLabel(ctx)) }
     var connecting by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf("") }
+    // Each external provider has its own key, model and separate data consent.
+    var remoteKey by remember(selected) { mutableStateOf("") }
+    var remoteModel by remember(selected) {
+        mutableStateOf(MotusRemoteAiKeys.model(ctx, selected))
+    }
+    var remoteConfigured by remember(selected) {
+        mutableStateOf(MotusRemoteAiKeys.read(ctx, selected).isNotBlank())
+    }
+    var remoteConsent by remember(selected) {
+        mutableStateOf(MotusRemoteAiKeys.consent(ctx, selected))
+    }
 
     Glass(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -48,10 +59,10 @@ internal fun MotusAiSettingsPanel() {
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "MOTUS Intelligence", color = pal.text,
+                    "Conexiones de MotusAI", color = pal.text,
                     fontSize = 21.sp, fontWeight = FontWeight.Bold
                 )
-                Text("Tú eliges qué IA utilizar.",
+                Text("Configura el proveedor que utilizará MotusAI.",
                     color = pal.text.copy(alpha = .72f), fontSize = 12.sp)
             }
         }
@@ -66,11 +77,19 @@ internal fun MotusAiSettingsPanel() {
                 MotusAiChoice.LOCAL -> "Sin IA · modo local"
                 MotusAiChoice.GEMINI -> "Google Gemini"
                 MotusAiChoice.CHATGPT -> "ChatGPT"
+                MotusAiChoice.DEEPSEEK -> "DeepSeek"
+                MotusAiChoice.GROK -> "Grok · xAI"
+                MotusAiChoice.GROQ -> "GroqCloud"
+                MotusAiChoice.OPENROUTER -> "OpenRouter"
             }
             val description = when (provider) {
                 MotusAiChoice.LOCAL -> "Todo queda en tu teléfono."
                 MotusAiChoice.GEMINI -> "Usa tu clave local de Google AI Studio."
                 MotusAiChoice.CHATGPT -> "Conecta tu plan con autorización de OpenAI."
+                MotusAiChoice.DEEPSEEK -> "Conecta tu clave de DeepSeek."
+                MotusAiChoice.GROK -> "Conecta tu clave de xAI; puede tener costos."
+                MotusAiChoice.GROQ -> "Modelos rápidos y plan gratuito limitado."
+                MotusAiChoice.OPENROUTER -> "Elige modelos gratuitos o de pago."
             }
             Surface(
                 onClick = {
@@ -98,6 +117,10 @@ internal fun MotusAiSettingsPanel() {
                             MotusAiChoice.LOCAL -> Icons.Rounded.Smartphone
                             MotusAiChoice.GEMINI -> Icons.Rounded.AutoAwesome
                             MotusAiChoice.CHATGPT -> Icons.Rounded.Hub
+                            MotusAiChoice.DEEPSEEK -> Icons.Rounded.Waves
+                            MotusAiChoice.GROK -> Icons.Rounded.Bolt
+                            MotusAiChoice.GROQ -> Icons.Rounded.Speed
+                            MotusAiChoice.OPENROUTER -> Icons.Rounded.Route
                         },
                         null, tint = if (current) MotusVisual.Exercise else pal.text,
                         modifier = Modifier.size(25.dp)
@@ -190,6 +213,97 @@ internal fun MotusAiSettingsPanel() {
                     "El modo gratuito de Gemini depende de las cuotas y condiciones " +
                         "de Google. La integración de Firebase sin clave personal " +
                         "necesitará configuración adicional del proyecto.",
+                    color = pal.text.copy(alpha = .72f),
+                    fontSize = 11.sp
+                )
+            }
+            MotusAiChoice.DEEPSEEK, MotusAiChoice.GROK,
+            MotusAiChoice.GROQ, MotusAiChoice.OPENROUTER -> {
+                val label = MotusRemoteAiKeys.label(selected)
+                Text(
+                    label + " · clave personal",
+                    color = pal.text, fontSize = 16.sp,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    if (remoteConfigured) "Clave protegida en Android Keystore"
+                    else "Introduce tu clave API personal. Nunca se comparte entre usuarios.",
+                    color = pal.text.copy(alpha = .78f), fontSize = 12.sp
+                )
+                OutlinedTextField(
+                    value = remoteKey,
+                    onValueChange = { remoteKey = it.trim() },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Clave API de " + label) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true
+                )
+                OutlinedTextField(
+                    value = remoteModel,
+                    onValueChange = { remoteModel = it.trim() },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text("Identificador del modelo") },
+                    singleLine = true,
+                    supportingText = {
+                        Text("La disponibilidad y las tarifas dependen del proveedor.")
+                    }
+                )
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Button(
+                        onClick = {
+                            try {
+                                if (remoteKey.isNotBlank()) {
+                                    MotusRemoteAiKeys.save(ctx, selected, remoteKey)
+                                    remoteConfigured = true
+                                    remoteKey = ""
+                                }
+                                MotusRemoteAiKeys.setModel(ctx, selected, remoteModel)
+                                status = "Ajustes de " + label + " guardados."
+                            } catch (e: Exception) {
+                                status = e.message ?: "No se pudieron guardar los ajustes."
+                            }
+                        },
+                        enabled = remoteKey.isNotBlank() || remoteConfigured,
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Guardar ajustes", fontSize = 12.sp)
+                    }
+                    TextButton(onClick = {
+                        MotusRemoteAiKeys.delete(ctx, selected)
+                        remoteConfigured = false
+                        remoteKey = ""
+                        status = "Clave de " + label + " eliminada."
+                    }) {
+                        Text("Borrar clave")
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = remoteConsent,
+                        onCheckedChange = {
+                            remoteConsent = it
+                            MotusRemoteAiKeys.setConsent(ctx, selected, it)
+                        }
+                    )
+                    Text(
+                        "Autorizo enviar mis datos de perfil a " + label +
+                            " únicamente cuando yo solicite una función de IA.",
+                        color = pal.text, fontSize = 12.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Text(
+                    if (selected == MotusAiChoice.GROQ ||
+                        selected == MotusAiChoice.OPENROUTER)
+                        "Hay modelos gratuitos sujetos a cuota. Una clave de " +
+                            "OpenRouter puede dirigir datos a proveedores externos."
+                    else
+                        "Las llamadas a esta API pueden generar cargos. " +
+                            "Consulta los precios y límites antes de usarla.",
                     color = pal.text.copy(alpha = .72f),
                     fontSize = 11.sp
                 )
