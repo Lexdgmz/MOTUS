@@ -289,7 +289,8 @@ private fun MotusApp() {
             win.navigationBarColor = when (screen) {
                 "welcome" -> android.graphics.Color.WHITE
                 "session" -> activeRose
-                else -> palette.bottom.toArgb()
+                else -> if (palette.lightStatusIcons) android.graphics.Color.rgb(248, 250, 253)
+                    else palette.bottom.toArgb()
             }
             @Suppress("DEPRECATION")
             win.decorView.systemUiVisibility = if (screen == "welcome" ||
@@ -593,7 +594,7 @@ private fun MotusApp() {
                 onShowHome = { screen = "home" }
             )
         } else when (visibleScreen) {
-            "welcome" -> LiquidEntranceScreen {
+            "welcome" -> LiquidEntranceScreen(name = profile.name) {
                 // The welcome runs for 3 seconds; show permission setup once afterwards.
                 screen = if (!permissionsPrefs.getBoolean("completed", false)) "permissions"
                     else if (MotusStore.hasProfile(ctx)) "home" else "profile"

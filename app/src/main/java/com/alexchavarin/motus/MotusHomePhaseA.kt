@@ -22,6 +22,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -87,7 +91,8 @@ private fun MotusHomeAurora() {
 private fun MotusHomePortrait(
     name: String,
     onProfile: () -> Unit,
-    height: androidx.compose.ui.unit.Dp
+    height: androidx.compose.ui.unit.Dp,
+    dateLabel: String
 ) {
     val context = LocalContext.current
     val avatarFile = File(context.filesDir, "avatar.jpg")
@@ -95,13 +100,9 @@ private fun MotusHomePortrait(
         runCatching { BitmapFactory.decodeFile(avatarFile.path) }.getOrNull()
     }
     val haptic = rememberMotusHaptic()
-    Box(
-        Modifier.fillMaxWidth().height(height)
-            .clickable {
-                haptic(MotusHapticEvent.NAVIGATE)
-                onProfile()
-            }
-    ) {
+    Box(Modifier.fillMaxWidth().height(height).clickable {
+        haptic(MotusHapticEvent.NAVIGATE); onProfile()
+    }) {
         if (portrait != null) {
             Image(
                 bitmap = portrait.asImageBitmap(),
@@ -109,37 +110,57 @@ private fun MotusHomePortrait(
                 contentScale = ContentScale.Crop,
                 alignment = Alignment.TopCenter,
                 modifier = Modifier.fillMaxSize()
+                    .graphicsLayer {
+                        compositingStrategy = CompositingStrategy.Offscreen
+                    }
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.Black,
+                                .77f to Color.Black,
+                                .92f to Color.Black.copy(alpha = .58f),
+                                1f to Color.Transparent
+                            ),
+                            blendMode = BlendMode.DstIn
+                        )
+                    }
             )
         } else {
             Box(Modifier.fillMaxSize().background(
-                Brush.horizontalGradient(listOf(
-                    HomeGreen.copy(alpha = .25f),
-                    HomeYellow.copy(alpha = .32f),
-                    HomeBlue.copy(alpha = .25f)
+                Brush.verticalGradient(listOf(
+                    HomeBlue.copy(alpha = .15f), HomeGreen.copy(alpha = .12f),
+                    Color.Transparent
                 ))
             ), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Person, contentDescription = "Añadir fotografía de perfil",
-                    tint = HomeInk.copy(alpha = .27f), modifier = Modifier.size(105.dp))
+                Icon(Icons.Rounded.Person,
+                    contentDescription = "Añadir fotografía de perfil",
+                    tint = HomeInk.copy(alpha = .27f),
+                    modifier = Modifier.size(105.dp))
             }
         }
-        // The approved portrait has no overlaid name. Only its bottom edge fades.
-        Box(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(
-                0f to Color.Transparent,
-                .59f to Color.Transparent,
-                .80f to HomeFrost.copy(alpha = .44f),
-                1f to HomeFrost
-            )
-        ))
-        Text(
-            "MOTUS",
-            modifier = Modifier.align(Alignment.TopStart)
-                .padding(start = 22.dp, top = 12.dp),
-            color = Color(0xFF0E1013),
-            fontSize = 21.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 5.sp
-        )
+        Row(
+            Modifier.fillMaxWidth()
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 10.dp, start = 22.dp, end = 18.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("MOTUS", color = Color(0xFF0E1013),
+                fontSize = 22.sp, fontWeight = FontWeight.Black,
+                letterSpacing = 4.5.sp)
+            Spacer(Modifier.weight(1f))
+            Surface(
+                shape = RoundedCornerShape(28.dp),
+                color = Color.White.copy(alpha = .60f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = .87f))
+            ) {
+                Text("HOY · " + dateLabel,
+                    color = HomeInk, fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp))
+            }
+        }
     }
 }
 
@@ -301,13 +322,14 @@ fun MotusHomePhaseA(
     var dialog by remember { mutableStateOf<String?>(null) }
     var showWaterTracker by remember { mutableStateOf(false) }
     var showSupplementTracker by remember { mutableStateOf(false) }
+    var wellnessRevision by remember { mutableIntStateOf(0) }
     val userName = profile.name.ifBlank { "de MOTUS" }
     val dateLabel = remember {
         LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX")))
             .uppercase(Locale("es", "MX"))
     }
     val height = LocalConfiguration.current.screenHeightDp
-    val heroHeight = (height * .33f).dp.coerceIn(225.dp, 335.dp)
+    val heroHeight = (height * .35f).dp.coerceIn(240.dp, 360.dp)
     val steps = activity?.steps?.let {
         NumberFormat.getIntegerInstance(Locale("es", "MX")).format(it)
     } ?: "—"
@@ -326,33 +348,36 @@ fun MotusHomePhaseA(
                 .padding(bottom = 116.dp)
         ) {
             // Top section deliberately has no outer card or upper fade.
-            MotusHomePortrait(userName, onProfile, heroHeight)
+            MotusHomePortrait(userName, onProfile, heroHeight, dateLabel)
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 18.dp),
                 verticalArrangement = Arrangement.spacedBy(13.dp)
             ) {
                 Row(
-                    Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("TU ESPACIO", color = HomeInk.copy(alpha = .55f),
+                    Column(Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text("TU ESPACIO", color = HomeInk.copy(alpha = .56f),
                             fontSize = 10.sp, letterSpacing = 2.sp,
                             fontWeight = FontWeight.SemiBold)
-                        Text("Hola, $userName.", color = HomeInk,
+                        Text("Hola, " + userName + ".", color = HomeInk,
                             fontSize = 29.sp, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text("Tu bienestar, en un solo lugar.",
                             color = HomeInk.copy(alpha = .64f), fontSize = 12.sp)
                     }
                     Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = .79f),
+                        onClick = onProfile,
+                        shape = RoundedCornerShape(50),
+                        color = Color.White.copy(alpha = .75f),
                         border = BorderStroke(1.dp, Color.White)
                     ) {
-                        Text("HOY · $dateLabel",
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                            color = HomeInk, fontSize = 9.sp, fontWeight = FontWeight.Medium)
+                        Box(Modifier.size(43.dp), contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Edit, contentDescription = "Editar perfil",
+                                tint = HomeInk, modifier = Modifier.size(19.dp))
+                        }
                     }
                 }
                 Spacer(Modifier.height(3.dp))
@@ -389,13 +414,27 @@ fun MotusHomePhaseA(
                     onUpcoming = { dialog = it }
                 )
                 Spacer(Modifier.height(7.dp))
+                MotusHomeDailyPreview(
+                    revision = wellnessRevision,
+                    onGym = onGym,
+                    onHistory = onHistory,
+                    onWater = { showWaterTracker = true },
+                    onSupplements = { showSupplementTracker = true }
+                )
+                Spacer(Modifier.height(16.dp))
             }
         }
         if (showWaterTracker) {
-            MotusWaterTrackerSheet(onDismiss = { showWaterTracker = false })
+            MotusWaterTrackerSheet(onDismiss = {
+                showWaterTracker = false
+                wellnessRevision++
+            })
         }
         if (showSupplementTracker) {
-            MotusSupplementTrackerSheet(onDismiss = { showSupplementTracker = false })
+            MotusSupplementTrackerSheet(onDismiss = {
+                showSupplementTracker = false
+                wellnessRevision++
+            })
         }
         dialog?.let { title ->
             val body = when (title) {
@@ -435,6 +474,108 @@ fun MotusHomePhaseA(
                     }
                 } else null
             )
+        }
+    }
+}
+
+
+@Composable
+private fun MotusHomeDailyPreview(
+    revision: Int,
+    onGym: () -> Unit,
+    onHistory: () -> Unit,
+    onWater: () -> Unit,
+    onSupplements: () -> Unit
+) {
+    val context = LocalContext.current
+    val date = LocalDate.now()
+    val waterMl = remember(revision, date) {
+        MotusWaterStore.entries(context, date).sumOf { it.ml }
+    }
+    val goal = remember(revision) { MotusWaterStore.goalMl(context) }
+    val plans = remember(revision) { MotusSupplementStore.schedules(context) }
+    val takenIds = remember(revision, date) {
+        MotusSupplementStore.intakes(context, date)
+            .map { it.scheduleId }.toSet()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Tu actividad de hoy", color = HomeInk,
+                fontSize = 18.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f))
+            TextButton(onClick = onHistory) { Text("Ver más") }
+        }
+        Surface(
+            onClick = onGym,
+            shape = RoundedCornerShape(24.dp),
+            color = Color.White.copy(alpha = .68f),
+            border = BorderStroke(1.dp, Color.White.copy(alpha = .96f))
+        ) {
+            Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    shape = RoundedCornerShape(17.dp),
+                    color = HomeBlue.copy(alpha = .15f)
+                ) {
+                    Box(Modifier.size(53.dp), contentAlignment = Alignment.Center) {
+                        Icon(Icons.Rounded.FitnessCenter, contentDescription = null,
+                            tint = HomeBlue, modifier = Modifier.size(26.dp))
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Tu próximo entrenamiento", color = HomeInk,
+                        fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Elige tu actividad y comienza",
+                        color = HomeInk.copy(alpha = .60f), fontSize = 12.sp)
+                }
+                Icon(Icons.Rounded.ChevronRight, contentDescription = "Entrenar",
+                    tint = HomeInk.copy(alpha = .70f))
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+            Surface(
+                onClick = onWater, modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White.copy(alpha = .73f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = .94f))
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.WaterDrop,
+                        contentDescription = null, tint = HomeBlue,
+                        modifier = Modifier.size(23.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Column {
+                        Text("Agua bebida", color = HomeInk, fontSize = 11.sp,
+                            maxLines = 1)
+                        Text(waterMl.toString() + " / " + goal.toString() + " ml",
+                            color = HomeInk, fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
+                }
+            }
+            Surface(
+                onClick = onSupplements, modifier = Modifier.weight(1f),
+                shape = RoundedCornerShape(20.dp),
+                color = Color.White.copy(alpha = .73f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = .94f))
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Rounded.Medication,
+                        contentDescription = null, tint = HomeOrange,
+                        modifier = Modifier.size(23.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Column {
+                        Text("Suplementos", color = HomeInk, fontSize = 11.sp,
+                            maxLines = 1)
+                        Text(
+                            plans.count { it.id in takenIds }.toString() + " / " +
+                                plans.size.toString() + " tomados",
+                            color = HomeInk, fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold, maxLines = 1
+                        )
+                    }
+                }
+            }
         }
     }
 }

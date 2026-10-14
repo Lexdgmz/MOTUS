@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -196,18 +198,22 @@ fun MotusWellnessHero(
             .clip(RoundedCornerShape(32.dp))
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            drawRect(Brush.verticalGradient(
-                listOf(Color(0xFF08162C), Color(0xFF152D46), Color(0xFF08172D))
-            ))
-            // Source photos are opaque with white margins. A luminance-to-alpha
-            // color matrix removes their white background without a hard square.
+            drawRect(
+                Brush.verticalGradient(listOf(
+                    Color(0xFF07162B),
+                    Color(0xFF123550),
+                    Color(0xFF07182E)
+                ))
+            )
+            // Preserve the original user-supplied artwork: remove its white
+            // field, then reinforce the coloured contour ridges behind metrics.
             val whiteToTransparent = ColorMatrix(floatArrayOf(
                 1f,0f,0f,0f,0f,
                 0f,1f,0f,0f,0f,
                 0f,0f,1f,0f,0f,
-                -.72f,-.72f,-.72f,0f,2.16f
+                -1f,-1f,-1f,0f,3f
             ))
-            val imageSize = minOf(size.width * .94f, size.height * 1.40f).toInt()
+            val imageSize = minOf(size.width * 1.22f, size.height * 1.85f).toInt()
             drawImage(
                 image = bitmap,
                 dstOffset = IntOffset(
@@ -215,40 +221,79 @@ fun MotusWellnessHero(
                     ((size.height - imageSize) / 2f).toInt()
                 ),
                 dstSize = IntSize(imageSize, imageSize),
-                alpha = .92f,
+                alpha = 1f,
                 colorFilter = ColorFilter.colorMatrix(whiteToTransparent)
             )
-            val c = Offset(size.width * .5f, size.height * .55f)
-            val coreR = minOf(size.width * .32f, size.height * .44f)
+            // Bright ribbon contours make the organic movement perceptible
+            // even on photographs with extremely pale outer rings.
+            val palette = when (artwork) {
+                MotusWellnessArtwork.WATER ->
+                    listOf(Color(0xFF00B5A2), Color(0xFF009CDF), Color(0xFF71E0B5))
+                MotusWellnessArtwork.SUPPLEMENTS ->
+                    listOf(Color(0xFFFF9900), Color(0xFFEF4B23), Color(0xFFFFCF60))
+                MotusWellnessArtwork.CYCLE ->
+                    listOf(Color(0xFF973999), Color(0xFF8F73DB), Color(0xFFE2A1DA))
+            }
+            for (layer in 0..6) {
+                val j = layer.toFloat()
+                val k = 1f - layer / 9f
+                val path = Path().apply {
+                    moveTo(size.width * (.24f + j * .023f),
+                        size.height * (.09f + j * .018f))
+                    cubicTo(size.width * (.88f - j * .018f),
+                        size.height * (.05f + j * .025f),
+                        size.width * (1.13f - j * .015f),
+                        size.height * (.58f + j * .012f),
+                        size.width * (.81f - j * .020f),
+                        size.height * (.73f + j * .007f))
+                    cubicTo(size.width * (.57f - j * .013f),
+                        size.height * (.91f - j * .013f),
+                        size.width * (.28f + j * .011f),
+                        size.height * (.73f - j * .009f),
+                        size.width * (.24f + j * .023f),
+                        size.height * (.09f + j * .018f))
+                    close()
+                }
+                drawPath(
+                    path = path,
+                    brush = Brush.linearGradient(listOf(
+                        palette[layer % 3].copy(alpha = .08f + .026f * k),
+                        palette[(layer + 1) % 3].copy(alpha = .24f * k),
+                        palette[(layer + 2) % 3].copy(alpha = .08f)
+                    ))
+                )
+            }
+            val center = Offset(size.width * .50f, size.height * .52f)
             drawCircle(
-                brush = Brush.radialGradient(
-                    0f to accent.copy(alpha = .20f),
-                    .55f to secondary.copy(alpha = .06f),
+                Brush.radialGradient(
+                    0f to accent.copy(alpha = .23f),
+                    .57f to secondary.copy(alpha = .07f),
                     1f to Color.Transparent,
-                    center = c, radius = coreR
-                ), center = c, radius = coreR
+                    center = center,
+                    radius = size.width * .49f
+                ),
+                center = center, radius = size.width * .49f
             )
-            // Keep the progress arc away from the eyebrow, unit and footer.
-            val rr = minOf(size.width * .35f, size.height * .34f)
-            val top = Offset(c.x - rr, c.y - rr)
-            val arcSize = Size(rr * 2f, rr * 2f)
-            drawArc(White.copy(alpha = .24f), 155f, 230f, false,
-                topLeft = top, size = arcSize,
+            val radius = minOf(size.width * .34f, size.height * .32f)
+            val topLeft = Offset(center.x - radius, center.y - radius)
+            val arcSize = Size(radius * 2f, radius * 2f)
+            drawArc(White.copy(alpha = .40f), 155f, 230f, false,
+                topLeft = topLeft, size = arcSize,
                 style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
             if (animated > 0f) {
-                drawArc(secondary.copy(alpha = .17f), 155f, 230f * animated, false,
-                    topLeft = top, size = arcSize,
-                    style = Stroke(11.dp.toPx(), cap = StrokeCap.Round))
-                drawArc(White.copy(alpha = .96f), 155f, 230f * animated, false,
-                    topLeft = top, size = arcSize,
+                drawArc(secondary.copy(alpha = .40f), 155f, 230f * animated, false,
+                    topLeft = topLeft, size = arcSize,
+                    style = Stroke(10.dp.toPx(), cap = StrokeCap.Round))
+                drawArc(White, 155f, 230f * animated, false,
+                    topLeft = topLeft, size = arcSize,
                     style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
                 val angle = Math.toRadians((155f + 230f * animated).toDouble())
-                val dot = Offset(
-                    c.x + rr * kotlin.math.cos(angle).toFloat(),
-                    c.y + rr * kotlin.math.sin(angle).toFloat()
+                val point = Offset(
+                    center.x + radius * kotlin.math.cos(angle).toFloat(),
+                    center.y + radius * kotlin.math.sin(angle).toFloat()
                 )
-                drawCircle(White.copy(alpha = .15f), 8.dp.toPx(), dot)
-                drawCircle(White, 3.dp.toPx(), dot)
+                drawCircle(White.copy(alpha = .24f), 8.dp.toPx(), point)
+                drawCircle(White, 3.dp.toPx(), point)
             }
         }
         Text(
@@ -269,9 +314,11 @@ fun MotusWellnessHero(
                 fontSize = if (value.length > 6) 46.sp else 60.sp,
                 fontWeight = FontWeight.Light, maxLines = 1
             )
-            Text(unit, color = White.copy(alpha = .86f),
-                fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1)
+            Text(unit, color = White.copy(alpha = .89f),
+                fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                letterSpacing = .2.sp, maxLines = 1,
+                modifier = Modifier.widthIn(max = 225.dp),
+                textAlign = TextAlign.Center)
         }
         Row(
             modifier = Modifier.align(Alignment.BottomCenter)
@@ -294,19 +341,21 @@ fun MotusWellnessHero(
 /** Consistent refined frosted content card. Actual data is supplied by callers. */
 @Composable
 fun MotusWellnessGlassCard(content: @Composable ColumnScope.() -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(25.dp),
-        color = White.copy(alpha = .83f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = .95f)),
-        shadowElevation = 1.dp
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(17.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-            content = content
-        )
-    }
+    val shape = RoundedCornerShape(25.dp)
+    // No nested opaque Surface. A single rounded frosted layer prevents the
+    // rectangular white backplates reported on Motorola devices.
+    Column(
+        modifier = Modifier.fillMaxWidth()
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(
+                Color.White.copy(alpha = .55f),
+                Color(0xFFF9FCFF).copy(alpha = .32f)
+            )))
+            .border(BorderStroke(1.dp, Color.White.copy(alpha = .88f)), shape)
+            .padding(17.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        content = content
+    )
 }
 
 /** Solid pill with MOTUS haptic feedback and guaranteed contrast. */
