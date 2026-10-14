@@ -1,5 +1,6 @@
 package com.alexchavarin.motus
 
+import android.animation.ValueAnimator
 import android.app.*
 import android.content.*
 import android.content.pm.ServiceInfo
@@ -9,12 +10,17 @@ import android.os.*
 import android.provider.Settings
 import android.net.Uri
 import android.view.*
+import android.view.animation.DecelerateInterpolator
 import android.widget.*
 import androidx.core.content.ContextCompat
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
-/** Opt-in floating workout overlay, kept alive by a visible foreground service. */
+/**
+ * Compact 5.1.9 workout capsule: approximately half the original width,
+ * persistent outside MOTUS (with overlay permission) and magnetically
+ * attracted to either vertical screen edge.
+ */
 class MotusFloatingWorkoutService : Service() {
     companion object {
         const val OPEN = "com.alexchavarin.motus.OPEN_ACTIVE_WORKOUT"
@@ -48,7 +54,9 @@ class MotusFloatingWorkoutService : Service() {
         }
 
         fun stop(c: Context) {
-            runCatching { c.stopService(Intent(c, MotusFloatingWorkoutService::class.java)) }
+            runCatching {
+                c.stopService(Intent(c, MotusFloatingWorkoutService::class.java))
+            }
         }
     }
 
@@ -56,10 +64,10 @@ class MotusFloatingWorkoutService : Service() {
     private val handler = Handler(Looper.getMainLooper())
     private var root: LinearLayout? = null
     private var clock: TextView? = null
-    private var label: TextView? = null
     private var params: WindowManager.LayoutParams? = null
+    private var magnetAnimator: ValueAnimator? = null
     private var foreground = false
-    private var expanded = true
+
     private fun px(v: Int) = (v * resources.displayMetrics.density).roundToInt()
 
     override fun onCreate() {
@@ -69,7 +77,9 @@ class MotusFloatingWorkoutService : Service() {
             .createNotificationChannel(NotificationChannel(CHANNEL,
                 "MOTUS · Entrenamiento flotante", NotificationManager.IMPORTANCE_LOW))
     }
+
     override fun onBind(intent: Intent?): IBinder? = null
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (!allowed(this) || MotusStore.getActiveSession(this) == null) {
             stopSelf()
@@ -83,7 +93,8 @@ class MotusFloatingWorkoutService : Service() {
                 else startForeground(NOTIFICATION_ID, notification())
                 foreground = true
             } catch (_: Exception) {
-                stopSelf(); return START_NOT_STICKY
+                stopSelf()
+                return START_NOT_STICKY
             }
         }
         if (root == null) createWindow()
@@ -106,121 +117,161 @@ class MotusFloatingWorkoutService : Service() {
         .setContentIntent(pendingOpen())
         .setOngoing(true).setOnlyAlertOnce(true).build()
 
-    private fun tv(value: String, size: Float, color: Int): TextView =
-        TextView(this).apply {
-            text = value; textSize = size; setTextColor(color)
-            gravity = Gravity.CENTER_VERTICAL; includeFontPadding = false
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-        }
-
     private fun createWindow() {
-        val box = LinearLayout(this).apply {
+        val capsule = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(px(12), px(7), px(9), px(7))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xE8FFFFFF.toInt(), 0xC9DCEFFA.toInt(), 0xC9EEF3FF.toInt()))
-                .apply {
-                    cornerRadius = px(28).toFloat()
-                    setStroke(px(1), 0xF7FFFFFF.toInt())
-                }
-            elevation = px(13).toFloat()
-        }
-        val marker = tv("●", 15f, 0xFF009CDF.toInt())
-        box.addView(marker, LinearLayout.LayoutParams(px(25), px(35)))
-        val stack = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        label = tv("EN MOVIMIENTO", 9f, 0xFF52647A.toInt())
-        clock = tv("0:00", 18f, 0xFF14263B.toInt())
-        stack.addView(label)
-        stack.addView(clock)
-        box.addView(stack, LinearLayout.LayoutParams(px(132), px(43)))
-        val compact = tv("›", 26f, 0xFF38516B.toInt()).apply {
             gravity = Gravity.CENTER
-            contentDescription = "Reducir o ampliar cápsula"
-            setOnClickListener {
-                expanded = !expanded
-                label?.visibility = if (expanded) View.VISIBLE else View.GONE
-                marker.text = if (expanded) "●" else "◉"
+            setPadding(px(8), px(3), px(8), px(3))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    0xEFFFFFFF.toInt(),
+                    0xC8DBECF8.toInt(),
+                    0xE1F2FAFF.toInt()
+                )
+            ).apply {
+                cornerRadius = px(23).toFloat()
+                setStroke(px(1), 0xEEFFFFFF.toInt())
             }
+            elevation = px(9).toFloat()
+            contentDescription = "MOTUS, tiempo del entrenamiento. Toca para volver o arrastra para mover."
         }
-        box.addView(compact, LinearLayout.LayoutParams(px(26), px(43)))
-        val display = resources.displayMetrics
-        val width = px(210); val height = px(58)
-        val prefs = getSharedPreferences(PREFS, MODE_PRIVATE)
-        val lp = WindowManager.LayoutParams(width, height,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT).apply {
+        val dot = TextView(this).apply {
+            text = "●"
+            textSize = 12f
+            setTextColor(0xFF009CDF.toInt())
+            gravity = Gravity.CENTER
+        }
+        capsule.addView(dot, LinearLayout.LayoutParams(px(20), px(32)))
+        val value = TextView(this).apply {
+            text = "0:00"
+            textSize = 15f
+            includeFontPadding = false
+            setTextColor(0xFF14263B.toInt())
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            gravity = Gravity.CENTER_VERTICAL
+            maxLines = 1
+        }
+        capsule.addView(value, LinearLayout.LayoutParams(
+            px(72), px(32)))
+        clock = value
+
+        val metrics = resources.displayMetrics
+        val width = px(112)
+        val height = px(36)
+        val margin = px(10)
+        val preferences = getSharedPreferences(PREFS, MODE_PRIVATE)
+        val lp = WindowManager.LayoutParams(
+            width, height, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
+                WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = prefs.getInt("x", (display.widthPixels - width - px(12)).coerceAtLeast(0))
-            y = prefs.getInt("y", px(145))
+            val maxX = (metrics.widthPixels - width).coerceAtLeast(0)
+            val maxY = (metrics.heightPixels - height - px(28)).coerceAtLeast(px(30))
+            x = preferences.getInt("x", maxX - margin).coerceIn(0, maxX)
+            y = preferences.getInt("y", px(140)).coerceIn(px(30), maxY)
         }
         params = lp
-        var startX = 0f; var startY = 0f
-        var originX = 0; var originY = 0; var dragged = false
-        val onTouch = View.OnTouchListener { _, event ->
+        var originX = 0
+        var originY = 0
+        var touchX = 0f
+        var touchY = 0f
+        var dragged = false
+        val touch = View.OnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    startX = event.rawX; startY = event.rawY
-                    originX = lp.x; originY = lp.y; dragged = false
+                    magnetAnimator?.cancel()
+                    originX = lp.x
+                    originY = lp.y
+                    touchX = event.rawX
+                    touchY = event.rawY
+                    dragged = false
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
-                    if (abs(dx) + abs(dy) > px(7)) dragged = true
+                    val dx = event.rawX - touchX
+                    val dy = event.rawY - touchY
+                    if (abs(dx) + abs(dy) > px(5)) dragged = true
                     if (dragged) {
-                        lp.x = (originX + dx.roundToInt()).coerceIn(
-                            0, (display.widthPixels - width).coerceAtLeast(0))
-                        lp.y = (originY + dy.roundToInt()).coerceIn(
-                            px(28), (display.heightPixels - height - px(28))
-                                .coerceAtLeast(px(28)))
-                        runCatching { wm.updateViewLayout(box, lp) }
+                        val maxX = (metrics.widthPixels - width).coerceAtLeast(0)
+                        val maxY = (metrics.heightPixels - height - px(28))
+                            .coerceAtLeast(px(30))
+                        val desiredX = (originX + dx.roundToInt()).coerceIn(0, maxX)
+                        val magneticZone = px(60)
+                        // A subtle pull already begins before the user lets go.
+                        lp.x = when {
+                            desiredX < magneticZone -> (desiredX * .72f).roundToInt()
+                            maxX - desiredX < magneticZone ->
+                                maxX - ((maxX - desiredX) * .72f).roundToInt()
+                            else -> desiredX
+                        }
+                        lp.y = (originY + dy.roundToInt()).coerceIn(px(30), maxY)
+                        runCatching { wm.updateViewLayout(capsule, lp) }
                     }
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (dragged) {
-                        lp.x = if (lp.x + width / 2 < display.widthPixels / 2) px(12)
-                            else (display.widthPixels - width - px(12)).coerceAtLeast(0)
-                        runCatching { wm.updateViewLayout(box, lp) }
-                        prefs.edit().putInt("x", lp.x).putInt("y", lp.y).apply()
-                    } else runCatching { pendingOpen().send() }
+                    if (!dragged) {
+                        runCatching { pendingOpen().send() }
+                    } else {
+                        val maxX = (metrics.widthPixels - width).coerceAtLeast(0)
+                        val dockX = if (lp.x + width / 2 < metrics.widthPixels / 2)
+                            margin else (maxX - margin).coerceAtLeast(0)
+                        // Animated magnetism; no abrupt teleport to the edge.
+                        magnetAnimator = ValueAnimator.ofInt(lp.x, dockX).apply {
+                            duration = 255L
+                            interpolator = DecelerateInterpolator(2f)
+                            addUpdateListener {
+                                lp.x = it.animatedValue as Int
+                                runCatching { wm.updateViewLayout(capsule, lp) }
+                            }
+                            start()
+                        }
+                        preferences.edit()
+                            .putInt("x", dockX).putInt("y", lp.y).apply()
+                    }
+                    true
+                }
+                MotionEvent.ACTION_CANCEL -> {
+                    dragged = false
                     true
                 }
                 else -> false
             }
         }
-        box.setOnTouchListener(onTouch)
-        stack.setOnTouchListener(onTouch)
-        clock?.setOnTouchListener(onTouch)
-        label?.setOnTouchListener(onTouch)
-        marker.setOnTouchListener(onTouch)
+        capsule.setOnTouchListener(touch)
+        dot.setOnTouchListener(touch)
+        value.setOnTouchListener(touch)
         try {
-            wm.addView(box, lp)
-            root = box
-            box.visibility = View.GONE
-        } catch (_: Exception) { stopSelf() }
+            wm.addView(capsule, lp)
+            root = capsule
+            capsule.visibility = View.GONE
+        } catch (_: Exception) {
+            stopSelf()
+        }
     }
 
     private val tick = object : Runnable {
         override fun run() {
             val state = MotusStore.getActiveSession(this@MotusFloatingWorkoutService)
             if (state == null || !allowed(this@MotusFloatingWorkoutService)) {
-                stopSelf(); return
+                stopSelf()
+                return
             }
-            val time = if (state.running)
+            val seconds = if (state.running) {
                 ((state.deadlineEpochMs - System.currentTimeMillis() + 999L) / 1000L)
                     .coerceAtLeast(0).toInt()
-                else state.remainingSec.coerceAtLeast(0)
-            clock?.text = (time / 60).toString() + ":" +
-                (time % 60).toString().padStart(2, '0')
-            label?.text = if (state.running) "EN MOVIMIENTO" else "EN PAUSA"
+            } else state.remainingSec.coerceAtLeast(0)
+            clock?.text = (seconds / 60).toString() + ":" +
+                (seconds % 60).toString().padStart(2, '0')
             handler.postDelayed(this, 850L)
         }
     }
 
     override fun onDestroy() {
+        magnetAnimator?.cancel()
         handler.removeCallbacks(tick)
         root?.let { runCatching { wm.removeView(it) } }
         root = null

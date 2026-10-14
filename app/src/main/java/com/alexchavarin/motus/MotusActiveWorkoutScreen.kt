@@ -555,19 +555,6 @@ fun MotusActiveWorkoutScreen(
                         ))),
                         shadowElevation = 7.dp
                     ) {
-                    Box {
-                        Canvas(Modifier.matchParentSize()) {
-                            drawRect(Brush.verticalGradient(listOf(
-                                RoseWhite.copy(alpha = .20f),
-                                RoseWhite.copy(alpha = .02f)
-                            )))
-                            drawLine(
-                                color = RoseWhite.copy(alpha = .67f),
-                                start = Offset(13.dp.toPx(), 1.dp.toPx()),
-                                end = Offset(size.width - 13.dp.toPx(), 1.dp.toPx()),
-                                strokeWidth = 1.1.dp.toPx()
-                            )
-                        }
                     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
                         horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically) {
@@ -590,7 +577,6 @@ fun MotusActiveWorkoutScreen(
                             haptic(MotusHapticEvent.DESTRUCTIVE)
                             onCancel()
                         }
-                    }
                     }
                     }
                 }
@@ -643,19 +629,6 @@ private fun MotusPremiumAction(
         ))),
         shadowElevation = if (primary) 5.dp else 7.dp
     ) {
-        Box {
-            Canvas(Modifier.matchParentSize()) {
-                drawRect(Brush.verticalGradient(listOf(
-                    RoseWhite.copy(alpha = if (primary) .31f else .20f),
-                    Color.Transparent
-                )))
-                drawLine(
-                    RoseWhite.copy(alpha = .72f),
-                    Offset(18.dp.toPx(), 1.dp.toPx()),
-                    Offset(size.width - 18.dp.toPx(), 1.dp.toPx()),
-                    strokeWidth = 1.2.dp.toPx()
-                )
-            }
         Row(Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
@@ -666,7 +639,6 @@ private fun MotusPremiumAction(
                 fontSize = 12.sp, maxLines = 2,
                 lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center)
-        }
         }
     }
 }
