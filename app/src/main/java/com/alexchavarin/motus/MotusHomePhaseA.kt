@@ -224,6 +224,7 @@ private data class MotusHomeQuick(
 private fun MotusHomeQuickAccess(
     onWeather: () -> Unit,
     onWater: () -> Unit,
+    onSupplements: () -> Unit,
     onGallery: () -> Unit,
     onAchievements: () -> Unit,
     onUpcoming: (String) -> Unit
@@ -245,6 +246,7 @@ private fun MotusHomeQuickAccess(
             val action: () -> Unit = when (index) {
                 0 -> onWeather
                 1 -> onWater
+                2 -> onSupplements
                 4 -> onGallery
                 5 -> onAchievements
                 else -> ({ onUpcoming(item.title) })
@@ -298,6 +300,7 @@ fun MotusHomePhaseA(
     }
     var dialog by remember { mutableStateOf<String?>(null) }
     var showWaterTracker by remember { mutableStateOf(false) }
+    var showSupplementTracker by remember { mutableStateOf(false) }
     val userName = profile.name.ifBlank { "de MOTUS" }
     val dateLabel = remember {
         LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX")))
@@ -380,6 +383,7 @@ fun MotusHomePhaseA(
                 MotusHomeQuickAccess(
                     onWeather = onWeather,
                     onWater = { showWaterTracker = true },
+                    onSupplements = { showSupplementTracker = true },
                     onGallery = onGallery,
                     onAchievements = onProfile,
                     onUpcoming = { dialog = it }
@@ -389,6 +393,9 @@ fun MotusHomePhaseA(
         }
         if (showWaterTracker) {
             MotusWaterTrackerSheet(onDismiss = { showWaterTracker = false })
+        }
+        if (showSupplementTracker) {
+            MotusSupplementTrackerSheet(onDismiss = { showSupplementTracker = false })
         }
         dialog?.let { title ->
             val body = when (title) {
@@ -404,7 +411,7 @@ fun MotusHomePhaseA(
                     "Conecta Health Connect o concede acceso al sensor de pasos.")
                 "Calorías" -> "Estimación acumulada de las sesiones registradas. " +
                     "No es una medición directa; las sesiones antiguas pueden no tener estimación."
-                "Suplementos", "Ciclo" ->
+                "Ciclo" ->
                     "Este acceso ya tiene su lugar en Inicio. " +
                     "Su registro y almacenamiento se incorporarán en la Fase B. " +
                     "Todavía no se guardan datos en este módulo."
