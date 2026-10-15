@@ -13,6 +13,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.foundation.Image
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
@@ -194,6 +198,56 @@ fun MotusProgressDashboard(
             Button(onClick = onGallery, shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = pal.action)) {
                 Text("Abrir galería", color = Color.White)
+            }
+        }
+        val progressPhotos = remember { MotusProgressPhotos.all(ctx) }
+        if (progressPhotos.size >= 2) {
+            val first = progressPhotos.last()
+            val newest = progressPhotos.first()
+            Surface(
+                color = if (pal.lightStatusIcons) Color.White else pal.middle,
+                shape = RoundedCornerShape(24.dp),
+                border = BorderStroke(1.dp, pal.text.copy(alpha = .1f))
+            ) {
+                Column(Modifier.padding(15.dp),
+                    verticalArrangement = Arrangement.spacedBy(11.dp)) {
+                    Text("Antes y después", fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold, color = pal.text)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        listOf(first, newest).forEachIndexed { index, photo ->
+                            Column(Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                val bitmap = remember(photo.file.path) {
+                                    MotusProgressPhotos.thumbnail(photo.file, 540)
+                                }
+                                if (bitmap != null) Image(bitmap.asImageBitmap(),
+                                    contentDescription = if (index == 0)
+                                        "Primera fotografía" else "Más reciente",
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxWidth().height(150.dp)
+                                        .clip(RoundedCornerShape(15.dp)))
+                                Text(if (index == 0) "Primera foto" else "Más reciente",
+                                    color = pal.text, fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold)
+                                Text(photo.date.toString(), fontSize = 11.sp,
+                                    color = pal.text.copy(alpha = .63f))
+                            }
+                        }
+                    }
+                    val weightChange = if (first.weight != null && newest.weight != null)
+                        "Peso: %+.1f kg".format(Locale.getDefault(), newest.weight - first.weight)
+                    else null
+                    val waistChange = if (first.waist != null && newest.waist != null)
+                        "Cintura: %+.1f cm".format(Locale.getDefault(), newest.waist - first.waist)
+                    else null
+                    listOfNotNull(weightChange, waistChange).takeIf { it.isNotEmpty() }?.let {
+                        Text(it.joinToString(" · "), color = MotusSicily.Deep,
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                    TextButton(onClick = onGallery) {
+                        Text("Comparar otras fotografías →", color = pal.action)
+                    }
+                }
             }
         }
         MotusWearEvolution()
