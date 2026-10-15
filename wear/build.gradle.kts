@@ -11,8 +11,8 @@ android {
         applicationId = "com.alexchavarin.motus"
         minSdk = 30
         targetSdk = 35
-        versionCode = 119
-        versionName = "1.0.0-alpha4.4.2"
+        versionCode = 120
+        versionName = "6.0.0-beta.1"
     }
     signingConfigs {
         getByName("debug") {
