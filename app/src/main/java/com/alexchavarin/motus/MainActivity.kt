@@ -307,6 +307,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
     // All production destinations always use the default optical lens.
     var glassLabPattern by rememberSaveable { mutableStateOf("rayas") }
     var glassLabMode by rememberSaveable { mutableStateOf("lens") }
+    var glassLabRefraction by rememberSaveable { mutableFloatStateOf(.67f) }
+    var glassLabOpacity by rememberSaveable { mutableFloatStateOf(.40f) }
     // Keep the new welcome genuinely white, including Android system bars.
     // Other screens retain their selected theme without changing user preferences.
     SideEffect {
@@ -907,6 +909,10 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onPattern = { glassLabPattern = it },
                 opticalMode = glassLabMode,
                 onOpticalMode = { glassLabMode = it },
+                refractionStrength = glassLabRefraction,
+                onRefractionStrength = { glassLabRefraction = it.coerceIn(0f, 1f) },
+                opacityStrength = glassLabOpacity,
+                onOpacityStrength = { glassLabOpacity = it.coerceIn(0f, 1f) },
                 backdrop = if (glassAvailable) glassPageBackdrop else null
             )
             "settings" -> SettingsScreen(rest, exerciseRest, onManagePermissions = {
@@ -999,7 +1005,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     onHistory = { screen = "history" },
                     onSettings = { screen = "settings" },
                     backdrop = if (glassAvailable) glassPageBackdrop else null,
-                    glassLabMode = if (screen == "glasslab") glassLabMode else "lens"
+                    glassLabMode = if (screen == "glasslab") glassLabMode else "lens",
+                    labRefractionStrength = if (screen == "glasslab") glassLabRefraction else null,
+                    labOpacityStrength = if (screen == "glasslab") glassLabOpacity else null
                 )
             }
             // Tiny session indicator, always above the content and never over navigation.
@@ -1493,10 +1501,14 @@ private fun MovingPortraitSheen() {
 private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () -> Unit,
     onProgress: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit,
     backdrop: LayerBackdrop? = null,
-    glassLabMode: String = "lens"
+    glassLabMode: String = "lens",
+    labRefractionStrength: Float? = null,
+    labOpacityStrength: Float? = null
 ) {
     MotusLiquidNavigation(selected, onHome, onPlan, onProgress, onHistory,
-        onSettings, backdrop = backdrop, glassLabMode = glassLabMode)
+        onSettings, backdrop = backdrop, glassLabMode = glassLabMode,
+        labRefractionStrength = labRefractionStrength,
+        labOpacityStrength = labOpacityStrength)
 }
 
 @Composable

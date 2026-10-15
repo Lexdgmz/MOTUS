@@ -23,6 +23,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +65,10 @@ internal fun MotusGlassLabScreen(
     onPattern: (String) -> Unit,
     opticalMode: String,
     onOpticalMode: (String) -> Unit,
+    refractionStrength: Float,
+    onRefractionStrength: (Float) -> Unit,
+    opacityStrength: Float,
+    onOpacityStrength: (Float) -> Unit,
     backdrop: LayerBackdrop?
 ) {
     val pal = MotusStyle.current
@@ -192,6 +198,46 @@ internal fun MotusGlassLabScreen(
                     color = pal.text, fontSize = 12.sp, lineHeight = 18.sp
                 )
             }
+            Spacer(Modifier.height(3.dp))
+            Text("4. Ajuste óptico en tiempo real",
+                color = pal.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(
+                "Refracción: ${(refractionStrength * 100f).roundToInt()}%",
+                fontSize = 12.sp, color = pal.text
+            )
+            Slider(
+                value = refractionStrength.coerceIn(0f, 1f),
+                onValueChange = onRefractionStrength,
+                valueRange = 0f..1f,
+                enabled = opticalMode == "lens",
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text(
+                "Cuerpo perlado: ${((.10f + opacityStrength * .6f) * 100f).roundToInt()}% de opacidad",
+                fontSize = 12.sp, color = pal.text
+            )
+            Slider(
+                value = opacityStrength.coerceIn(0f, 1f),
+                onValueChange = onOpacityStrength,
+                valueRange = 0f..1f,
+                enabled = opticalMode == "lens",
+                modifier = Modifier.fillMaxWidth()
+            )
+            TextButton(
+                onClick = {
+                    onRefractionStrength(.67f)
+                    onOpacityStrength(.40f)
+                    onOpticalMode("lens")
+                }
+            ) {
+                Text("Restablecer valores de prueba", color = pal.action)
+            }
+            Text(
+                "Los deslizadores afectan solamente a este laboratorio. Al salir, " +
+                    "MOTUS vuelve automáticamente al vidrio normal.",
+                color = pal.text.copy(alpha = .72f),
+                fontSize = 11.sp, lineHeight = 16.sp
+            )
             Text("Puedes repetir las tres pruebas con Viola y con OLED. " +
                 "Los patrones siempre permanecen físicamente bajo la cápsula.",
                 color = pal.text.copy(alpha = .66f), fontSize = 11.sp,

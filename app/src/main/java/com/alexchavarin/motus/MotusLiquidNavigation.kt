@@ -59,11 +59,22 @@ fun MotusLiquidNavigation(
     onHistory: () -> Unit,
     onSettings: () -> Unit,
     backdrop: LayerBackdrop? = null,
-    glassLabMode: String = "lens"
+    glassLabMode: String = "lens",
+    labRefractionStrength: Float? = null,
+    labOpacityStrength: Float? = null
 ) {
     val palette = MotusStyle.current
     val light = palette.lightStatusIcons
     val reactive = backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val liveRefraction = labRefractionStrength?.coerceIn(0f, 1f)
+    val liveOpacity = labOpacityStrength?.coerceIn(0f, 1f)
+    val dockRefractionHeight = if (liveRefraction == null) 26.dp
+        else (12f + 24f * liveRefraction).dp
+    val dockRefractionAmount = if (liveRefraction == null) 43.dp
+        else (14f + 48f * liveRefraction).dp
+    val dockPearlOpacity = if (liveOpacity == null) {
+        if (light) .34f else .32f
+    } else (.10f + .60f * liveOpacity)
     val tabs = listOf(
         MotusNavTab("home", "Resumen", Icons.Rounded.Favorite, Color(0xFFFF315F), onHome),
         MotusNavTab("gym", "Entrenar", Icons.Rounded.FitnessCenter, Color(0xFF009CDF), onGym),
@@ -102,10 +113,11 @@ fun MotusLiquidNavigation(
                             backdrop = backdrop,
                             shape = glassShape,
                             palette = palette,
-                            tintAlpha = if (light) .34f else .32f,
+                            tintAlpha = dockPearlOpacity,
                             blurRadius = 8.dp,
-                            lensHeight = 21.dp,
-                            lensAmount = 27.dp,
+                            lensHeight = dockRefractionHeight,
+                            lensAmount = dockRefractionAmount,
+                            chromaticAberration = true,
                             labMode = glassLabMode
                         )
                     } else {
@@ -150,8 +162,10 @@ fun MotusLiquidNavigation(
                                 palette = palette,
                                 tintAlpha = .15f,
                                 blurRadius = 3.dp,
-                                lensHeight = 16.dp,
-                                lensAmount = 22.dp,
+                                lensHeight = if (liveRefraction == null) 19.dp
+                                    else (8f + 20f * liveRefraction).dp,
+                                lensAmount = if (liveRefraction == null) 30.dp
+                                    else (8f + 34f * liveRefraction).dp,
                                 chromaticAberration = true,
                                 labMode = glassLabMode
                             )

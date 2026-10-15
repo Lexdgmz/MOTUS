@@ -29,8 +29,8 @@ internal fun Modifier.motusReactiveGlass(
     palette: MotusPalette,
     tintAlpha: Float = if (palette.lightStatusIcons) .34f else .32f,
     blurRadius: Dp = 8.dp,
-    lensHeight: Dp = 21.dp,
-    lensAmount: Dp = 27.dp,
+    lensHeight: Dp = 26.dp,
+    lensAmount: Dp = 43.dp,
     chromaticAberration: Boolean = false,
     // Glass Lab only. Production stays in "lens" for all other screens.
     labMode: String = "lens"
@@ -46,12 +46,16 @@ internal fun Modifier.motusReactiveGlass(
             }
             if (labMode == "lens" &&
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                lens(lensHeight.toPx(), lensAmount.toPx(),
-                    chromaticAberration = chromaticAberration)
+                lens(
+                    refractionHeight = lensHeight.toPx(),
+                    refractionAmount = lensAmount.toPx(),
+                    depthEffect = true,
+                    chromaticAberration = chromaticAberration
+                )
             }
         },
         highlight = if (labMode == "raw") null
-            else { { Highlight.Plain.copy(alpha = .86f) } },
+            else { { Highlight.Default.copy(alpha = .91f) } },
         shadow = null,
         onDrawSurface = {
             // Keep the pearl body noticeably opaque while preserving
