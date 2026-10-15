@@ -663,20 +663,17 @@ private fun MotusPremiumAction(
     primary: Boolean, modifier: Modifier, onClick: () -> Unit
 ) {
     val color = if (primary) RosePlum else RoseWhite
-    val actionShape = RoundedCornerShape(24.dp)
     Surface(onClick = onClick,
-        modifier = modifier.heightIn(min = 58.dp)
-            .motusTintedGlass(
-                tint = if (primary) Color(0xFFF1C4E4)
-                    else Color(0xFF84B8E2),
-                shape = actionShape,
-                // Active sessions are already photo-rich: do not allocate
-                // another GPU backdrop pass for each control.
-                sampleBackdrop = false,
-                intensity = if (primary) .53f else .42f
-            ),
-        shape = actionShape,
-        color = Color.Transparent
+        modifier = modifier.heightIn(min = 58.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = if (primary) RoseWhite.copy(alpha = .96f)
+            else Color(0xFFE5F3FF).copy(alpha = .22f),
+        border = BorderStroke(1.3.dp, Brush.linearGradient(listOf(
+            RoseWhite.copy(alpha = .96f),
+            RoseWhite.copy(alpha = if (primary) .84f else .33f),
+            RoseWhite.copy(alpha = .82f)
+        ))),
+        shadowElevation = if (primary) 5.dp else 7.dp
     ) {
         Row(Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,

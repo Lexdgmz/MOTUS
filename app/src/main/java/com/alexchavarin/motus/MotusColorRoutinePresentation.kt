@@ -289,7 +289,7 @@ fun MotusColorRoutinePresentation(
                 Text("Configurar iA y descansos", color = MotusVisual.Insight)
             }
         }
-        MotusTintedGlassButton(
+        Button(
             onClick = {
                 if (!starting && !generating && list.isNotEmpty()) {
                     starting = true
@@ -299,15 +299,16 @@ fun MotusColorRoutinePresentation(
                 }
             },
             enabled = list.isNotEmpty() && !generating && !starting,
-            tint = Color(0xFF176DC8),
-            sampleBackdrop = true,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 65.dp)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 65.dp),
+            shape = RoundedCornerShape(21.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = MotusVisual.Exercise,
+                contentColor = Color.White)
         ) {
             Text("Continuar a preparación", fontSize = 17.sp,
-                color = Color.White, fontWeight = FontWeight.Bold)
+                fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(11.dp))
-            Icon(Icons.Rounded.ArrowForward,
-                tint = Color.White, contentDescription = null)
+            Icon(Icons.Rounded.ArrowForward, contentDescription = null)
         }
     }
 

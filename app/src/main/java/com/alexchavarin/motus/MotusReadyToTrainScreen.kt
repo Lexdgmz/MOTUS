@@ -136,7 +136,7 @@ internal fun MotusReadyToTrainScreen(
                     }
                 }
             }
-            MotusTintedGlassButton(
+            Button(
                 onClick = {
                     if (!committed) {
                         committed = true
@@ -146,16 +146,18 @@ internal fun MotusReadyToTrainScreen(
                     }
                 },
                 enabled = routine.isNotEmpty() && !committed,
-                tint = Color(0xFF176DC8),
-                sampleBackdrop = true,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 66.dp),
+                shape = RoundedCornerShape(22.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MotusVisual.Exercise,
+                    contentColor = Color.White
+                )
             ) {
-                Icon(Icons.Rounded.PlayArrow,
-                    contentDescription = null, tint = Color.White,
+                Icon(Icons.Rounded.PlayArrow, contentDescription = null,
                     modifier = Modifier.size(27.dp))
                 Spacer(Modifier.width(10.dp))
                 Text("Estoy listo", fontSize = 21.sp,
-                    color = Color.White, fontWeight = FontWeight.Bold)
+                    fontWeight = FontWeight.Bold)
             }
         }
     }

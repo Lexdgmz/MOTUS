@@ -192,26 +192,24 @@ fun MotusOrbitDurationPicker(
                         val focused = index == selectedIndex
                         val alpha = (1f - distance * .22f).coerceIn(.50f, 1f)
                         val item = minMinutes + index * stepMinutes
-                        val tileShape = RoundedCornerShape(23.dp)
                         Surface(
                             modifier = Modifier.offset(x = x, y = y)
                                 .width(if (tablet) 137.dp else 116.dp)
                                 .height(62.dp)
-                                .alpha(alpha)
-                                .then(if (focused) Modifier.motusTintedGlass(
-                                    tint = pink, shape = tileShape,
-                                    intensity = .52f
-                                ) else Modifier),
+                                .alpha(alpha),
                             onClick = {
                                 choose(index)
                                 latestOnTimeTapped()
                             },
-                            shape = tileShape,
-                            color = Color.Transparent
+                            shape = RoundedCornerShape(23.dp),
+                            color = if (focused) pink.copy(alpha = .11f)
+                                else Color.Transparent,
+                            border = if (focused) BorderStroke(
+                                1.2.dp, pink.copy(alpha = .60f)) else null
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(item.toString(),
-                                    color = if (focused) pal.text else pal.text.copy(alpha = .68f),
+                                    color = if (focused) pink else pal.text.copy(alpha = .68f),
                                     fontWeight = if (focused) FontWeight.Bold
                                         else FontWeight.Light,
                                     fontSize = if (focused) 39.sp else 26.sp,
@@ -248,10 +246,6 @@ fun MotusOrbitDurationPicker(
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
             IconButton(onClick = { choose(selectedIndex - 1) },
-                modifier = Modifier.motusTintedGlass(
-                    tint = pink, shape = RoundedCornerShape(18.dp),
-                    intensity = .36f
-                ),
                 enabled = selectedIndex > 0) {
                 Icon(Icons.Rounded.Remove, contentDescription = "Reducir 15 minutos",
                     tint = if (selectedIndex > 0) pal.text else pal.text.copy(alpha = .27f))
@@ -261,10 +255,6 @@ fun MotusOrbitDurationPicker(
                 color = pal.text.copy(alpha = .57f), fontSize = 11.sp,
                 textAlign = TextAlign.Center, letterSpacing = 1.3.sp)
             IconButton(onClick = { choose(selectedIndex + 1) },
-                modifier = Modifier.motusTintedGlass(
-                    tint = pink, shape = RoundedCornerShape(18.dp),
-                    intensity = .36f
-                ),
                 enabled = selectedIndex < count - 1) {
                 Icon(Icons.Rounded.Add, contentDescription = "Aumentar 15 minutos",
                     tint = if (selectedIndex < count - 1) pal.text

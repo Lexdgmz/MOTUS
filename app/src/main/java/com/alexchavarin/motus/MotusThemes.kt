@@ -31,13 +31,28 @@ data class MotusPalette(
 
 object MotusStyle {
     val themes = listOf(
-        MotusPalette("smartglass", "MOTUS SmartGlass", "Azul noche, acero y porcelana",
-            Color(0xFF0D1B34), Color(0xFF24446B), Color(0xFF0D1B34),
-            Color(0xFFB9C9D5), Color(0xFF587A98), Color(0xFFB9C9D5),
-            Color(0xFF587A98), Color(0xFFB9C9D5), Color(0xFF587A98),
-            Color(0xFFB9C9D5), text = Color(0xFFF1F0E9),
-            onLight = Color(0xFF0D1B34), glass = Color(0xFFF1F0E9),
-            glassEdge = Color(0xFFB9C9D5), glassText = Color(0xFFF1F0E9)),
+        // Reference palette 3552.jpg: night blue, steel blue,
+        // porcelain and amber. One palette, no 6.8.1 tinted controls.
+        MotusPalette(
+            "smartglass", "MOTUS SmartGlass",
+            "Azul noche, acero, porcelana y ámbar",
+            top = Color(0xFF1D2D4E),
+            middle = Color(0xFF3D6094),
+            bottom = Color(0xFF1B3356),
+            glow = Color(0xFF7297C9),
+            action = Color(0xFFFDA311),
+            secondary = Color(0xFFD1D2CD),
+            info = Color(0xFF7BA3D1),
+            warning = Color(0xFFFDA311),
+            success = Color(0xFF82C0AA),
+            danger = Color(0xFFE97579),
+            text = Color(0xFFF4F5F4),
+            onLight = Color(0xFF1A2942),
+            glass = Color(0xFFD9DFE7),
+            glassEdge = Color(0xFF9DB6D1),
+            glassText = Color(0xFFF6F9FF),
+            lightStatusIcons = false
+        ),
         MotusPalette("viola", "Viola", "Orquídea, lavanda y rosa",
             Color(0xFF241334), Color(0xFF4E285E), Color(0xFF352045), Color(0xFFCB9DF0), Color(0xFFA46BE4), Color(0xFFEF9AC8), Color(0xFFB3D6F4), Color(0xFFF4BF85), Color(0xFF80D4B4), Color(0xFFF38DA0),
             text = Color(0xFFFFFFFF), onLight = Color(0xFF22152B),
@@ -86,7 +101,7 @@ object MotusStyle {
             val base = selectedTheme
             if (!oledEnabled) return base
             val accessibleAccent = when (base.id) {
-                "smartglass" -> Color(0xFFB9C9D5)
+                "smartglass" -> Color(0xFFFFC166)
                 "viola" -> Color(0xFFD9B5FB)
                 "luigi" -> Color(0xFF91E3AD)
                 "sicily" -> Color(0xFFA1DBFF)
