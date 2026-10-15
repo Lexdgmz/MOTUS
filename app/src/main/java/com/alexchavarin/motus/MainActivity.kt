@@ -600,6 +600,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             "plan" -> { returnToDuration = true; "gym" }
             "ready" -> "plan"
             "motus_ai" -> motusAiReturn
+            "glasslab" -> "settings"
             "gallery" -> "progress"
             "permissions" -> permissionsReturn.ifBlank {
                 if (MotusStore.hasProfile(ctx)) "home" else "profile"
@@ -660,14 +661,18 @@ private fun MotusApp(overlayReopenNonce: Int) {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&
             screen !in listOf("welcome", "permissions", "profile")
-        Row(Modifier.fillMaxSize()) {
+        // Capture all of the page below the dock, including transitions and
+        // real scroll geometry. The dock stays outside the sampled subtree.
+        Row(Modifier.fillMaxSize()
+            .then(if (glassAvailable) Modifier.layerBackdrop(glassPageBackdrop)
+                else Modifier)) {
             if (tabletShell) {
                 MotusTabletSidebar(
                     selected = when (screen) {
                         "session", "plan", "ready", "gym", "weather", "v6" -> "gym"
                         "gallery", "progress", "achievements" -> "progress"
                         "history" -> "history"
-                        "settings", "motus_ai" -> "settings"
+                        "settings", "motus_ai", "glasslab" -> "settings"
                         else -> "home"
                     },
                     onHome = { screen = "home" },
@@ -681,9 +686,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
         AnimatedContent(
             // Render the whole scene behind the floating navigation lens.
             // The former 90dp reserved rectangle blocked optical interaction.
-            modifier = Modifier.weight(1f).fillMaxHeight()
-                .then(if (glassAvailable) Modifier.layerBackdrop(glassPageBackdrop)
-                    else Modifier),
+            modifier = Modifier.weight(1f).fillMaxHeight(),
             targetState = screen,
             transitionSpec = {
                 (fadeIn(tween(300, easing = FastOutSlowInEasing)) +
@@ -892,6 +895,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onExit = { screen = "home" })
             "done" -> DoneScreen(completedMinutes, sport, profile,
                 onHome = { screen = "home" }, onProgress = { screen = "progress" })
+            "glasslab" -> MotusGlassLabScreen(onBack = { screen = "settings" })
             "settings" -> SettingsScreen(rest, exerciseRest, onManagePermissions = {
                 permissionsReturn = "settings"; screen = "permissions"
             }, onRest = {
@@ -909,7 +913,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 },
                 onBack = { screen = "home" }, onGym = { screen = "gym" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" },
-                onMotusAi = { motusAiReturn = "settings"; screen = "motus_ai" })
+                onMotusAi = { motusAiReturn = "settings"; screen = "motus_ai" },
+                onGlassLab = { screen = "glasslab" })
             "motus_ai" -> MotusAiHubScreen(onBack = {
                 screen = motusAiReturn
             })
@@ -961,7 +966,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                         "session", "plan", "ready", "gym", "weather", "v6" -> "gym"
                         "gallery", "progress", "achievements" -> "progress"
                         "history" -> "history"
-                        "settings", "motus_ai" -> "settings"
+                        "settings", "motus_ai", "glasslab" -> "settings"
                         else -> "home"
                     },
                     onHome = { screen = "home" },
@@ -1615,7 +1620,7 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
     voiceEnabled: Boolean, onVoiceEnabled: (Boolean) -> Unit, onPreviewVoice: () -> Unit,
     onBack: () -> Unit, onGym: () -> Unit,
     onProgress: () -> Unit, onHistory: () -> Unit,
-    onMotusAi: () -> Unit) {
+    onMotusAi: () -> Unit, onGlassLab: () -> Unit) {
     val ctx = LocalContext.current
     var status by remember { mutableStateOf("") }
     var notifs by remember { mutableStateOf(MotusStore.notificationsEnabled(ctx)) }
@@ -1666,6 +1671,29 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                         }
                     }
                 }
+            }
+        }
+        Surface(
+            onClick = onGlassLab,
+            modifier = Modifier.fillMaxWidth(),
+            color = if (MotusStyle.current.lightStatusIcons) Color.White
+                else MotusStyle.current.middle,
+            shape = RoundedCornerShape(23.dp),
+            border = BorderStroke(1.dp, MotusStyle.current.action.copy(alpha = .32f))
+        ) {
+            Row(Modifier.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Science, contentDescription = null,
+                    tint = MotusStyle.current.action, modifier = Modifier.size(28.dp))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Laboratorio de vidrio", fontWeight = FontWeight.SemiBold,
+                        color = MotusStyle.current.text, fontSize = 16.sp)
+                    Text("Prueba el efecto óptico sobre líneas y colores en movimiento.",
+                        color = MotusStyle.current.text.copy(alpha = .7f),
+                        lineHeight = 16.sp, fontSize = 12.sp)
+                }
+                Icon(Icons.Rounded.ChevronRight, contentDescription = "Abrir prueba",
+                    tint = MotusStyle.current.action, modifier = Modifier.size(22.dp))
             }
         }
         Glass(Modifier.fillMaxWidth()) {
