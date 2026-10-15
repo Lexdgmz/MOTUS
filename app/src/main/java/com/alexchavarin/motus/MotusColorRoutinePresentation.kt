@@ -118,6 +118,16 @@ fun MotusColorRoutinePresentation(
                 }
             }
         }
+        Surface(shape = RoundedCornerShape(16.dp),
+            color = MotusVisual.Exercise.copy(alpha = .10f)) {
+            Text("03 / 04", color = MotusVisual.Exercise,
+                modifier = Modifier.padding(horizontal = 13.dp, vertical = 9.dp),
+                fontWeight = FontWeight.Bold, fontSize = 12.sp)
+        }
+        Text("Revisa los ejercicios y las series antes de prepararte. " +
+            "El cronómetro todavía no ha comenzado.",
+            color = pal.text.copy(alpha = .67f),
+            fontSize = 12.sp, lineHeight = 18.sp)
         if (generating) {
             LinearProgressIndicator(Modifier.fillMaxWidth(),
                 color = MotusVisual.Exercise)
@@ -282,7 +292,7 @@ fun MotusColorRoutinePresentation(
             onClick = {
                 if (!starting && !generating && list.isNotEmpty()) {
                     starting = true
-                    haptic(MotusHapticEvent.START_WORKOUT)
+                    haptic(MotusHapticEvent.CONFIRM)
                     onStart()
                 }
             },
@@ -293,7 +303,7 @@ fun MotusColorRoutinePresentation(
                 containerColor = MotusVisual.Exercise,
                 contentColor = Color.White)
         ) {
-            Text("Listo para entrenar", fontSize = 17.sp,
+            Text("Continuar a preparación", fontSize = 17.sp,
                 fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(11.dp))
             Icon(Icons.Rounded.ArrowForward, contentDescription = null)

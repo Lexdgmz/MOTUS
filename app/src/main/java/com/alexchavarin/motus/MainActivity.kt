@@ -296,6 +296,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
     val permissionsPrefs = remember(ctx) { ctx.getSharedPreferences("motus_permissions_guide", Context.MODE_PRIVATE) }
     var permissionsReturn by rememberSaveable { mutableStateOf("") }
     var weatherReturn by rememberSaveable { mutableStateOf("gym") }
+    // Back from routine review resumes the duration selector with the same values.
+    var returnToDuration by rememberSaveable { mutableStateOf(false) }
     // Keep the new welcome genuinely white, including Android system bars.
     // Other screens retain their selected theme without changing user preferences.
     SideEffect {
@@ -557,7 +559,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
     BackHandler(enabled = screen != "home" && screen != "welcome") {
         screen = when (screen) {
             "weather" -> weatherReturn.takeIf { it == "home" || it == "gym" } ?: "home"
-            "plan" -> "gym"
+            "plan" -> { returnToDuration = true; "gym" }
+            "ready" -> "plan"
             "motus_ai" -> motusAiReturn
             "gallery" -> "progress"
             "permissions" -> permissionsReturn.ifBlank {
@@ -593,7 +596,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             if (tabletShell) {
                 MotusTabletSidebar(
                     selected = when (screen) {
-                        "session", "plan", "gym", "weather", "v6" -> "gym"
+                        "session", "plan", "ready", "gym", "weather", "v6" -> "gym"
                         "gallery", "progress", "achievements" -> "progress"
                         "history" -> "history"
                         "settings", "motus_ai" -> "settings"
@@ -623,7 +626,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             label = "Cambio suave de pantalla"
         ) { visibleScreen ->
         if (coverExternal && visibleScreen in setOf(
-                "home", "gym", "session", "progress", "history", "settings", "weather", "plan", "done"
+                "home", "gym", "session", "progress", "history", "settings", "weather", "plan", "ready", "done"
             )) {
             MotusFlipCoverScreen(
                 destination = visibleScreen,
@@ -645,13 +648,17 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onStart = {
                     if (sessionActive) {
                         screen = "session"
-                    } else {
-                        workout = if (sport == MotusSport.GYM)
-                            buildOfflineWorkout(profile, minutes, rest)
-                        else SportRoutines.create(sport, minutes, rest)
-                        MotusStore.saveWorkout(ctx, workout)
-                        generatedByAi = false
-                        startSession()
+                    } else when (visibleScreen) {
+                        "ready" -> startSession()
+                        "plan" -> screen = "ready"
+                        else -> {
+                            workout = if (sport == MotusSport.GYM)
+                                buildOfflineWorkout(profile, minutes, rest)
+                            else SportRoutines.create(sport, minutes, rest)
+                            MotusStore.saveWorkout(ctx, workout)
+                            generatedByAi = false
+                            screen = "plan"
+                        }
                     }
                 },
                 onPause = {
@@ -729,7 +736,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 LaunchedEffect(Unit) { screen = "home" }
             }
             "achievements" -> MotusEarnedAwardsGallery(onBack = { screen = "home" })
-            "gym" -> GymScreen(minutes, sport, onWeather = {
+            "gym" -> GymScreen(minutes, sport, startAtDuration = returnToDuration,
+                onWeather = {
                 weatherReturn = "gym"; screen = "weather"
             }, onMyRoutine = {
                 v6InitialPage = "routines"; v6Return = "gym"; screen = "v6"
@@ -738,7 +746,11 @@ private fun MotusApp(overlayReopenNonce: Int) {
             }, onMinutes = {
                 minutes = it; MotusStore.saveGymMinutes(ctx, it)
             }, error = error,
-                onBack = { screen = "home" }, onNext = {
+                onBack = {
+                    returnToDuration = false
+                    screen = "home"
+                }, onNext = {
+                    returnToDuration = false
                     if (sessionActive) {
                         screen = "session"
                     } else {
@@ -751,7 +763,10 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 })
             "weather" -> MotusClimaHoyScreen(onBack = { screen = weatherReturn })
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
-                onBack = { screen = "gym" }, onStart = { startSession() },
+                onBack = {
+                    returnToDuration = true
+                    screen = "gym"
+                }, onStart = { screen = "ready" },
                 onOwnRoutine = {
                     v6InitialPage = "routines"; v6Return = "plan"; screen = "v6"
                 },
@@ -772,6 +787,12 @@ private fun MotusApp(overlayReopenNonce: Int) {
                         MotusStore.saveWorkout(ctx, workout)
                     }
                 })
+            "ready" -> MotusReadyToTrainScreen(
+                sport = sport, minutes = minutes,
+                routine = workout,
+                onBack = { screen = "plan" },
+                onReady = { startSession() }
+            )
             "session" -> SessionScreen(
                 workout.getOrNull(sessionIndex)?.let {
                     it.copy(id = it.exerciseIdForSet(currentSet - 1))
@@ -863,7 +884,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 .navigationBarsPadding().padding(bottom = 8.dp)) {
                 BottomNavigation(
                     selected = when (screen) {
-                        "session", "plan", "gym", "weather", "v6" -> "gym"
+                        "session", "plan", "ready", "gym", "weather", "v6" -> "gym"
                         "gallery", "progress", "achievements" -> "progress"
                         "history" -> "history"
                         "settings", "motus_ai" -> "settings"
@@ -1371,14 +1392,16 @@ private fun HistoryScreen(onBack: () -> Unit, onGym: () -> Unit,
 }
 
 @Composable
-private fun GymScreen(minutes: Int, sport: MotusSport, onWeather: () -> Unit,
+private fun GymScreen(minutes: Int, sport: MotusSport,
+    startAtDuration: Boolean, onWeather: () -> Unit,
     onMyRoutine: () -> Unit,
     onSport: (MotusSport) -> Unit, onMinutes: (Int) -> Unit, error: String,
     onBack: () -> Unit, onNext: () -> Unit) {
     MotusTrainingDashboard(
         minutes, sport, onSport, onMinutes, error,
         onBack, onNext, onWeather, onMyRoutine,
-        tablet = LocalConfiguration.current.screenWidthDp >= 840
+        tablet = LocalConfiguration.current.screenWidthDp >= 840,
+        startAtDuration = startAtDuration
     )
 }
 

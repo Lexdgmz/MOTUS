@@ -1,4 +1,4 @@
-name: MOTUS 6.0.0 Alpha 6.4.1 - Evolution Dashboard
+name: MOTUS 6.0.0 Alpha 6.5 - Four Step Training Journey
 
 on:
   push:
@@ -61,7 +61,7 @@ jobs:
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-6.0.0-Alpha6.4.1-Android-APK
+          name: MOTUS-6.0.0-Alpha6.5-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -69,7 +69,7 @@ jobs:
       - name: Publicar APK del Galaxy Watch
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-6.0.0-Alpha6.4.1-WearOS-APK
+          name: MOTUS-6.0.0-Alpha6.5-WearOS-APK
           path: wear/build/outputs/apk/debug/wear-debug.apk
           if-no-files-found: error
           retention-days: 30
