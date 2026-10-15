@@ -129,6 +129,11 @@ class MainActivity : ComponentActivity() {
             MotusStore.saveOled(this, false)
             visualMigration.edit().putBoolean("applied", true).apply()
         }
+        val smartGlassMigration = getSharedPreferences("motus_theme_smartglass_v689", MODE_PRIVATE)
+        if (!smartGlassMigration.getBoolean("applied", false)) {
+            MotusStore.saveTheme(this, "smartglass")
+            smartGlassMigration.edit().putBoolean("applied", true).apply()
+        }
         MotusStyle.select(MotusStore.themeId(this))
         MotusStyle.setOled(MotusStore.oledEnabled(this))
         setContent {

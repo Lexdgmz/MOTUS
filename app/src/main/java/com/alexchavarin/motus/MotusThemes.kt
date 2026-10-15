@@ -31,6 +31,13 @@ data class MotusPalette(
 
 object MotusStyle {
     val themes = listOf(
+        MotusPalette("smartglass", "MOTUS SmartGlass", "Azul noche, acero y porcelana",
+            Color(0xFF0D1B34), Color(0xFF24446B), Color(0xFF0D1B34),
+            Color(0xFFB9C9D5), Color(0xFF587A98), Color(0xFFB9C9D5),
+            Color(0xFF587A98), Color(0xFFB9C9D5), Color(0xFF587A98),
+            Color(0xFFB9C9D5), text = Color(0xFFF1F0E9),
+            onLight = Color(0xFF0D1B34), glass = Color(0xFFF1F0E9),
+            glassEdge = Color(0xFFB9C9D5), glassText = Color(0xFFF1F0E9)),
         MotusPalette("viola", "Viola", "Orquídea, lavanda y rosa",
             Color(0xFF241334), Color(0xFF4E285E), Color(0xFF352045), Color(0xFFCB9DF0), Color(0xFFA46BE4), Color(0xFFEF9AC8), Color(0xFFB3D6F4), Color(0xFFF4BF85), Color(0xFF80D4B4), Color(0xFFF38DA0),
             text = Color(0xFFFFFFFF), onLight = Color(0xFF22152B),
@@ -68,7 +75,7 @@ object MotusStyle {
             text = Color(0xFFFFFFFF), onLight = Color(0xFF22152B),
             lightStatusIcons = false)
     )
-    private var selectedTheme by mutableStateOf(themes.first { it.id == "viola" })
+    private var selectedTheme by mutableStateOf(themes.first { it.id == "smartglass" })
     var oledEnabled by mutableStateOf(false)
         private set
 
@@ -79,6 +86,7 @@ object MotusStyle {
             val base = selectedTheme
             if (!oledEnabled) return base
             val accessibleAccent = when (base.id) {
+                "smartglass" -> Color(0xFFB9C9D5)
                 "viola" -> Color(0xFFD9B5FB)
                 "luigi" -> Color(0xFF91E3AD)
                 "sicily" -> Color(0xFFA1DBFF)
@@ -108,7 +116,7 @@ object MotusStyle {
             else -> id
         }
         selectedTheme = themes.firstOrNull { it.id == normalized }
-            ?: themes.first { it.id == "viola" }
+            ?: themes.first { it.id == "smartglass" }
     }
     fun setOled(enabled: Boolean) { oledEnabled = enabled }
 }
