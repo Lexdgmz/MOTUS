@@ -37,6 +37,7 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
     var healthGranted by remember { mutableStateOf(false) }
     var mediaGranted by remember { mutableStateOf(MotusMedia.granted(context)) }
+    var overlayGranted by remember { mutableStateOf(MotusFloatingWorkoutService.allowed(context)) }
     var locationGranted by remember { mutableStateOf(MotusGpsService.hasPermission(context)) }
     var sensorGranted by remember { mutableStateOf(
         Build.VERSION.SDK_INT < 29 || ContextCompat.checkSelfPermission(context,
@@ -57,6 +58,7 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
         while (true) {
             healthGranted = MotusHealth.available(context) && MotusHealth.granted(context)
             mediaGranted = MotusMedia.granted(context)
+            overlayGranted = MotusFloatingWorkoutService.allowed(context)
             locationGranted = MotusGpsService.hasPermission(context)
             sensorGranted = Build.VERSION.SDK_INT < 29 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) ==
@@ -68,14 +70,14 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
         }
     }
 
-    Column(Modifier.fillMaxSize().background(MotusVisual.SoftMist)
+    Column(Modifier.fillMaxSize().background(MotusStyle.current.top)
         .systemBarsPadding().verticalScroll(rememberScrollState())
         .padding(horizontal = 22.dp).padding(top = 18.dp, bottom = 36.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Configura MOTUS", fontSize = 30.sp, fontWeight = FontWeight.Bold,
-            color = MotusVisual.Ink)
+            color = MotusStyle.current.text)
         Text("Antes de comenzar, elige qué funciones autorizas. Puedes cambiarlo después en Ajustes.",
-            fontSize = 14.sp, color = MotusVisual.Graphite)
+            fontSize = 14.sp, color = MotusStyle.current.text.copy(alpha = .82f))
         PermissionRow("Actividad física", "Contar pasos con el sensor de tu dispositivo.",
             sensorGranted, MotusVisual.Orange) {
             if (Build.VERSION.SDK_INT >= 29)
@@ -99,6 +101,29 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
             mediaGranted, MotusVisual.Sleep) {
             MotusMedia.askAccess(context)
         }
+        PermissionRow(
+            "Cápsula flotante",
+            "Permite mostrar el temporizador de tu entrenamiento sobre otras apps. Android necesita una autorización especial.",
+            overlayGranted, MotusStyle.current.action
+        ) {
+            runCatching {
+                context.startActivity(MotusFloatingWorkoutService.permissionIntent(context))
+            }
+        }
+        val grantedCount = listOf(sensorGranted, locationGranted, noticeGranted,
+            healthGranted, mediaGranted, overlayGranted).count { it }
+        Text(
+            "Permisos habilitados: $grantedCount de 6",
+            color = MotusStyle.current.text,
+            fontSize = 14.sp, fontWeight = FontWeight.SemiBold
+        )
+        Text(
+            "Puedes activar aquí todos los accesos disponibles. Android pedirá " +
+                "confirmación por separado para Salud, Música y Cápsula flotante. " +
+                "Ningún permiso se concede automáticamente.",
+            color = MotusStyle.current.text.copy(alpha = .77f),
+            fontSize = 12.sp
+        )
         Spacer(Modifier.height(8.dp))
         Button(onClick = {
             val needed = buildList {
@@ -114,38 +139,40 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
             if (needed.isNotEmpty()) basicLauncher.launch(needed.toTypedArray()) else tick++
         }, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(26.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = MotusVisual.Orange)) {
-            Text("Solicitar permisos básicos", color = Color.White)
+            colors = ButtonDefaults.buttonColors(containerColor = MotusStyle.current.action)) {
+            Text("Solicitar permisos básicos", color = MotusStyle.current.onLight)
         }
         Button(onClick = onContinue, modifier = Modifier.fillMaxWidth().heightIn(min = 54.dp),
             shape = RoundedCornerShape(26.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = Color.White)) {
-            Text("Continuar a MOTUS", color = MotusVisual.Ink)
+            colors = ButtonDefaults.buttonColors(containerColor = MotusStyle.current.secondary)) {
+            Text("Continuar a MOTUS", color = MotusStyle.current.onLight)
         }
-        Text("MOTUS funciona sin autorizar GPS, Health Connect o música. Los permisos especiales " +
-            "se conceden por separado mediante sus pantallas del sistema.",
-            color = MotusVisual.Graphite, fontSize = 12.sp)
+        Text("Puedes continuar sin permisos opcionales. MOTUS solicitará nuevamente un acceso solo cuando actives una función que lo necesite.",
+            color = MotusStyle.current.text.copy(alpha = .76f), fontSize = 12.sp)
     }
 }
 
 @Composable
 private fun PermissionRow(title: String, detail: String, granted: Boolean, accent: Color,
     enabled: Boolean = true, onRequest: () -> Unit) {
-    Surface(shape = RoundedCornerShape(23.dp), color = Color.White,
+    Surface(shape = RoundedCornerShape(23.dp),
+        color = MotusStyle.current.middle,
+        border = androidx.compose.foundation.BorderStroke(1.dp,
+            MotusStyle.current.glassEdge.copy(alpha = .28f)),
         modifier = Modifier.fillMaxWidth()) {
         Row(Modifier.padding(15.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(10.dp).background(accent, RoundedCornerShape(8.dp)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, color = MotusVisual.Ink, fontSize = 16.sp,
+                Text(title, color = MotusStyle.current.text, fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold)
-                Text(detail, color = MotusVisual.Graphite, fontSize = 12.sp)
+                Text(detail, color = MotusStyle.current.text.copy(alpha = .79f), fontSize = 12.sp)
             }
             if (granted) Icon(Icons.Default.CheckCircle, contentDescription = "Concedido",
-                tint = MotusVisual.Nutrition)
+                tint = MotusStyle.current.action)
             else TextButton(onClick = onRequest, enabled = enabled) {
                 Text(if (enabled) "Permitir" else "No disponible",
-                    color = if (enabled) MotusVisual.Orange else MotusVisual.Muted,
+                    color = if (enabled) MotusStyle.current.action else MotusStyle.current.text.copy(alpha = .44f),
                     fontSize = 12.sp)
             }
         }
