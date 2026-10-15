@@ -844,6 +844,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             "progress" -> ProgressScreen(profile, version, onBack = { screen = "home" },
                 onGallery = { screen = "gallery" },
                 onGym = { screen = "gym" }, onHistory = { screen = "history" },
+                onAchievements = { screen = "achievements" },
                 onSettings = { screen = "settings" })
             "gallery" -> Box(Modifier.fillMaxSize()
                 .padding(bottom = if (phoneDock) 101.dp else 0.dp)) {
@@ -1498,8 +1499,9 @@ private fun DoneScreen(duration: Int, sport: MotusSport, profile: FitnessProfile
 @Composable
 private fun ProgressScreen(profile: FitnessProfile, version: Int, onBack: () -> Unit,
     onGallery: () -> Unit, onGym: () -> Unit, onHistory: () -> Unit,
-    onSettings: () -> Unit) {
-    MotusProgressDashboard(profile, onGallery = onGallery, onHistory = onHistory)
+    onAchievements: () -> Unit, onSettings: () -> Unit) {
+    MotusEvolutionV2(profile, onGallery = onGallery, onHistory = onHistory,
+        onAchievements = onAchievements)
 }
 
 @Composable
