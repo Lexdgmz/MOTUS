@@ -153,8 +153,12 @@ class MainActivity : ComponentActivity() {
                 primary = colors.action, secondary = colors.secondary,
                 background = colors.middle, surface = colors.glass,
                 onSurface = colors.text, onBackground = colors.text)
-            else darkColorScheme(primary = colors.action, secondary = colors.info,
-                background = colors.middle, surface = colors.middle, onSurface = colors.text)
+            else darkColorScheme(
+                primary = colors.action, onPrimary = colors.onLight,
+                secondary = colors.secondary, onSecondary = colors.onLight,
+                background = colors.middle, onBackground = colors.text,
+                surface = colors.middle, onSurface = colors.text
+            )
             MaterialTheme(colorScheme = scheme) { MotusApp(overlayReopenNonce) }
         }
     }
@@ -203,7 +207,7 @@ fun Glass(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> 
 @Composable
 private fun MotusButton(title: String, modifier: Modifier = Modifier,
     color: Color = MotusStyle.current.action,
-    foreground: Color = Color.White, enabled: Boolean = true, onClick: () -> Unit) {
+    foreground: Color = MotusStyle.current.onLight, enabled: Boolean = true, onClick: () -> Unit) {
     val haptic = rememberMotusHaptic()
     val press = remember { MutableInteractionSource() }
     val pushed by press.collectIsPressedAsState()
@@ -313,6 +317,16 @@ private fun MotusApp(overlayReopenNonce: Int) {
     var v6InitialPage by rememberSaveable { mutableStateOf("routines") }
     val permissionsPrefs = remember(ctx) { ctx.getSharedPreferences("motus_permissions_guide", Context.MODE_PRIVATE) }
     var permissionsReturn by rememberSaveable { mutableStateOf("") }
+    // Existing beta testers get a one-time review of the expanded permission
+    // guide. Never interrupt a restored active workout with onboarding.
+    LaunchedEffect(Unit) {
+        if (restoredSession == null && screen == "home" &&
+            permissionsPrefs.getBoolean("completed", false) &&
+            !permissionsPrefs.getBoolean("beta11_reviewed", false)) {
+            permissionsReturn = "home"
+            screen = "permissions"
+        }
+    }
     var weatherReturn by rememberSaveable { mutableStateOf("gym") }
     LaunchedEffect(overlayReopenNonce) {
         val activity = ctx as? android.app.Activity ?: return@LaunchedEffect
@@ -788,11 +802,15 @@ private fun MotusApp(overlayReopenNonce: Int) {
         } else when (visibleScreen) {
             "welcome" -> LiquidEntranceScreen(name = profile.name) {
                 // Sicily welcome runs five seconds before permission setup or Home.
-                screen = if (!permissionsPrefs.getBoolean("completed", false)) "permissions"
+                screen = if (!permissionsPrefs.getBoolean("completed", false) ||
+                    !permissionsPrefs.getBoolean("beta11_reviewed", false)) "permissions"
                     else if (MotusStore.hasProfile(ctx)) "home" else "profile"
             }
             "permissions" -> MotusPermissionsScreen {
-                permissionsPrefs.edit().putBoolean("completed", true).apply()
+                permissionsPrefs.edit()
+                    .putBoolean("completed", true)
+                    .putBoolean("beta11_reviewed", true)
+                    .apply()
                 screen = permissionsReturn.ifBlank {
                     if (MotusStore.hasProfile(ctx)) "home" else "profile"
                 }
