@@ -114,13 +114,6 @@ internal fun MotusGlassLabScreen(
         }
 
 
-        Text(
-            "El patrón de diagnóstico se dibuja ahora en la capa raíz que " +
-                "captura el fondo, no dentro de esta pantalla animada.",
-            color = pal.text.copy(alpha = .65f),
-            fontSize = 11.sp, lineHeight = 16.sp
-        )
-
     }
 }
 
