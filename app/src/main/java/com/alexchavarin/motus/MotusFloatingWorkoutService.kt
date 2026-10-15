@@ -114,7 +114,7 @@ class MotusFloatingWorkoutService : Service() {
         }, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
 
     private fun notification(): Notification = Notification.Builder(this, CHANNEL)
-        .setSmallIcon(android.R.drawable.ic_media_play)
+        .setSmallIcon(R.drawable.ic_motus_notification)
         .setContentTitle("MOTUS · Entrenamiento activo")
         .setContentText("Toca para volver al entrenamiento")
         .setContentIntent(pendingOpen())
