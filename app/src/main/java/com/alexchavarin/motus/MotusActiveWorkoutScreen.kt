@@ -557,29 +557,67 @@ fun MotusActiveWorkoutScreen(
                 }
             }
 
-            // Optical floating controls: the photograph remains visible below.
-            // No rectangular dark footer, matching the floating glass reference.
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.fillMaxWidth()
-                    .padding(horizontal = if (narrow) 15.dp else 19.dp)
-                    .padding(top = 14.dp, bottom = 12.dp)
-                    .navigationBarsPadding(),
-                    verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                    Row(Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // One floating SmartGlass dock, not an opaque footer.
+            // The screen already uses systemBarsPadding(), so applying
+            // navigationBarsPadding() a second time created the empty strip
+            // beneath the buttons on phones with gesture navigation.
+            Box(
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = if (narrow) 12.dp else 18.dp)
+                    .padding(top = 4.dp, bottom = 10.dp)
+            ) {
+                val dockShape = RoundedCornerShape(29.dp)
+                Column(
+                    modifier = Modifier.fillMaxWidth()
+                        .workoutSmartGlass(
+                            workoutBackdrop, workoutGlassPalette,
+                            dockShape, smartGlassAvailable
+                        )
+                        .clip(dockShape)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color(0xFF17352F).copy(alpha = .23f),
+                                    Color(0xFF0C2025).copy(alpha = .37f)
+                                )
+                            )
+                        )
+                        .border(
+                            BorderStroke(
+                                1.dp,
+                                Brush.linearGradient(
+                                    listOf(
+                                        RoseWhite.copy(alpha = .65f),
+                                        RoseWhite.copy(alpha = .22f),
+                                        RoseWhite.copy(alpha = .49f)
+                                    )
+                                )
+                            ),
+                            dockShape
+                        )
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(9.dp)
+                    ) {
                         if (awaitingContinue) {
                             Surface(
-                                modifier = Modifier.weight(1f).heightIn(min = 53.dp)
-                                    .workoutSmartGlass(workoutBackdrop, workoutGlassPalette,
-                                        RoundedCornerShape(19.dp), smartGlassAvailable),
-                                color = RoseGlass,
-                                shape = RoundedCornerShape(19.dp),
-                                border = BorderStroke(1.dp, RoseEdge)
+                                modifier = Modifier.weight(1f).heightIn(min = 56.dp),
+                                shape = RoundedCornerShape(21.dp),
+                                color = RoseWhite.copy(alpha = .10f),
+                                border = BorderStroke(
+                                    1.dp, RoseWhite.copy(alpha = .22f)
+                                )
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text("En espera", fontSize = 13.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = RoseWhite.copy(alpha = .9f))
+                                    Text(
+                                        "En espera",
+                                        color = RoseWhite.copy(alpha = .9f),
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium
+                                    )
                                 }
                             }
                         } else {
@@ -587,10 +625,8 @@ fun MotusActiveWorkoutScreen(
                                 label = if (running) "Pausar" else "Continuar",
                                 icon = if (running) Icons.Rounded.Pause
                                     else Icons.Rounded.PlayArrow,
-                                primary = false, modifier = Modifier.weight(1f),
-                                backdrop = workoutBackdrop,
-                                palette = workoutGlassPalette,
-                                reactive = smartGlassAvailable
+                                primary = false,
+                                modifier = Modifier.weight(1f)
                             ) {
                                 haptic(MotusHapticEvent.CONFIRM)
                                 onPause()
@@ -602,51 +638,60 @@ fun MotusActiveWorkoutScreen(
                                 else if (resting) "Saltar descanso"
                                 else "Completar serie",
                             icon = Icons.Rounded.ArrowForward,
-                            primary = true, modifier = Modifier.weight(1.38f),
-                            backdrop = workoutBackdrop,
-                            palette = workoutGlassPalette,
-                            reactive = smartGlassAvailable
+                            primary = true,
+                            modifier = Modifier.weight(1.38f)
                         ) {
                             haptic(MotusHapticEvent.CONFIRM)
                             onSkip()
                         }
                     }
-                    Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp)
-                            .workoutSmartGlass(workoutBackdrop, workoutGlassPalette,
-                                RoundedCornerShape(30.dp), smartGlassAvailable),
-                        shape = RoundedCornerShape(30.dp),
-                        color = Color(0xFFE5F1FC).copy(alpha = .18f),
-                        border = BorderStroke(1.3.dp, Brush.linearGradient(listOf(
-                            RoseWhite.copy(alpha = .97f),
-                            RoseWhite.copy(alpha = .37f),
-                            RoseWhite.copy(alpha = .82f)
-                        ))),
-                        shadowElevation = 7.dp
+
+                    // Quiet utilities share the same optical surface.
+                    // Three 56dp touch targets replace the heavy bordered pill.
+                    val utilityShape = RoundedCornerShape(19.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth()
+                            .clip(utilityShape)
+                            .background(RoseWhite.copy(alpha = .075f))
+                            .border(
+                                0.8.dp, RoseWhite.copy(alpha = .18f),
+                                utilityShape
+                            )
+                            .padding(horizontal = 2.dp, vertical = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically) {
                         if (!resting && !sport.trackingOnly) {
-                            MotusQuietAction("Saltar", Icons.Rounded.SkipNext) {
+                            MotusQuietAction(
+                                "Saltar", Icons.Rounded.SkipNext,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 haptic(MotusHapticEvent.SELECT)
                                 onSkipExercise()
                             }
                         } else {
-                            MotusQuietAction("Detalles", Icons.Rounded.Info) {
+                            MotusQuietAction(
+                                "Detalles", Icons.Rounded.Info,
+                                modifier = Modifier.weight(1f)
+                            ) {
                                 detailsOpen = !detailsOpen
                                 haptic(MotusHapticEvent.TICK)
                             }
                         }
-                        MotusQuietAction("Música", Icons.Rounded.MusicNote) {
+                        MotusQuietAction(
+                            "Música", Icons.Rounded.MusicNote,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             musicOpen = !musicOpen
                             haptic(MotusHapticEvent.TICK)
                         }
-                        MotusQuietAction("Eliminar", Icons.Rounded.DeleteOutline) {
+                        MotusQuietAction(
+                            "Eliminar", Icons.Rounded.DeleteOutline,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             haptic(MotusHapticEvent.DESTRUCTIVE)
                             onCancel()
                         }
-                    }
                     }
                 }
             }
@@ -682,53 +727,74 @@ private fun MotusCompactMetric(
 
 @Composable
 private fun MotusPremiumAction(
-    label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    primary: Boolean, modifier: Modifier,
-    backdrop: LayerBackdrop, palette: MotusPalette, reactive: Boolean,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    primary: Boolean,
+    modifier: Modifier,
     onClick: () -> Unit
 ) {
-    val color = if (primary) RosePlum else RoseWhite
-    Surface(onClick = onClick,
-        modifier = modifier.heightIn(min = 58.dp)
-            .workoutSmartGlass(backdrop, palette,
-                RoundedCornerShape(24.dp), reactive),
-        shape = RoundedCornerShape(24.dp),
-        color = if (primary) RoseWhite.copy(alpha = .96f)
-            else Color(0xFFE5F3FF).copy(alpha = .22f),
-        border = BorderStroke(1.3.dp, Brush.linearGradient(listOf(
-            RoseWhite.copy(alpha = .96f),
-            RoseWhite.copy(alpha = if (primary) .84f else .33f),
-            RoseWhite.copy(alpha = .82f)
-        ))),
-        shadowElevation = if (primary) 5.dp else 7.dp
+    val shape = RoundedCornerShape(21.dp)
+    val foreground = if (primary) RosePlum else RoseWhite
+    Surface(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 56.dp),
+        shape = shape,
+        // Only the surrounding dock samples the photograph. Refracting
+        // each child a second time caused doubled edges and visual seams.
+        color = if (primary) RoseWhite.copy(alpha = .97f)
+            else RoseWhite.copy(alpha = .10f),
+        border = BorderStroke(
+            1.dp, if (primary) RoseWhite.copy(alpha = .93f)
+                else RoseWhite.copy(alpha = .25f)
+        ),
+        shadowElevation = if (primary) 2.dp else 0.dp
     ) {
-        Row(Modifier.padding(horizontal = 9.dp, vertical = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center) {
+        Row(
+            Modifier.padding(horizontal = 9.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Icon(icon, contentDescription = null,
-                tint = color, modifier = Modifier.size(21.dp))
+                tint = foreground, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, color = color,
-                fontSize = 12.sp, maxLines = 2,
-                lineHeight = 14.sp, fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center)
+            Text(
+                label, color = foreground, fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 2, lineHeight = 14.sp
+            )
         }
     }
 }
 
 @Composable
 private fun MotusQuietAction(
-    label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    TextButton(onClick = onClick,
-        contentPadding = PaddingValues(horizontal = 7.dp, vertical = 9.dp)) {
-        Icon(icon, contentDescription = null,
-            tint = RoseWhite.copy(alpha = .83f),
-            modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(5.dp))
-        Text(label, color = RoseWhite.copy(alpha = .83f),
-            fontSize = 11.sp)
+    TextButton(
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 56.dp),
+        contentPadding = PaddingValues(horizontal = 2.dp, vertical = 5.dp)
+    ) {
+        Column(
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            Icon(
+                icon, contentDescription = null,
+                tint = RoseWhite.copy(alpha = .92f),
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                label, color = RoseWhite.copy(alpha = .95f),
+                fontSize = 11.sp, fontWeight = FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
