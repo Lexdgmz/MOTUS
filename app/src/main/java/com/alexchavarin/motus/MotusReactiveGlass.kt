@@ -69,8 +69,11 @@ internal fun Modifier.motusReactiveGlass(
             if (labSampleYOffsetDp == 0f) {
                 drawBackdrop()
             } else {
+                // Resolve Density while DrawScope is the implicit receiver,
+                // before entering the nested DrawTransform scope.
+                val verticalShiftPx = labSampleYOffsetDp.dp.toPx()
                 withTransform({
-                    translate(0f, labSampleYOffsetDp.dp.toPx())
+                    translate(0f, verticalShiftPx)
                 }) {
                     drawBackdrop()
                 }
