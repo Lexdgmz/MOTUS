@@ -246,6 +246,7 @@ private fun MotusHomeQuickAccess(
     onWeather: () -> Unit,
     onWater: () -> Unit,
     onSupplements: () -> Unit,
+    onCycle: () -> Unit,
     onGallery: () -> Unit,
     onAchievements: () -> Unit,
     onUpcoming: (String) -> Unit
@@ -253,9 +254,9 @@ private fun MotusHomeQuickAccess(
     val haptic = rememberMotusHaptic()
     val modules = listOf(
         MotusHomeQuick("Clima", Icons.Rounded.WbSunny, HomeGreen),
-        MotusHomeQuick("Agua bebida", Icons.Rounded.WaterDrop, HomeYellow),
-        MotusHomeQuick("Suplementos", Icons.Rounded.Medication, HomeOrange),
-        MotusHomeQuick("Ciclo", Icons.Rounded.Opacity, HomeRed),
+        MotusHomeQuick("Agua bebida", Icons.Rounded.WaterDrop, MotusSicily.Sky),
+        MotusHomeQuick("Suplementos", Icons.Rounded.Medication, MotusSicily.Deep),
+        MotusHomeQuick("Ciclo", Icons.Rounded.Opacity, MotusSicily.Cream),
         MotusHomeQuick("Galería de progreso", Icons.Rounded.Collections, HomePurple),
         MotusHomeQuick("Logros", Icons.Rounded.EmojiEvents, HomeBlue)
     )
@@ -268,6 +269,7 @@ private fun MotusHomeQuickAccess(
                 0 -> onWeather
                 1 -> onWater
                 2 -> onSupplements
+                3 -> onCycle
                 4 -> onGallery
                 5 -> onAchievements
                 else -> ({ onUpcoming(item.title) })
@@ -285,7 +287,7 @@ private fun MotusHomeQuickAccess(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(item.icon,
                         contentDescription = item.title,
-                        tint = if (index == 1) HomeInk else Color.White,
+                        tint = if (index == 1 || index == 3) HomeInk else Color.White,
                         modifier = Modifier.fillMaxSize(.48f)
                     )
                 }
@@ -324,6 +326,7 @@ fun MotusHomePhaseA(
     var dialog by remember { mutableStateOf<String?>(null) }
     var showWaterTracker by remember { mutableStateOf(false) }
     var showSupplementTracker by remember { mutableStateOf(false) }
+    var showCycleTracker by remember { mutableStateOf(false) }
     var wellnessRevision by remember { mutableIntStateOf(0) }
     val userName = profile.name.ifBlank { "de MOTUS" }
     val dateLabel = remember {
@@ -421,6 +424,7 @@ fun MotusHomePhaseA(
                     onWeather = onWeather,
                     onWater = { showWaterTracker = true },
                     onSupplements = { showSupplementTracker = true },
+                    onCycle = { showCycleTracker = true },
                     onGallery = onGallery,
                     onAchievements = onProfile,
                     onUpcoming = { dialog = it }
@@ -448,6 +452,12 @@ fun MotusHomePhaseA(
                 wellnessRevision++
             })
         }
+        if (showCycleTracker) {
+            MotusCycleTrackerSheet(onDismiss = {
+                showCycleTracker = false
+                wellnessRevision++
+            })
+        }
         dialog?.let { title ->
             val body = when (title) {
                 "Ritmo cardíaco" -> if (dailyHeart.count > 0)
@@ -462,10 +472,7 @@ fun MotusHomePhaseA(
                     "Conecta Health Connect o concede acceso al sensor de pasos.")
                 "Calorías" -> "Estimación acumulada de las sesiones registradas. " +
                     "No es una medición directa; las sesiones antiguas pueden no tener estimación."
-                "Ciclo" ->
-                    "Este acceso ya tiene su lugar en Inicio. " +
-                    "Su registro y almacenamiento se incorporarán en la Fase B. " +
-                    "Todavía no se guardan datos en este módulo."
+                "Ciclo" -> "Registra tu información desde el apartado Mi periodo."
                 else -> "Función disponible en una fase posterior."
             }
             AlertDialog(

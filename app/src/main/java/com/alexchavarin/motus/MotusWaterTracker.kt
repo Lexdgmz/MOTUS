@@ -38,11 +38,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Date
 import java.util.Locale
 
-private val WaterYellow = Color(0xFFFFB900)
-private val WaterInk = Color(0xFF191B27)
-private val WaterBlue = Color(0xFF009CDF)
-private val WaterSurface = Color(0xFFFBFBFD)
-private val WaterMuted = Color(0xFF677085)
+private val WaterYellow = MotusSicily.Gold
+private val WaterInk = MotusSicily.Ink
+private val WaterBlue = MotusSicily.Deep
+private val WaterSurface = MotusSicily.Mist
+private val WaterMuted = MotusSicily.Slate
 private val WaterLocale = Locale("es", "MX")
 
 internal data class MotusWaterEntry(val ml: Int, val recordedAt: Long)
@@ -171,12 +171,13 @@ fun MotusWaterTrackerSheet(onDismiss: () -> Unit) {
 
         MotusWellnessSectionTitle("Añadir agua", "REGISTRO RÁPIDO")
         Row(Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(150, 250, 500).forEach { ml ->
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf(100, 250, 500, 1000).forEach { ml ->
+                val highlighted = ml == 250
                 MotusWellnessAction(
-                    label = "+" + ml.toString() + " ml",
-                    accent = if (ml == 250) WaterYellow else WaterBlue,
-                    foreground = if (ml == 250) WaterInk else Color.White,
+                    label = if (ml == 1000) "+1 L" else "+${ml} ml",
+                    accent = if (highlighted) WaterYellow else WaterBlue,
+                    foreground = if (highlighted) WaterInk else Color.White,
                     modifier = Modifier.weight(1f)
                 ) { addWater(ml) }
             }

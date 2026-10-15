@@ -37,9 +37,9 @@ import java.util.Date
 import java.util.Locale
 import java.util.UUID
 
-private val SupplementOrange = Color(0xFFF78200)
-private val SupplementInk = Color(0xFF181927)
-private val SupplementMuted = Color(0xFF687184)
+private val SupplementOrange = MotusSicily.Deep
+private val SupplementInk = MotusSicily.Ink
+private val SupplementMuted = MotusSicily.Slate
 private val SupplementGreen = Color(0xFF248956)
 private val SupplementLocale = Locale("es", "MX")
 
@@ -215,7 +215,7 @@ fun MotusSupplementTrackerSheet(onDismiss: () -> Unit) {
             .replaceFirstChar { it.uppercase(SupplementLocale) },
         symbol = Icons.Rounded.Medication,
         accent = SupplementOrange,
-        secondary = Color(0xFFFFB900),
+        secondary = MotusSicily.Gold,
         onDismiss = onDismiss
     ) {
         MotusWellnessHero(

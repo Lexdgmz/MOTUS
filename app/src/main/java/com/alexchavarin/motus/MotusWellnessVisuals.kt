@@ -46,8 +46,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = Color(0xFF111A2C)
-private val White = Color(0xFFFDFEFF)
+private val Ink = MotusSicily.Ink
+private val White = Color.White
 
 /**
  * Shared MOTUS wellbeing visual language. On-screen light blooms are painted
@@ -62,12 +62,12 @@ private fun WellnessAmbient(accent: Color, secondary: Color) {
         animationSpec = infiniteRepeatable(tween(13000), RepeatMode.Reverse),
         label = "Deriva ambiental")
     Canvas(Modifier.fillMaxSize()) {
-        drawRect(Color(0xFFF7FAFD))
+        drawRect(MotusSicily.Mist)
         val r = size.width * .9f
         val blooms = listOf(
             Triple(accent, Offset(size.width * (.82f + drift), size.height * .15f), .20f),
             Triple(secondary, Offset(size.width * (.07f - drift), size.height * .40f), .15f),
-            Triple(Color(0xFF973999), Offset(size.width * (.76f - drift), size.height * .92f), .10f)
+            Triple(MotusSicily.Cream, Offset(size.width * (.76f - drift), size.height * .92f), .20f)
         )
         blooms.forEach { (color, center, alpha) ->
             drawCircle(
@@ -210,9 +210,9 @@ fun MotusWellnessHero(
         Canvas(Modifier.fillMaxSize()) {
             drawRect(
                 Brush.verticalGradient(listOf(
-                    Color(0xFF07162B),
-                    Color(0xFF123550),
-                    Color(0xFF07182E)
+                    Color(0xFF0E2547),
+                    MotusSicily.Deep,
+                    Color(0xFF0D2140)
                 ))
             )
             // The image itself is the source art supplied by the user:
@@ -319,7 +319,7 @@ fun MotusWellnessGlassCard(content: @Composable ColumnScope.() -> Unit) {
             .clip(shape)
             .background(Brush.verticalGradient(listOf(
                 Color.White.copy(alpha = .55f),
-                Color(0xFFF9FCFF).copy(alpha = .32f)
+                MotusSicily.Mist.copy(alpha = .45f)
             )))
             .border(BorderStroke(1.dp, Color.White.copy(alpha = .88f)), shape)
             .padding(17.dp),
