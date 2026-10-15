@@ -114,7 +114,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        if (intent.action == MotusFloatingWorkoutService.OPEN)
+        if (intent.action == MotusFloatingWorkoutService.OPEN ||
+            intent.getBooleanExtra("motus_open_weather", false))
             overlayReopenNonce++
     }
 
@@ -292,6 +293,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
             if (restoredSession != null &&
                 (ctx as? android.app.Activity)?.intent?.action ==
                     MotusFloatingWorkoutService.OPEN) "session"
+            else if ((ctx as? android.app.Activity)?.intent?.getBooleanExtra(
+                    "motus_open_weather", false) == true && MotusStore.hasProfile(ctx))
+                "weather"
             else if (restoredSession != null) "home" else "welcome"
         )
     }
@@ -301,6 +305,15 @@ private fun MotusApp(overlayReopenNonce: Int) {
     val permissionsPrefs = remember(ctx) { ctx.getSharedPreferences("motus_permissions_guide", Context.MODE_PRIVATE) }
     var permissionsReturn by rememberSaveable { mutableStateOf("") }
     var weatherReturn by rememberSaveable { mutableStateOf("gym") }
+    LaunchedEffect(overlayReopenNonce) {
+        val activity = ctx as? android.app.Activity ?: return@LaunchedEffect
+        if (activity.intent?.getBooleanExtra("motus_open_weather", false) == true &&
+            MotusStore.hasProfile(ctx)) {
+            weatherReturn = "home"
+            screen = "weather"
+            activity.intent?.removeExtra("motus_open_weather")
+        }
+    }
     // Back from routine review resumes the duration selector with the same values.
     var returnToDuration by rememberSaveable { mutableStateOf(false) }
     // Glass diagnostics are explicitly scoped to the laboratory screen.
