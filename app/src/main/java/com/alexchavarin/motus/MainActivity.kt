@@ -630,9 +630,28 @@ private fun MotusApp(overlayReopenNonce: Int) {
     // Capture ONLY the scene under the dock, not the dock itself.
     // The opaque foundation ensures text and unpainted regions also
     // blur correctly, rather than punching sharp holes in the material.
-    val captureColor = MotusStyle.current.top
-    val capturePaint: ContentDrawScope.() -> Unit = remember(captureColor) {
-        { drawRect(captureColor); drawContent() }
+    val capturePalette = MotusStyle.current
+    // Record the same ambient canvas that MOTUS actually displays. Filling
+    // transparent portions with a single solid swatch made the old glass look
+    // white and stationary whenever there was no card directly beneath it.
+    val capturePaint: ContentDrawScope.() -> Unit = remember(
+        capturePalette.top, capturePalette.middle, capturePalette.bottom,
+        capturePalette.lightStatusIcons
+    ) {
+        {
+            drawRect(
+                if (capturePalette.lightStatusIcons) {
+                    Brush.verticalGradient(listOf(
+                        Color(0xFFFFFFFF), Color(0xFFF7F8FA), Color(0xFFF5F6F9)
+                    ))
+                } else {
+                    Brush.verticalGradient(listOf(
+                        capturePalette.top, capturePalette.middle, capturePalette.bottom
+                    ))
+                }
+            )
+            drawContent()
+        }
     }
     val glassPageBackdrop = rememberLayerBackdrop(onDraw = capturePaint)
     val glassAvailable = phoneDock && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S

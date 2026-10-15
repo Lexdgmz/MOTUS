@@ -27,10 +27,10 @@ internal fun Modifier.motusReactiveGlass(
     backdrop: LayerBackdrop?,
     shape: Shape,
     palette: MotusPalette,
-    tintAlpha: Float = if (palette.lightStatusIcons) .67f else .44f,
-    blurRadius: Dp = 13.dp,
-    lensHeight: Dp = 12.dp,
-    lensAmount: Dp = 16.dp,
+    tintAlpha: Float = if (palette.lightStatusIcons) .34f else .32f,
+    blurRadius: Dp = 8.dp,
+    lensHeight: Dp = 21.dp,
+    lensAmount: Dp = 27.dp,
     chromaticAberration: Boolean = false
 ): Modifier {
     if (backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
@@ -45,13 +45,13 @@ internal fun Modifier.motusReactiveGlass(
                     chromaticAberration = chromaticAberration)
             }
         },
-        highlight = { Highlight.Plain.copy(alpha = .67f) },
+        highlight = { Highlight.Plain.copy(alpha = .86f) },
         shadow = null,
         onDrawSurface = {
             // Keep the pearl body noticeably opaque while preserving
             // legible movement and color from the actual content underneath.
             drawRect(palette.glass.copy(alpha = tintAlpha))
-            drawRect(palette.glow.copy(alpha = .06f))
+            drawRect(palette.glow.copy(alpha = .025f))
         }
     )
 }

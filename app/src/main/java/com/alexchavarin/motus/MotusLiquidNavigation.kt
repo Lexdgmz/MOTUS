@@ -101,10 +101,10 @@ fun MotusLiquidNavigation(
                             backdrop = backdrop,
                             shape = glassShape,
                             palette = palette,
-                            tintAlpha = if (light) .66f else .47f,
-                            blurRadius = 12.dp,
-                            lensHeight = 15.dp,
-                            lensAmount = 18.dp
+                            tintAlpha = if (light) .34f else .32f,
+                            blurRadius = 8.dp,
+                            lensHeight = 21.dp,
+                            lensAmount = 27.dp
                         )
                     } else {
                         // Android 8-11 and no-recording views keep our existing
@@ -142,10 +142,10 @@ fun MotusLiquidNavigation(
                                 backdrop = backdrop,
                                 shape = lensShape,
                                 palette = palette,
-                                tintAlpha = .24f,
-                                blurRadius = 4.dp,
-                                lensHeight = 11.dp,
-                                lensAmount = 13.dp,
+                                tintAlpha = .15f,
+                                blurRadius = 3.dp,
+                                lensHeight = 16.dp,
+                                lensAmount = 22.dp,
                                 chromaticAberration = true
                             )
                         } else {
@@ -156,8 +156,9 @@ fun MotusLiquidNavigation(
                             )))
                         }
                     )
-                    // A tiny accent overlay keeps the selected tab visible.
-                    .background(color.copy(alpha = if (reactive) .09f else .02f))
+                    // Accent remains extremely faint so actual background movement
+                    // is not buried beneath a solid selection pill.
+                    .background(color.copy(alpha = if (reactive) .055f else .02f))
                     .border(
                         BorderStroke(1.dp, Brush.linearGradient(listOf(
                             Color.White.copy(alpha = .97f),
