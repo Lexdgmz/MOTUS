@@ -196,33 +196,36 @@ private fun MotusButton(title: String, modifier: Modifier = Modifier,
     color: Color = MotusStyle.current.action,
     foreground: Color = Color.White, enabled: Boolean = true, onClick: () -> Unit) {
     val haptic = rememberMotusHaptic()
-    val press = remember { MutableInteractionSource() }
-    val pushed by press.collectIsPressedAsState()
-    val squish by animateFloatAsState(if (pushed) .935f else 1f,
-        spring(dampingRatio = .47f, stiffness = 420f), label = "liquid button bounce")
-    Button(onClick = {
-        haptic(MotusHapticEvent.CONFIRM); onClick()
-    }, enabled = enabled, interactionSource = press,
-        modifier = modifier.heightIn(min = 54.dp).graphicsLayer {
-            scaleX = squish; scaleY = 1f - (1f - squish) * .65f
-        }, shape = RoundedCornerShape(100.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = color, contentColor = foreground,
-            disabledContainerColor = MotusStyle.current.glass.copy(alpha = .3f), disabledContentColor = WHITE)) {
-        Text(title, modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center,
+    MotusTintedGlassButton(
+        onClick = { haptic(MotusHapticEvent.CONFIRM); onClick() },
+        tint = color, enabled = enabled,
+        // Ordinary controls use the inexpensive material, while the
+        // three training hero actions opt into one actual backdrop sample.
+        sampleBackdrop = false,
+        shape = RoundedCornerShape(100.dp),
+        modifier = modifier.heightIn(min = 54.dp)
+    ) {
+        Text(title, modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center, color = foreground,
             fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 19.sp)
     }
 }
 
 @Composable
 private fun ChoiceChip(text: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(shape = RoundedCornerShape(100.dp),
-        color = if (selected) MotusStyle.current.action.copy(alpha = .12f)
-            else if (MotusStyle.current.lightStatusIcons) Color.White else WHITE.copy(alpha = .16f),
-        border = BorderStroke(1.dp, WHITE.copy(alpha = .38f)),
-        modifier = Modifier.liquidClickable(onClick)) {
+    val palette = MotusStyle.current
+    val shape = RoundedCornerShape(100.dp)
+    Surface(
+        shape = shape, color = Color.Transparent,
+        modifier = Modifier.motusTintedGlass(
+            tint = if (selected) palette.action else palette.glassEdge,
+            shape = shape, intensity = if (selected) .73f else .32f
+        ).liquidClickable(onClick)
+    ) {
         Text(text, Modifier.padding(horizontal = 15.dp, vertical = 11.dp),
-            color = if (selected) MotusStyle.current.action else WHITE, fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
+            color = if (selected) palette.text else palette.text.copy(alpha = .81f),
+            fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold
+                else FontWeight.Normal)
     }
 }
 
@@ -678,7 +681,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
     val glassAvailable = phoneDock && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
     MotusBackdrop {
-        Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
+        Box(Modifier.fillMaxSize()
+            .then(if (glassCurtain.value > .01f)
+                Modifier.blur((glassCurtain.value * 28f).dp) else Modifier)) {
         val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&
             screen !in listOf("welcome", "permissions", "profile")
         // Capture an entire root scene that includes the app page AND
@@ -720,6 +725,13 @@ private fun MotusApp(overlayReopenNonce: Int) {
             },
             label = "Cambio suave de pantalla"
         ) { visibleScreen ->
+        // Share a single recorded backdrop rather than acquiring new
+        // graphics layers for individual interactive controls.
+        CompositionLocalProvider(
+            LocalMotusGlassBackdrop provides
+                if (glassAvailable && visibleScreen != "glasslab")
+                    glassPageBackdrop else null
+        ) {
         if (coverExternal && visibleScreen in setOf(
                 "home", "gym", "session", "progress", "history", "settings", "weather", "plan", "ready", "done"
             )) {
@@ -988,8 +1000,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
             "history" -> HistoryScreen(onBack = { screen = "home" },
                 onGym = { screen = "gym" }, onProgress = { screen = "progress" },
                 onSettings = { screen = "settings" })
-        }
-        }
+        } // screen dispatch
+        } // CompositionLocalProvider
+        } // AnimatedContent
         } // Row: animated app screens
         if (screen == "glasslab") {
             // The test texture is part of the recorded ROOT scene, not a

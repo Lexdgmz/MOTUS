@@ -1,4 +1,4 @@
-name: MOTUS 6.0.0 Alpha 6.8.0 - Sync ClimaHoy Source
+name: MOTUS 6.0.0 Alpha 6.8.1 - Tinted Glass Controls and Performance
 
 on:
   push:
@@ -61,7 +61,7 @@ jobs:
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-6.0.0-Alpha6.8.0-ClimaHoy-Android-APK
+          name: MOTUS-6.0.0-Alpha6.8.1-GlassControls-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
@@ -69,7 +69,7 @@ jobs:
       - name: Publicar APK del Galaxy Watch
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-6.0.0-Alpha6.8.0-ClimaHoy-WearOS-APK
+          name: MOTUS-6.0.0-Alpha6.8.1-GlassControls-WearOS-APK
           path: wear/build/outputs/apk/debug/wear-debug.apk
           if-no-files-found: error
           retention-days: 30

@@ -67,6 +67,12 @@ fun MotusLiquidNavigation(
     val palette = MotusStyle.current
     val light = palette.lightStatusIcons
     val reactive = backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // Real refraction remains on the entire capsule. A second refraction
+    // shader on the moving tab made each frame unnecessarily expensive.
+    // Keep both independent layers only inside the opt-in diagnostics.
+    val diagnostics = labRefractionStrength != null ||
+        labOpacityStrength != null || glassLabMode != "lens" ||
+        labSampleYOffsetDp != 0f
     val liveRefraction = labRefractionStrength?.coerceIn(0f, 1f)
     val liveOpacity = labOpacityStrength?.coerceIn(0f, 1f)
     val dockRefractionHeight = if (liveRefraction == null) 26.dp
@@ -156,11 +162,22 @@ fun MotusLiquidNavigation(
                     .padding(5.dp)
                     .then(if (reactive) Modifier else Modifier.clip(lensShape))
                     .then(
-                        if (reactive && glassLabMode in listOf("raw", "clear")) {
-                            // Keep the raw capture unobstructed by a second
-                            // blurred/refraction layer during diagnostics.
+                        if (reactive && !diagnostics) {
+                            // The production bar already refracts the live
+                            // page. This floating colored-glass highlight
+                            // reuses that pass rather than launching another
+                            // RenderEffect on each animated selection frame.
+                            Modifier.background(
+                                Brush.verticalGradient(listOf(
+                                    Color.White.copy(alpha = .33f),
+                                    color.copy(alpha = .18f),
+                                    Color.White.copy(alpha = .07f)
+                                )), lensShape
+                            )
+                        } else if (reactive && glassLabMode in listOf("raw", "clear")) {
                             Modifier.background(color.copy(alpha = .05f), lensShape)
                         } else if (reactive) {
+                            // Retain double-layer diagnostic inspection.
                             Modifier.motusReactiveGlass(
                                 backdrop = backdrop,
                                 shape = lensShape,

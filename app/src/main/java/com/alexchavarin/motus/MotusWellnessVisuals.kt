@@ -138,18 +138,18 @@ fun MotusWellnessAction(
     onClick: () -> Unit
 ) {
     val haptic = rememberMotusHaptic()
-    Surface(
+    MotusTintedGlassButton(
         onClick = { haptic(MotusHapticEvent.SELECT); onClick() },
         enabled = enabled,
         modifier = modifier.heightIn(min = 51.dp),
-        color = accent, shape = RoundedCornerShape(17.dp)
+        tint = accent, sampleBackdrop = false,
+        shape = RoundedCornerShape(17.dp)
     ) {
-        Box(Modifier.padding(horizontal = 7.dp, vertical = 12.dp),
-            contentAlignment = Alignment.Center) {
-            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                color = foreground, textAlign = TextAlign.Center,
-                lineHeight = 16.sp, maxLines = 2)
-        }
+        Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            color = if (foreground == Color.White)
+                motusTintedGlassInk(accent) else foreground,
+            textAlign = TextAlign.Center,
+            lineHeight = 16.sp, maxLines = 2)
     }
 }
 

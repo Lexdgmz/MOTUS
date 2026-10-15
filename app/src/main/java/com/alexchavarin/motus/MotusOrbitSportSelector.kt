@@ -163,23 +163,25 @@ fun MotusOrbitSportSelector(
                             lineHeight = 22.sp,
                             fontWeight = if (chosen) FontWeight.SemiBold
                                 else FontWeight.Normal)
+                        val tileShape = RoundedCornerShape(
+                            if (chosen) 25.dp else 20.dp)
                         Surface(
                             onClick = { confirm(index) },
                             modifier = Modifier.size(
                                 width = if (chosen) 72.dp else 58.dp,
                                 height = if (chosen) 62.dp else 54.dp
+                            ).motusTintedGlass(
+                                tint = if (chosen) Color(0xFF176DC8) else tint,
+                                shape = tileShape,
+                                intensity = if (chosen) .76f else .35f
                             ),
-                            shape = RoundedCornerShape(if (chosen) 25.dp else 20.dp),
-                            color = if (chosen) MotusVisual.Exercise.copy(alpha = .11f)
-                                else palette.glass.copy(alpha = .09f),
-                            border = BorderStroke(if (chosen) 1.6.dp else .8.dp,
-                                if (chosen) MotusVisual.Exercise.copy(alpha = .80f)
-                                else palette.glassEdge.copy(alpha = .27f))
+                            shape = tileShape,
+                            color = Color.Transparent
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(MotusSportSymbol.forSport(sport),
                                     contentDescription = "Elegir ${sport.label}",
-                                    tint = tint,
+                                    tint = if (chosen) Color.White else palette.text,
                                     modifier = Modifier.size(if (chosen) 31.dp else 25.dp))
                             }
                         }

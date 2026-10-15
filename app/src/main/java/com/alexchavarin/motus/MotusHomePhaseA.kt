@@ -178,12 +178,18 @@ private fun MotusHomeSolidMetric(
     val isYellow = background == HomeYellow
     // Black ink on yellow meets contrast needs; other saturated swatches use white.
     val foreground = if (isYellow) HomeInk else Color.White
+    val tileShape = RoundedCornerShape(23.dp)
     Surface(
         onClick = { haptic(MotusHapticEvent.SELECT); onClick() },
-        modifier = modifier.height(158.dp),
-        shape = RoundedCornerShape(23.dp),
-        color = background,
-        border = BorderStroke(1.dp, Color.White.copy(alpha = .78f))
+        modifier = modifier.height(158.dp)
+            // Keep the vivid category identity but turn the solid swatch
+            // into a colored glass panel with a genuine reflected edge.
+            .motusTintedGlass(
+                tint = background, shape = tileShape,
+                sampleBackdrop = false, intensity = .84f
+            ),
+        shape = tileShape,
+        color = Color.Transparent
     ) {
         Box(Modifier.fillMaxSize()) {
             // Gentle decorative arc on a truly opaque color, not another glass card.

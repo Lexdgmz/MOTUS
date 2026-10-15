@@ -174,24 +174,21 @@ fun MotusTrainingDashboard(
                     MotusMusicPlayer(compact = true)
                     }
                     Spacer(Modifier.height(9.dp))
-                    Button(
+                    MotusTintedGlassButton(
                         onClick = {
                             MotusUISounds.confirm(context)
                             onNext()
                         },
-                        modifier = Modifier.fillMaxWidth()
-                            .heightIn(min = 58.dp),
-                        shape = RoundedCornerShape(22.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MotusVisual.Exercise,
-                            contentColor = Color.White
-                        )
+                        tint = Color(0xFF176DC8),
+                        sampleBackdrop = true,
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 61.dp)
                     ) {
                         Icon(Icons.Rounded.CheckCircle, contentDescription = null,
-                            modifier = Modifier.size(21.dp))
+                            tint = Color.White, modifier = Modifier.size(21.dp))
                         Spacer(Modifier.width(9.dp))
                         Text("Confirmar tiempo y continuar",
-                            fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                            color = Color.White, fontSize = 15.sp,
+                            fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
