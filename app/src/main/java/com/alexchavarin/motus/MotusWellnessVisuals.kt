@@ -1,92 +1,28 @@
 package com.alexchavarin.motus
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.res.imageResource
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val Ink = MotusSicily.Ink
-private val White = Color.White
-
-/**
- * Shared MOTUS wellbeing visual language. On-screen light blooms are painted
- * using radial brushes, so they can never expose the squared bitmap artifact.
- * No health records are owned by this design layer.
- */
-@Composable
-private fun WellnessAmbient(accent: Color, secondary: Color) {
-    val transition = rememberInfiniteTransition(label = "Auras del bienestar")
-    val drift by transition.animateFloat(
-        initialValue = -.13f, targetValue = .13f,
-        animationSpec = infiniteRepeatable(tween(13000), RepeatMode.Reverse),
-        label = "Deriva ambiental")
-    Canvas(Modifier.fillMaxSize()) {
-        drawRect(MotusSicily.Mist)
-        val r = size.width * .9f
-        val blooms = listOf(
-            Triple(accent, Offset(size.width * (.82f + drift), size.height * .15f), .20f),
-            Triple(secondary, Offset(size.width * (.07f - drift), size.height * .40f), .15f),
-            Triple(MotusSicily.Cream, Offset(size.width * (.76f - drift), size.height * .92f), .20f)
-        )
-        blooms.forEach { (color, center, alpha) ->
-            drawCircle(
-                Brush.radialGradient(
-                    0f to color.copy(alpha = alpha),
-                    .52f to color.copy(alpha = alpha * .28f),
-                    1f to Color.Transparent,
-                    center = center,
-                    radius = r
-                ),
-                radius = r,
-                center = center
-            )
-        }
-    }
-}
-
-/** Tall edge-to-edge frosted environment that replaces the generic Material sheet. */
-@OptIn(ExperimentalMaterial3Api::class)
+/** Alpha 6.1: same full-page dashboard structure used by My Health and My Steps. */
 @Composable
 fun MotusWellnessShell(
     title: String,
@@ -97,77 +33,35 @@ fun MotusWellnessShell(
     onDismiss: () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(
-        sheetState = state,
-        onDismissRequest = onDismiss,
-        shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
-        containerColor = Color.Transparent,
-        scrimColor = Color(0xFF080D1A).copy(alpha = .56f),
-        dragHandle = {
-            Box(
-                Modifier.padding(top = 11.dp, bottom = 8.dp)
-                    .width(42.dp).height(4.dp)
-                    .background(Color(0xFF1A2438).copy(alpha = .38f),
-                        RoundedCornerShape(3.dp))
-            )
-        }
-    ) {
-        Box(Modifier.fillMaxWidth().fillMaxHeight(.94f)
-            .clip(RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp))
-        ) {
-            WellnessAmbient(accent, secondary)
-            Column(
-                modifier = Modifier.fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .imePadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 19.dp)
-                    .padding(top = 5.dp, bottom = 36.dp),
-                verticalArrangement = Arrangement.spacedBy(17.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        color = accent, shape = RoundedCornerShape(18.dp),
-                        border = BorderStroke(1.dp, White.copy(alpha = .6f))
-                    ) {
-                        Box(Modifier.size(58.dp), contentAlignment = Alignment.Center) {
-                            Icon(symbol, contentDescription = null, tint = White,
-                                modifier = Modifier.size(32.dp))
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text("MOTUS  /  BIENESTAR",
-                            color = Ink.copy(alpha = .51f),
-                            fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 2.sp)
-                        Text(title, color = Ink, fontSize = 26.sp,
-                            fontWeight = FontWeight.Bold)
-                        Text(date, color = Ink.copy(alpha = .60f), fontSize = 12.sp)
-                    }
-                    Surface(
-                        onClick = onDismiss,
-                        shape = RoundedCornerShape(50),
-                        color = White.copy(alpha = .77f),
-                        border = BorderStroke(1.dp, Color.White)
-                    ) {
-                        Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Close, "Cerrar módulo",
-                                tint = Ink, modifier = Modifier.size(20.dp))
-                        }
-                    }
-                }
-                content()
+    val pal = MotusStyle.current
+    Column(Modifier.fillMaxSize().background(pal.top)
+        .systemBarsPadding().verticalScroll(rememberScrollState())
+        .padding(horizontal = 18.dp).padding(bottom = 132.dp),
+        verticalArrangement = Arrangement.spacedBy(15.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onDismiss) {
+                Icon(Icons.Rounded.ArrowBack, "Volver", tint = pal.text)
             }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("MOTUS · BIENESTAR",
+                    color = MotusSicily.Deep, fontSize = 11.sp,
+                    letterSpacing = 1.9.sp, fontWeight = FontWeight.SemiBold)
+                Text(title, fontSize = 34.sp,
+                    color = pal.text, fontWeight = FontWeight.Bold)
+            }
+            Icon(symbol, null, tint = accent, modifier = Modifier.size(29.dp))
         }
+        Text(date, color = pal.text.copy(alpha = .66f), fontSize = 12.sp)
+        content()
+        Text("Datos personales almacenados en este dispositivo.",
+            color = pal.text.copy(alpha = .52f), fontSize = 10.sp)
     }
 }
 
-/** Reuses the user's exact abstract organic backgrounds across wellbeing modules. */
+/** Preserves the three module identifiers without requiring decorative artwork. */
 enum class MotusWellnessArtwork { WATER, SUPPLEMENTS, CYCLE }
 
-/** Cinematic metric hero, consistent geometry and module-specific artwork. */
+/** Same large summary card + progress pattern as Mis pasos / Mi salud. */
 @Composable
 fun MotusWellnessHero(
     eyebrow: String,
@@ -180,155 +74,60 @@ fun MotusWellnessHero(
     trailing: String = "",
     artwork: MotusWellnessArtwork = MotusWellnessArtwork.WATER
 ) {
-    val animated by animateFloatAsState(
-        targetValue = progress.coerceIn(0f, 1f),
-        animationSpec = tween(800),
-        label = "Indicador de bienestar")
-    val resource = when (artwork) {
-        MotusWellnessArtwork.WATER -> R.drawable.motus_wellness_water
-        MotusWellnessArtwork.SUPPLEMENTS -> R.drawable.motus_wellness_supplements
-        MotusWellnessArtwork.CYCLE -> R.drawable.motus_wellness_cycle
-    }
-    val organicMotion = rememberInfiniteTransition(label = "Formas orgánicas MOTUS")
-    val organicScale by organicMotion.animateFloat(
-        initialValue = .965f,
-        targetValue = 1.025f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 10500),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "Pulso orgánico"
-    )
-    val context = LocalContext.current
-    val bitmap = remember(resource) {
-        ImageBitmap.imageResource(context.resources, resource)
-    }
-    Box(
-        Modifier.fillMaxWidth().height(300.dp)
-            .clip(RoundedCornerShape(32.dp))
+    val pal = MotusStyle.current
+    val animation by animateFloatAsState(
+        progress.coerceIn(0f, 1f), animationSpec = tween(650),
+        label = "Progreso bienestar")
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = if (pal.lightStatusIcons) Color.White else pal.middle,
+        shape = RoundedCornerShape(27.dp),
+        border = BorderStroke(1.dp, pal.text.copy(alpha = .09f))
     ) {
-        Canvas(Modifier.fillMaxSize()) {
-            drawRect(
-                Brush.verticalGradient(listOf(
-                    Color(0xFF0E2547),
-                    MotusSicily.Deep,
-                    Color(0xFF0D2140)
-                ))
-            )
-            // The image itself is the source art supplied by the user:
-            // transparent WebP preserves every original rounded contour.
-            // No geometric redraw, white-to-alpha matrix or artificial ribbons.
-            // Keep the entire original contour in view. Older builds
-            // enlarged and cropped the artwork, making it look generic.
-            val imageSize = (minOf(size.width * .93f, size.height * 1.09f)
-                * organicScale).toInt()
-            drawImage(
-                image = bitmap,
-                dstOffset = IntOffset(
-                    ((size.width - imageSize) / 2f).toInt(),
-                    ((size.height - imageSize) / 2f).toInt()
-                ),
-                dstSize = IntSize(imageSize, imageSize),
-                alpha = .96f
-            )
-            val center = Offset(size.width * .50f, size.height * .52f)
-            // Keep the reference art readable, without covering its outer
-            // pastel layers with an opaque or dark radial paint.
-            drawCircle(
-                Brush.radialGradient(
-                    0f to accent.copy(alpha = .12f),
-                    .52f to secondary.copy(alpha = .025f),
-                    1f to Color.Transparent,
-                    center = center,
-                    radius = size.width * .42f
-                ),
-                center = center, radius = size.width * .42f
-            )
-            val radius = minOf(size.width * .34f, size.height * .32f)
-            val topLeft = Offset(center.x - radius, center.y - radius)
-            val arcSize = Size(radius * 2f, radius * 2f)
-            drawArc(White.copy(alpha = .40f), 155f, 230f, false,
-                topLeft = topLeft, size = arcSize,
-                style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            if (animated > 0f) {
-                drawArc(secondary.copy(alpha = .40f), 155f, 230f * animated, false,
-                    topLeft = topLeft, size = arcSize,
-                    style = Stroke(10.dp.toPx(), cap = StrokeCap.Round))
-                drawArc(White, 155f, 230f * animated, false,
-                    topLeft = topLeft, size = arcSize,
-                    style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-                val angle = Math.toRadians((155f + 230f * animated).toDouble())
-                val point = Offset(
-                    center.x + radius * kotlin.math.cos(angle).toFloat(),
-                    center.y + radius * kotlin.math.sin(angle).toFloat()
-                )
-                drawCircle(White.copy(alpha = .24f), 8.dp.toPx(), point)
-                drawCircle(White, 3.dp.toPx(), point)
+        Column(Modifier.fillMaxWidth().padding(19.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(eyebrow.uppercase(), color = accent, fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold, letterSpacing = 1.8.sp)
+            Row(verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(value, color = pal.text, fontSize = when {
+                    value.length > 10 -> 30.sp
+                    value.length > 6 -> 36.sp
+                    else -> 43.sp
+                }, fontWeight = FontWeight.Bold, maxLines = 1)
+                if (trailing.isNotBlank()) {
+                    Text(trailing, color = accent,
+                        fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 8.dp))
+                }
             }
-        }
-        Text(
-            eyebrow.uppercase(),
-            color = White.copy(alpha = .82f),
-            fontSize = 10.sp,
-            letterSpacing = 1.9.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.align(Alignment.TopCenter).padding(top = 19.dp)
-        )
-        Column(
-            modifier = Modifier.align(Alignment.Center).padding(bottom = 0.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(1.dp)
-        ) {
-            Text(
-                value, color = White,
-                fontSize = if (value.length > 6) 46.sp else 60.sp,
-                fontWeight = FontWeight.Light, maxLines = 1
-            )
-            Text(unit, color = White.copy(alpha = .89f),
-                fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                letterSpacing = .2.sp, maxLines = 1,
-                modifier = Modifier.widthIn(max = 225.dp),
-                textAlign = TextAlign.Center)
-        }
-        Row(
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .padding(horizontal = 19.dp, vertical = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(description, color = White.copy(alpha = .94f),
-                fontSize = 12.sp, lineHeight = 17.sp,
-                modifier = Modifier.weight(1f))
-            if (trailing.isNotBlank()) {
-                Spacer(Modifier.width(8.dp))
-                Text(trailing, color = secondary, fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold)
-            }
+            Text(unit, color = pal.text.copy(alpha = .68f), fontSize = 12.sp)
+            LinearProgressIndicator(progress = { animation },
+                modifier = Modifier.fillMaxWidth().height(10.dp),
+                color = accent,
+                trackColor = secondary.copy(alpha = .24f))
+            Text(description, color = pal.text.copy(alpha = .71f),
+                fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
 }
 
-/** Consistent refined frosted content card. Actual data is supplied by callers. */
 @Composable
 fun MotusWellnessGlassCard(content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(25.dp)
-    // No nested opaque Surface. A single rounded frosted layer prevents the
-    // rectangular white backplates reported on Motorola devices.
-    Column(
-        modifier = Modifier.fillMaxWidth()
-            .clip(shape)
-            .background(Brush.verticalGradient(listOf(
-                Color.White.copy(alpha = .55f),
-                MotusSicily.Mist.copy(alpha = .45f)
-            )))
-            .border(BorderStroke(1.dp, Color.White.copy(alpha = .88f)), shape)
-            .padding(17.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        content = content
-    )
+    val pal = MotusStyle.current
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = if (pal.lightStatusIcons) Color.White else pal.middle,
+        shape = RoundedCornerShape(22.dp),
+        border = BorderStroke(1.dp, pal.text.copy(alpha = .1f))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content)
+    }
 }
 
-/** Solid pill with MOTUS haptic feedback and guaranteed contrast. */
+/** Consistent pill interaction with the rest of MOTUS and precise haptics. */
 @Composable
 fun MotusWellnessAction(
     label: String,
@@ -340,33 +139,28 @@ fun MotusWellnessAction(
 ) {
     val haptic = rememberMotusHaptic()
     Surface(
-        onClick = {
-            haptic(MotusHapticEvent.SELECT)
-            onClick()
-        },
+        onClick = { haptic(MotusHapticEvent.SELECT); onClick() },
         enabled = enabled,
-        modifier = modifier.heightIn(min = 53.dp),
-        color = accent,
-        shape = RoundedCornerShape(19.dp),
-        border = BorderStroke(1.dp, White.copy(alpha = .70f))
+        modifier = modifier.heightIn(min = 51.dp),
+        color = accent, shape = RoundedCornerShape(17.dp)
     ) {
-        Box(Modifier.padding(horizontal = 9.dp, vertical = 12.dp),
+        Box(Modifier.padding(horizontal = 7.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center) {
-            Text(label, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+            Text(label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                 color = foreground, textAlign = TextAlign.Center,
-                maxLines = 2, lineHeight = 17.sp)
+                lineHeight = 16.sp, maxLines = 2)
         }
     }
 }
 
 @Composable
 fun MotusWellnessSectionTitle(title: String, trailing: String = "") {
+    val pal = MotusStyle.current
     Row(Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(title, color = Ink, fontSize = 19.sp,
-            fontWeight = FontWeight.Bold)
-        if (trailing.isNotBlank()) Text(trailing, color = Ink.copy(alpha = .54f),
-            fontSize = 12.sp)
+        Text(title, color = pal.text, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (trailing.isNotBlank()) Text(trailing,
+            color = pal.text.copy(alpha = .58f), fontSize = 11.sp)
     }
 }

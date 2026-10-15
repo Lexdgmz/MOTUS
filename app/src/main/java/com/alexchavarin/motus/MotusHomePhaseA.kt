@@ -310,7 +310,8 @@ fun MotusHomePhaseA(
     onHistory: () -> Unit, onSettings: () -> Unit,
     onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit,
-    onHealth: () -> Unit, onSteps: () -> Unit
+    onHealth: () -> Unit, onSteps: () -> Unit,
+    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit
 ) {
     val context = LocalContext.current
     val stats = remember(sessions) { MotusProfileStats.read(context) }
@@ -324,10 +325,7 @@ fun MotusHomePhaseA(
         }
     }
     var dialog by remember { mutableStateOf<String?>(null) }
-    var showWaterTracker by remember { mutableStateOf(false) }
-    var showSupplementTracker by remember { mutableStateOf(false) }
-    var showCycleTracker by remember { mutableStateOf(false) }
-    var wellnessRevision by remember { mutableIntStateOf(0) }
+    // Wellness modules are full navigation destinations in Alpha 6.1.
     val userName = profile.name.ifBlank { "de MOTUS" }
     val dateLabel = remember {
         LocalDate.now().format(DateTimeFormatter.ofPattern("d MMM", Locale("es", "MX")))
@@ -422,41 +420,23 @@ fun MotusHomePhaseA(
                 Spacer(Modifier.height(1.dp))
                 MotusHomeQuickAccess(
                     onWeather = onWeather,
-                    onWater = { showWaterTracker = true },
-                    onSupplements = { showSupplementTracker = true },
-                    onCycle = { showCycleTracker = true },
+                    onWater = onWater,
+                    onSupplements = onSupplements,
+                    onCycle = onCycle,
                     onGallery = onGallery,
                     onAchievements = onProfile,
                     onUpcoming = { dialog = it }
                 )
                 Spacer(Modifier.height(7.dp))
                 MotusHomeDailyPreview(
-                    revision = wellnessRevision,
+                    revision = 0,
                     onGym = onGym,
                     onHistory = onHistory,
-                    onWater = { showWaterTracker = true },
-                    onSupplements = { showSupplementTracker = true }
+                    onWater = onWater,
+                    onSupplements = onSupplements
                 )
                 Spacer(Modifier.height(16.dp))
             }
-        }
-        if (showWaterTracker) {
-            MotusWaterTrackerSheet(onDismiss = {
-                showWaterTracker = false
-                wellnessRevision++
-            })
-        }
-        if (showSupplementTracker) {
-            MotusSupplementTrackerSheet(onDismiss = {
-                showSupplementTracker = false
-                wellnessRevision++
-            })
-        }
-        if (showCycleTracker) {
-            MotusCycleTrackerSheet(onDismiss = {
-                showCycleTracker = false
-                wellnessRevision++
-            })
         }
         dialog?.let { title ->
             val body = when (title) {

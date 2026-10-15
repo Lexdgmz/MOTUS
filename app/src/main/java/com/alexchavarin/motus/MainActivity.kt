@@ -566,7 +566,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
             "profileOverview" -> "home"
             "profile" -> if (MotusStore.hasProfile(ctx))
                 profileEditReturn else "profile"
-            "session", "settings", "progress", "history", "gym", "done", "v6", "steps", "health" -> "home"
+            "session", "settings", "progress", "history", "gym", "done", "v6", "steps", "health",
+            "water", "supplements", "cycle" -> "home"
             else -> "home"
         }
     }
@@ -673,7 +674,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             )
         } else when (visibleScreen) {
             "welcome" -> LiquidEntranceScreen(name = profile.name) {
-                // The welcome runs for 3 seconds; show permission setup once afterwards.
+                // Sicily welcome runs five seconds before permission setup or Home.
                 screen = if (!permissionsPrefs.getBoolean("completed", false)) "permissions"
                     else if (MotusStore.hasProfile(ctx)) "home" else "profile"
             }
@@ -713,10 +714,15 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onWeather = { weatherReturn = "home"; screen = "weather" },
                 onGallery = { screen = "gallery" },
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" },
-                onHealth = { screen = "health" }, onSteps = { screen = "steps" })
+                onHealth = { screen = "health" }, onSteps = { screen = "steps" },
+                onWater = { screen = "water" }, onSupplements = { screen = "supplements" },
+                onCycle = { screen = "cycle" })
             "health" -> MotusHealthCenterScreen(onBack = { screen = "home" }, heightCm = profile.heightCm)
             "steps" -> MotusStepsScreen(onBack = { screen = "home" },
                 onHealth = { screen = "health" }, heightCm = profile.heightCm)
+            "water" -> MotusWaterTrackerSheet(onDismiss = { screen = "home" })
+            "supplements" -> MotusSupplementTrackerSheet(onDismiss = { screen = "home" })
+            "cycle" -> MotusCycleTrackerSheet(onDismiss = { screen = "home" })
             "gym" -> GymScreen(minutes, sport, onWeather = {
                 weatherReturn = "gym"; screen = "weather"
             }, onMyRoutine = {
@@ -737,7 +743,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     error = ""; screen = "plan"
                     }
                 })
-            "weather" -> MotusWeatherScreen(sport, onBack = { screen = weatherReturn })
+            "weather" -> MotusClimaHoyScreen(onBack = { screen = weatherReturn })
             "plan" -> PlanScreen(workout, sport, minutes, generatedByAi, generating, error,
                 onBack = { screen = "gym" }, onStart = { startSession() },
                 onOwnRoutine = {
@@ -1225,7 +1231,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
     onRoutines: () -> Unit, onNutrition: () -> Unit,
     onProfile: () -> Unit, onGym: () -> Unit, onWeather: () -> Unit,
     onGallery: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit,
-    onHealth: () -> Unit, onSteps: () -> Unit) {
+    onHealth: () -> Unit, onSteps: () -> Unit,
+    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit) {
     val ctx = LocalContext.current
     val sessions = remember(version) { MotusStore.sessions(ctx) }
     val photo = File(ctx.filesDir, "avatar.jpg")
@@ -1275,7 +1282,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             onWeather = onWeather, onHistory = onHistory, onSettings = onSettings,
             onRoutines = onRoutines, onNutrition = onNutrition,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
-            onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps
+            onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps,
+            onWater = onWater, onSupplements = onSupplements, onCycle = onCycle
         )
     } else {
         HealthDashboardPhone(
@@ -1287,7 +1295,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             onHistory = onHistory, onSettings = onSettings,
             onRoutines = onRoutines, onNutrition = onNutrition,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
-            onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps
+            onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps,
+            onWater = onWater, onSupplements = onSupplements, onCycle = onCycle
         )
     }
 }
