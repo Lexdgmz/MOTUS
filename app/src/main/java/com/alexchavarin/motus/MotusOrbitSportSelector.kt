@@ -93,8 +93,8 @@ fun MotusOrbitSportSelector(
                 )
             }
     ) {
-        val centerOffset = maxHeight * .46f
-        val orbitStep = (maxHeight * .155f).coerceIn(52.dp, 80.dp)
+        val centerOffset = maxHeight * .48f
+        val orbitStep = (maxHeight * .205f).coerceIn(66.dp, 100.dp)
         Canvas(Modifier.fillMaxSize()) {
             val curve = Path().apply {
                 moveTo(size.width * .96f, size.height * .02f)

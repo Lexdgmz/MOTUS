@@ -8,6 +8,10 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
+import android.graphics.BitmapFactory
+import java.io.File
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +25,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
@@ -46,12 +55,13 @@ fun MotusTrainingDashboard(
     val pal = MotusStyle.current
     val pad = if (tablet) 24.dp else 19.dp
     var stage by rememberSaveable { mutableIntStateOf(0) }
-    BackHandler(enabled = stage == 1) { stage = 0 }
+    val context = LocalContext.current
+    BackHandler(enabled = stage > 0) { stage -= 1 }
     Column(Modifier.fillMaxSize().systemBarsPadding()
         .padding(horizontal = pad, vertical = 14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = {
-                if (stage == 1) stage = 0 else onBack()
+                if (stage > 0) stage -= 1 else onBack()
             }) {
                 Icon(Icons.Rounded.ArrowBack,
                     contentDescription = if (stage == 1) "Volver a elegir actividad"
@@ -59,13 +69,13 @@ fun MotusTrainingDashboard(
                     tint = pal.text)
             }
             Spacer(Modifier.width(4.dp))
-            Text(if (stage == 0) "ELIGE TU ACTIVIDAD" else "TU ENTRENAMIENTO",
+            Text(when(stage) { 0 -> "ELIGE TU ACTIVIDAD"; 1 -> "TU ENTRENAMIENTO"; else -> "PREPÁRATE" },
                 modifier = Modifier.weight(1f),
                 color = MotusVisual.Exercise, letterSpacing = 1.6.sp,
                 fontSize = 11.sp, fontWeight = FontWeight.Bold)
             Surface(shape = RoundedCornerShape(15.dp),
                 color = MotusVisual.Exercise.copy(alpha = .09f)) {
-                Text(if (stage == 0) "01 / 03" else "02 / 03",
+                Text(when(stage) { 0 -> "01 / 03"; 1 -> "02 / 03"; else -> "03 / 03" },
                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                     color = MotusVisual.Exercise, fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold)
@@ -113,7 +123,7 @@ fun MotusTrainingDashboard(
                         letterSpacing = .8.sp,
                         color = pal.text.copy(alpha = .63f))
                 }
-            } else {
+            } else if (currentStage == 1) {
                 // The duration picker has its own gesture surface.
                 // Put CTA in a separate vertical slot, NEVER as an overlay.
                 Column(Modifier.fillMaxSize()
@@ -171,7 +181,7 @@ fun MotusTrainingDashboard(
                     }
                     Spacer(Modifier.height(9.dp))
                     Button(
-                        onClick = onNext,
+                        onClick = { stage = 2 },
                         modifier = Modifier.fillMaxWidth()
                             .heightIn(min = 58.dp),
                         shape = RoundedCornerShape(22.dp),
@@ -185,6 +195,74 @@ fun MotusTrainingDashboard(
                         Spacer(Modifier.width(9.dp))
                         Text("Confirmar tiempo y continuar",
                             fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            } else {
+                val photo = remember(context) {
+                    runCatching {
+                        BitmapFactory.decodeFile(File(context.filesDir,
+                            "motus_ready_background.jpg").absolutePath)
+                    }.getOrNull()
+                }
+                Box(Modifier.fillMaxSize().padding(bottom = if(tablet) 10.dp else 116.dp)) {
+                    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(25.dp))
+                        .background(Color(0xFFF8F9F9))) {
+                        if (photo != null) Image(photo.asImageBitmap(),
+                            "Personas preparándose para entrenar",
+                            Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+                            listOf(Color.White.copy(alpha=.65f),
+                                Color.White.copy(alpha=.03f),
+                                Color.White.copy(alpha=.95f)))))
+                        Column(Modifier.fillMaxWidth().align(Alignment.TopStart)
+                            .padding(22.dp)) {
+                            Text("TODO LISTO PARA COMENZAR",
+                                color=MotusVisual.Exercise, fontSize=11.sp,
+                                letterSpacing=1.8.sp,fontWeight=FontWeight.Bold)
+                            Spacer(Modifier.height(12.dp))
+                            Text("Tu momento empieza ahora.",
+                                color=Color(0xFF11151B),fontSize=30.sp,
+                                lineHeight=35.sp,fontWeight=FontWeight.Bold)
+                            Spacer(Modifier.height(8.dp))
+                            Text("Prepara tu espacio, respira y empieza cuando quieras.",
+                                color=Color(0xFF656B74),fontSize=13.sp)
+                        }
+                        Column(Modifier.align(Alignment.BottomCenter)
+                            .fillMaxWidth().padding(18.dp),
+                            verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                            Surface(shape=RoundedCornerShape(23.dp),
+                                color=Color.White.copy(alpha=.93f),
+                                border=BorderStroke(1.dp,Color(0xFFE7EEF5))) {
+                                Row(Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalAlignment=Alignment.CenterVertically) {
+                                    Icon(MotusSportSymbol.forSport(sport),null,
+                                        tint=MotusVisual.Exercise,
+                                        modifier=Modifier.size(32.dp))
+                                    Spacer(Modifier.width(12.dp))
+                                    Column(Modifier.weight(1f)) {
+                                        Text(sport.label,color=Color(0xFF11151B),
+                                            fontWeight=FontWeight.Bold,fontSize=18.sp)
+                                        Text("$minutes minutos de entrenamiento",
+                                            color=Color(0xFF68747C),fontSize=12.sp)
+                                    }
+                                    TextButton(onClick={stage=1}) {
+                                        Text("Editar",color=MotusVisual.Exercise)
+                                    }
+                                }
+                            }
+                            Button(onClick=onNext,
+                                modifier=Modifier.fillMaxWidth().height(66.dp),
+                                shape=RoundedCornerShape(22.dp),
+                                colors=ButtonDefaults.buttonColors(
+                                    containerColor=MotusVisual.Exercise,
+                                    contentColor=Color.White)) {
+                                Icon(Icons.Rounded.PlayArrow,null,
+                                    modifier=Modifier.size(25.dp))
+                                Spacer(Modifier.width(9.dp))
+                                Text("Estoy listo",fontSize=21.sp,
+                                    fontWeight=FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }
