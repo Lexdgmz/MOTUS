@@ -77,11 +77,11 @@ fun MotusLiquidNavigation(
         if (light) .34f else .32f
     } else (.10f + .60f * liveOpacity)
     val tabs = listOf(
-        MotusNavTab("home", "Resumen", Icons.Rounded.Favorite, Color(0xFFFF315F), onHome),
-        MotusNavTab("gym", "Entrenar", Icons.Rounded.FitnessCenter, Color(0xFF009CDF), onGym),
-        MotusNavTab("progress", "Evolución", Icons.Rounded.Insights, Color(0xFF973999), onProgress),
-        MotusNavTab("history", "Historial", Icons.Rounded.History, Color(0xFF268C81), onHistory),
-        MotusNavTab("settings", "Ajustes", Icons.Rounded.Settings, Color(0xFF384258), onSettings)
+        MotusNavTab("home", "Resumen", Icons.Rounded.Favorite, palette.action, onHome),
+        MotusNavTab("gym", "Entrenar", Icons.Rounded.FitnessCenter, palette.action, onGym),
+        MotusNavTab("progress", "Evolución", Icons.Rounded.Insights, palette.action, onProgress),
+        MotusNavTab("history", "Historial", Icons.Rounded.History, palette.action, onHistory),
+        MotusNavTab("settings", "Ajustes", Icons.Rounded.Settings, palette.action, onSettings)
     )
     val index = tabs.indexOfFirst { it.id == selected }.coerceAtLeast(0)
     val color by animateColorAsState(
@@ -93,10 +93,10 @@ fun MotusLiquidNavigation(
             dampingRatio = .83f, stiffness = Spring.StiffnessMediumLow
         ), label = "MOTUS navigation floating lens"
     )
-    val ink = if (light) Color(0xFF333B4B) else Color.White
+    val ink = if (light) palette.text else Color.White
 
     BoxWithConstraints(
-        Modifier.fillMaxWidth().height(79.dp)
+        Modifier.fillMaxWidth().height(72.dp)
             .padding(horizontal = 11.dp, vertical = 3.dp)
     ) {
         val cell = maxWidth / 5
@@ -214,13 +214,7 @@ fun MotusLiquidNavigation(
                         ) {
                             Icon(tab.icon, contentDescription = tab.label,
                                 tint = labelColor,
-                                modifier = Modifier.size(if (chosen) 24.dp else 22.dp))
-                            Spacer(Modifier.height(4.dp))
-                            Text(tab.label, fontSize = 10.sp,
-                                color = labelColor, maxLines = 1,
-                                textAlign = TextAlign.Center,
-                                fontWeight = if (chosen) FontWeight.Bold
-                                    else FontWeight.Medium)
+                                modifier = Modifier.size(if (chosen) 32.dp else 28.dp))
                         }
                     }
                 }

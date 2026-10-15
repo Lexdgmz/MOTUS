@@ -31,15 +31,15 @@ fun LiquidEntranceScreen(name: String = "", onEnter: () -> Unit) {
     val enter by rememberUpdatedState(onEnter)
     val loop = rememberInfiniteTransition(label = "Aurora Sicily")
     val left by loop.animateColor(
-        initialValue = MotusSicily.Deep, targetValue = MotusSicily.Sky,
+        initialValue = Color(0xFFED91C5), targetValue = Color(0xFF9C94E7),
         animationSpec = infiniteRepeatable(tween(2550), RepeatMode.Reverse),
         label = "Azul Sicily")
     val center by loop.animateColor(
-        initialValue = MotusSicily.Sky, targetValue = MotusSicily.Cream,
+        initialValue = Color(0xFFB8DDF6), targetValue = Color(0xFFB9E6C9),
         animationSpec = infiniteRepeatable(tween(3100), RepeatMode.Reverse),
         label = "Luz Sicily")
     val right by loop.animateColor(
-        initialValue = MotusSicily.Gold, targetValue = MotusSicily.Cream,
+        initialValue = Color(0xFFFFC49B), targetValue = Color(0xFFF5B8D6),
         animationSpec = infiniteRepeatable(tween(2850), RepeatMode.Reverse),
         label = "Dorado Sicily")
     val rotation by loop.animateFloat(
@@ -64,12 +64,12 @@ fun LiquidEntranceScreen(name: String = "", onEnter: () -> Unit) {
     Box(Modifier.fillMaxSize().background(Color.White)) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color.White)
-            val radius = size.width * 1.18f
-            val bloomHeight = size.height * .96f
+            val radius = size.width * 1.32f
+            val bloomHeight = size.height * .82f
             val glows = listOf(
-                Triple(left, Offset(size.width * .05f, bloomHeight), .86f),
-                Triple(center, Offset(size.width * .46f, bloomHeight * .96f), .77f),
-                Triple(right, Offset(size.width * .99f, bloomHeight * .98f), .85f)
+                Triple(left, Offset(size.width * .05f, bloomHeight), .96f),
+                Triple(center, Offset(size.width * .46f, bloomHeight * .96f), .88f),
+                Triple(right, Offset(size.width * .99f, bloomHeight * .98f), .95f)
             )
             glows.forEach { (tint, point, power) ->
                 drawCircle(

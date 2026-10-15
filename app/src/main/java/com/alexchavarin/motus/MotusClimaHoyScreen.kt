@@ -95,14 +95,15 @@ internal fun MotusClimaHoyScreen(onBack: () -> Unit) {
         } finally { loading = false }
     }
 
-    val ink = Color(0xFF292626)
-    val dim = Color(0xFF615D5C)
+    val palette = MotusStyle.current
+    val ink = palette.text
+    val dim = palette.text.copy(alpha = .74f)
     val colors = climaHoyGradient(today)
     val date = LocalDate.now().format(
         DateTimeFormatter.ofPattern("EEEE, d 'de' MMMM", Locale("es", "MX"))
     ).replaceFirstChar { it.titlecase(Locale("es", "MX")) }
     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
-        0f to Color(0xFFF8F4F1), .47f to Color(0xFFF8F4F1),
+        0f to palette.top, .47f to palette.middle,
         .64f to colors[0], .82f to colors[1], 1f to colors[2]
     ))) {
         Column(
@@ -153,7 +154,7 @@ internal fun MotusClimaHoyScreen(onBack: () -> Unit) {
             Surface(
                 modifier = Modifier.fillMaxWidth().widthIn(max = 360.dp),
                 shape = RoundedCornerShape(23.dp),
-                color = Color.White.copy(alpha = .64f)
+                color = palette.glass.copy(alpha = if (palette.lightStatusIcons) .73f else .16f)
             ) {
                 if (today != null) {
                     val data = today!!
@@ -177,7 +178,7 @@ internal fun MotusClimaHoyScreen(onBack: () -> Unit) {
                 }
             }
             Surface(shape = RoundedCornerShape(50),
-                color = Color.White.copy(alpha = .58f)) {
+                color = palette.glass.copy(alpha = if (palette.lightStatusIcons) .65f else .17f)) {
                 Text("◷  Condiciones de hoy",
                     modifier = Modifier.padding(horizontal = 15.dp, vertical = 9.dp),
                     color = ink, fontSize = 12.sp)
@@ -186,9 +187,9 @@ internal fun MotusClimaHoyScreen(onBack: () -> Unit) {
             if (permitted) {
                 Surface(
                     onClick = { refresh++ }, enabled = !loading,
-                    color = Color.White.copy(alpha = .27f),
+                    color = palette.glass.copy(alpha = if (palette.lightStatusIcons) .37f else .16f),
                     shape = CircleShape,
-                    border = BorderStroke(1.dp, Color.White.copy(alpha = .4f))) {
+                    border = BorderStroke(1.dp, palette.action.copy(alpha = .45f))) {
                     Box(Modifier.size(68.dp), contentAlignment = Alignment.Center) {
                         Icon(Icons.Rounded.Refresh, "Actualizar clima",
                             modifier = Modifier.size(32.dp), tint = ink)
@@ -201,8 +202,8 @@ internal fun MotusClimaHoyScreen(onBack: () -> Unit) {
                     repo.requestedLocationBefore = true
                     askLocation.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION,
                         Manifest.permission.ACCESS_FINE_LOCATION))
-                }, colors = ButtonDefaults.buttonColors(containerColor = Color.White,
-                    contentColor = ink)) {
+                }, colors = ButtonDefaults.buttonColors(containerColor = palette.action,
+                    contentColor = palette.onLight)) {
                     Text("Permitir ubicación")
                 }
                 TextButton(onClick = {
@@ -211,7 +212,7 @@ internal fun MotusClimaHoyScreen(onBack: () -> Unit) {
                     })
                 }) { Text("Abrir permisos", color = ink) }
             }
-            if (error.isNotBlank()) Text(error, color = Color(0xFF56332E),
+            if (error.isNotBlank()) Text(error, color = palette.danger,
                 fontSize = 12.sp, textAlign = TextAlign.Center)
             Text("Fuente: Open-Meteo · Ubicación aproximada al consultar",
                 color = dim.copy(alpha = .8f), fontSize = 10.sp,
@@ -222,7 +223,7 @@ internal fun MotusClimaHoyScreen(onBack: () -> Unit) {
         ModalBottomSheet(
             onDismissRequest = { unitsShown = false },
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = Color(0xFFF8F4F1),
+            containerColor = palette.top,
             contentColor = ink
         ) {
             Column(Modifier.fillMaxWidth()
@@ -252,9 +253,9 @@ private fun ClimaMetric(icon: androidx.compose.ui.graphics.vector.ImageVector,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(7.dp)) {
         Icon(icon, contentDescription = label,
-            tint = Color(0xFF4A4543), modifier = Modifier.size(24.dp))
-        Text(value, color = Color(0xFF34302E), fontSize = 14.sp)
-        Text(label, color = Color(0xFF615D5C), fontSize = 10.sp)
+            tint = MotusStyle.current.action, modifier = Modifier.size(24.dp))
+        Text(value, color = MotusStyle.current.text, fontSize = 14.sp)
+        Text(label, color = MotusStyle.current.text.copy(alpha = .74f), fontSize = 10.sp)
     }
 }
 
@@ -270,12 +271,12 @@ private fun ClimaUnitsRow(label: String, options: List<String>, current: Int,
                     modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp))
                         .clickable { onSelect(index) },
                     shape = RoundedCornerShape(16.dp),
-                    color = if (selected) Color(0xFF4178A9) else Color(0xFFE5ECF4)
+                    color = if (selected) MotusStyle.current.action else MotusStyle.current.middle
                 ) {
                     Text(option, Modifier.padding(vertical = 15.dp),
                         textAlign = TextAlign.Center, fontSize = 16.sp,
                         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selected) Color.White else Color(0xFF3D5267))
+                        color = if (selected) MotusStyle.current.onLight else MotusStyle.current.text)
                 }
             }
         }
