@@ -31,26 +31,28 @@ data class MotusPalette(
 
 object MotusStyle {
     val themes = listOf(
-        // Reference palette 3552.jpg: night blue, steel blue,
-        // porcelain and amber. One palette, no 6.8.1 tinted controls.
+        // Beta 1.1: user-approved four-color high-contrast main palette.
+        // The theme ID stays "smartglass" to migrate existing installs without
+        // resetting any user data or preferences. Semantic danger can remain
+        // red for safety, but the structural palette is the four colors below.
         MotusPalette(
             "smartglass", "MOTUS SmartGlass",
-            "Azul noche, acero, porcelana y ámbar",
-            top = Color(0xFF1D2D4E),
-            middle = Color(0xFF3D6094),
-            bottom = Color(0xFF1B3356),
-            glow = Color(0xFF7297C9),
-            action = Color(0xFFFDA311),
-            secondary = Color(0xFFD1D2CD),
-            info = Color(0xFF7BA3D1),
-            warning = Color(0xFFFDA311),
-            success = Color(0xFF82C0AA),
-            danger = Color(0xFFE97579),
-            text = Color(0xFFF4F5F4),
-            onLight = Color(0xFF1A2942),
-            glass = Color(0xFFD9DFE7),
-            glassEdge = Color(0xFF9DB6D1),
-            glassText = Color(0xFFF6F9FF),
+            "Verde profundo, lima eléctrico, blanco y negro carbón",
+            top = Color(0xFF013F32),
+            middle = Color(0xFF013F32),
+            bottom = Color(0xFF161616),
+            glow = Color(0xFFE7FE25),
+            action = Color(0xFFE7FE25),
+            secondary = Color(0xFFFDFDFD),
+            info = Color(0xFFFDFDFD),
+            warning = Color(0xFFE7FE25),
+            success = Color(0xFFE7FE25),
+            danger = Color(0xFFFF7F8E),
+            text = Color(0xFFFDFDFD),
+            onLight = Color(0xFF161616),
+            glass = Color(0xFF013F32),
+            glassEdge = Color(0xFFFDFDFD),
+            glassText = Color(0xFFFDFDFD),
             lightStatusIcons = false
         ),
         MotusPalette("viola", "Viola", "Orquídea, lavanda y rosa",
@@ -101,7 +103,7 @@ object MotusStyle {
             val base = selectedTheme
             if (!oledEnabled) return base
             val accessibleAccent = when (base.id) {
-                "smartglass" -> Color(0xFFFFC166)
+                "smartglass" -> Color(0xFFE7FE25)
                 "viola" -> Color(0xFFD9B5FB)
                 "luigi" -> Color(0xFF91E3AD)
                 "sicily" -> Color(0xFFA1DBFF)
