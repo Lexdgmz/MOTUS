@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kyant.backdrop.backdrops.LayerBackdrop
@@ -33,8 +34,12 @@ internal fun Modifier.motusReactiveGlass(
     lensAmount: Dp = 43.dp,
     chromaticAberration: Boolean = false,
     // Glass Lab only. Production stays in "lens" for all other screens.
-    labMode: String = "lens"
+    labMode: String = "lens",
+    labSampleYOffsetDp: Float = 0f
 ): Modifier {
+    // Fully unobstructed control: establishes whether the original page
+    // is actually located beneath the dock, independently from Backdrop.
+    if (labMode == "clear") return this
     if (backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
 
     return drawBackdrop(
@@ -57,6 +62,20 @@ internal fun Modifier.motusReactiveGlass(
         highlight = if (labMode == "raw") null
             else { { Highlight.Default.copy(alpha = .91f) } },
         shadow = null,
+        // A wrongly aligned sample can appear as a uniform pearl panel even
+        // when the source layer itself contains vibrant pixels. This optional
+        // translation is exposed ONLY by the diagnostics, never production.
+        onDrawBackdrop = { drawBackdrop ->
+            if (labSampleYOffsetDp == 0f) {
+                drawBackdrop()
+            } else {
+                withTransform({
+                    translate(0f, labSampleYOffsetDp.dp.toPx())
+                }) {
+                    drawBackdrop()
+                }
+            }
+        },
         onDrawSurface = {
             // Keep the pearl body noticeably opaque while preserving
             // legible movement and color from the actual content underneath.

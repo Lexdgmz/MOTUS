@@ -10,8 +10,8 @@ android {
         applicationId = "com.alexchavarin.motus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 184
-        versionName = "6.0.0-alpha6.7.7-glass8"
+        versionCode = 185
+        versionName = "6.0.0-alpha6.7.8-glass9"
     }
     // TEST ONLY: fixed debug signing identity for reproducible GitHub builds.
     // This key is shipped in the repository and MUST NOT sign a public production release.

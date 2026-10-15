@@ -69,6 +69,8 @@ internal fun MotusGlassLabScreen(
     onRefractionStrength: (Float) -> Unit,
     opacityStrength: Float,
     onOpacityStrength: (Float) -> Unit,
+    samplingOffsetDp: Float,
+    onSamplingOffsetDp: (Float) -> Unit,
     backdrop: LayerBackdrop?
 ) {
     val pal = MotusStyle.current
@@ -176,8 +178,8 @@ internal fun MotusGlassLabScreen(
             Text("3. ¿Qué etapa del motor probar?",
                 color = pal.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                listOf("raw" to "Captura", "blur" to "Blur",
-                    "lens" to "Lente").forEach { (id, label) ->
+                listOf("clear" to "Aire", "raw" to "Captura",
+                    "blur" to "Blur", "lens" to "Lente").forEach { (id, label) ->
                     LabChoice(label = label, selected = opticalMode == id,
                         modifier = Modifier.weight(1f), color = pal.action,
                         onClick = { onOpticalMode(id) }, textColor = pal.text)
@@ -187,8 +189,10 @@ internal fun MotusGlassLabScreen(
                 color = pal.action.copy(alpha = .13f)) {
                 Text(
                     when (opticalMode) {
-                        "raw" -> "CAPTURA: el vidrio debe mostrar las franjas casi intactas, " +
-                            "con un tinte mínimo. Si solo ves blanco, el fondo no se está capturando."
+                        "clear" -> "AIRE: sin vidrio, sombra ni desenfoque. " +
+                            "Si no se ven los patrones dentro de la barra, otra capa opaca está tapándolos."
+                        "raw" -> "CAPTURA: la fuente de Backdrop se dibuja sin efectos. " +
+                            "Si Aire muestra franjas y Captura no, hay un problema de muestreo o alineación."
                         "blur" -> "BLUR: los colores deben seguir cambiando, pero con " +
                             "los bordes difuminados. No se aplica refracción."
                         else -> "LENTE: además del desenfoque, los bordes deben curvarse " +
@@ -223,10 +227,29 @@ internal fun MotusGlassLabScreen(
                 enabled = opticalMode == "lens",
                 modifier = Modifier.fillMaxWidth()
             )
+            Text("5. Alineación vertical de la captura",
+                fontSize = 13.sp, fontWeight = FontWeight.Bold, color = pal.text)
+            Text(
+                "Muestreo vertical: ${samplingOffsetDp.roundToInt()} dp",
+                fontSize = 12.sp, color = pal.text
+            )
+            Slider(
+                value = samplingOffsetDp.coerceIn(-360f, 360f),
+                onValueChange = onSamplingOffsetDp,
+                valueRange = -360f..360f,
+                enabled = opticalMode != "clear",
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("Desplaza la captura hacia arriba o abajo sin mover las franjas reales. " +
+                "Si aparecen dentro del vidrio en algún punto, habremos localizado " +
+                "un error de coordenadas entre la capa y la barra.",
+                color = pal.text.copy(alpha = .72f),
+                fontSize = 11.sp, lineHeight = 16.sp)
             TextButton(
                 onClick = {
                     onRefractionStrength(.67f)
                     onOpacityStrength(.40f)
+                    onSamplingOffsetDp(0f)
                     onOpticalMode("lens")
                 }
             ) {

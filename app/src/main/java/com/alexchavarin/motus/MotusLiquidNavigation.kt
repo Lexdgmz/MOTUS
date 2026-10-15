@@ -61,7 +61,8 @@ fun MotusLiquidNavigation(
     backdrop: LayerBackdrop? = null,
     glassLabMode: String = "lens",
     labRefractionStrength: Float? = null,
-    labOpacityStrength: Float? = null
+    labOpacityStrength: Float? = null,
+    labSampleYOffsetDp: Float = 0f
 ) {
     val palette = MotusStyle.current
     val light = palette.lightStatusIcons
@@ -102,8 +103,11 @@ fun MotusLiquidNavigation(
         val glassShape = RoundedCornerShape(35.dp)
         Box(
             modifier = Modifier.fillMaxSize()
-                .shadow(9.dp, glassShape, clip = false)
-                .clip(glassShape)
+                // Backdrop already clips its own material. An extra
+                // Compose shadow+clip pair creates redundant offscreen layers
+                // and can interfere with sampling on some GPU drivers.
+                .then(if (reactive) Modifier else
+                    Modifier.shadow(9.dp, glassShape, clip = false).clip(glassShape))
                 // Sample the page's real graphics layer BEFORE drawing the
                 // navigation overlay. This makes the content behind the dock
                 // move, blur and refract through opaque pearlescent glass.
@@ -118,7 +122,8 @@ fun MotusLiquidNavigation(
                             lensHeight = dockRefractionHeight,
                             lensAmount = dockRefractionAmount,
                             chromaticAberration = true,
-                            labMode = glassLabMode
+                            labMode = glassLabMode,
+                            labSampleYOffsetDp = labSampleYOffsetDp
                         )
                     } else {
                         // Android 8-11 and no-recording views keep our existing
@@ -149,12 +154,12 @@ fun MotusLiquidNavigation(
                     .offset(x = cell * position)
                     .width(cell).fillMaxHeight()
                     .padding(5.dp)
-                    .clip(lensShape)
+                    .then(if (reactive) Modifier else Modifier.clip(lensShape))
                     .then(
-                        if (reactive && glassLabMode == "raw") {
+                        if (reactive && glassLabMode in listOf("raw", "clear")) {
                             // Keep the raw capture unobstructed by a second
                             // blurred/refraction layer during diagnostics.
-                            Modifier.background(color.copy(alpha = .05f))
+                            Modifier.background(color.copy(alpha = .05f), lensShape)
                         } else if (reactive) {
                             Modifier.motusReactiveGlass(
                                 backdrop = backdrop,
@@ -167,7 +172,8 @@ fun MotusLiquidNavigation(
                                 lensAmount = if (liveRefraction == null) 30.dp
                                     else (8f + 34f * liveRefraction).dp,
                                 chromaticAberration = true,
-                                labMode = glassLabMode
+                                labMode = glassLabMode,
+                                labSampleYOffsetDp = labSampleYOffsetDp
                             )
                         } else {
                             Modifier.background(Brush.verticalGradient(listOf(
@@ -180,7 +186,7 @@ fun MotusLiquidNavigation(
                     // Accent remains extremely faint so actual background movement
                     // is not buried beneath a solid selection pill.
                     .background(color.copy(alpha =
-                        if (reactive) .055f else .02f))
+                        if (reactive) .055f else .02f), lensShape)
                     .border(
                         BorderStroke(1.dp, Brush.linearGradient(listOf(
                             Color.White.copy(alpha = .97f),
