@@ -8,6 +8,11 @@ on:
 permissions:
   contents: read
 
+# One beta build at a time: do not swamp Maven Central on every source commit.
+concurrency:
+  group: motus-beta-1-1
+  cancel-in-progress: true
+
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -57,7 +62,19 @@ jobs:
                   print("12 fotografías reales instaladas antes de compilar Android.")
           PY
       - name: Compilar APK
-        run: gradle --no-daemon :app:assembleDebug :wear:assembleDebug
+        run: |
+          # Maven Central can respond 429 during bursts of builds.
+          # Reuse Gradle's downloaded dependencies and retry short outages.
+          for attempt in 1 2 3; do
+            if gradle --no-daemon :app:assembleDebug :wear:assembleDebug; then
+              exit 0
+            fi
+            echo "Gradle no completó el intento $attempt de 3."
+            if [ "$attempt" -lt 3 ]; then
+              sleep $((attempt * 30))
+            fi
+          done
+          exit 1
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
