@@ -207,7 +207,7 @@ object HazardNotifier {
         val pending = PendingIntent.getActivity(context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val noticeView = Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_alert)
+            .setSmallIcon(R.drawable.ic_motus_notification)
             .setContentTitle(notice.title + " · Pronóstico")
             .setContentText(notice.detail)
             .setStyle(Notification.BigTextStyle().bigText(notice.detail +
