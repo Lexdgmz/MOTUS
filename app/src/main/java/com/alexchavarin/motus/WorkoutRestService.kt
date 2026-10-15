@@ -76,7 +76,7 @@ object WorkoutRestService {
                 flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
             }, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         nm.notify(MOTIVATION_ID, NotificationCompat.Builder(c, CHANNEL_MOTIVATION)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_motus_notification)
             .setContentTitle("MOTUS · Vas muy bien")
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -117,7 +117,7 @@ object WorkoutRestService {
         val open = PendingIntent.getActivity(c, 0, intent,
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         nm.notify(DONE_ID, NotificationCompat.Builder(c, channel)
-            .setSmallIcon(android.R.drawable.ic_popup_reminder)
+            .setSmallIcon(R.drawable.ic_motus_notification)
             .setContentTitle("¡Descanso terminado!")
             .setContentText("Pulsa Seguir cuando estés preparado")
             .setStyle(NotificationCompat.BigTextStyle().bigText(
