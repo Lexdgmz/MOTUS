@@ -78,6 +78,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.ContentDrawScope
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -622,6 +626,17 @@ private fun MotusApp(overlayReopenNonce: Int) {
         screen != "session" &&
         screen != "welcome" && screen != "permissions" &&
         (screen != "profile" || MotusStore.hasProfile(ctx))
+
+    // Capture ONLY the scene under the dock, not the dock itself.
+    // The opaque foundation ensures text and unpainted regions also
+    // blur correctly, rather than punching sharp holes in the material.
+    val captureColor = MotusStyle.current.top
+    val capturePaint: ContentDrawScope.() -> Unit = remember(captureColor) {
+        { drawRect(captureColor); drawContent() }
+    }
+    val glassPageBackdrop = rememberLayerBackdrop(onDraw = capturePaint)
+    val glassAvailable = phoneDock && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
     MotusBackdrop {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&
@@ -647,7 +662,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
         AnimatedContent(
             // Render the whole scene behind the floating navigation lens.
             // The former 90dp reserved rectangle blocked optical interaction.
-            modifier = Modifier.weight(1f).fillMaxHeight(),
+            modifier = Modifier.weight(1f).fillMaxHeight()
+                .then(if (glassAvailable) Modifier.layerBackdrop(glassPageBackdrop)
+                    else Modifier),
             targetState = screen,
             transitionSpec = {
                 (fadeIn(tween(300, easing = FastOutSlowInEasing)) +
@@ -932,7 +949,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     onPlan = { screen = "gym" },
                     onProgress = { screen = "progress" },
                     onHistory = { screen = "history" },
-                    onSettings = { screen = "settings" }
+                    onSettings = { screen = "settings" },
+                    backdrop = if (glassAvailable) glassPageBackdrop else null
                 )
             }
             // Tiny session indicator, always above the content and never over navigation.
@@ -1424,8 +1442,10 @@ private fun MovingPortraitSheen() {
 
 @Composable
 private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () -> Unit,
-    onProgress: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit) {
-    MotusLiquidNavigation(selected, onHome, onPlan, onProgress, onHistory, onSettings)
+    onProgress: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit,
+    backdrop: LayerBackdrop? = null) {
+    MotusLiquidNavigation(selected, onHome, onPlan, onProgress, onHistory,
+        onSettings, backdrop = backdrop)
 }
 
 @Composable

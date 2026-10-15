@@ -1,5 +1,7 @@
 package com.alexchavarin.motus
 
+import android.os.Build
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,10 +57,12 @@ fun MotusLiquidNavigation(
     onGym: () -> Unit,
     onProgress: () -> Unit,
     onHistory: () -> Unit,
-    onSettings: () -> Unit
+    onSettings: () -> Unit,
+    backdrop: LayerBackdrop? = null
 ) {
     val palette = MotusStyle.current
     val light = palette.lightStatusIcons
+    val reactive = backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val tabs = listOf(
         MotusNavTab("home", "Resumen", Icons.Rounded.Favorite, Color(0xFFFF315F), onHome),
         MotusNavTab("gym", "Entrenar", Icons.Rounded.FitnessCenter, Color(0xFF009CDF), onGym),
@@ -78,14 +82,6 @@ fun MotusLiquidNavigation(
     )
     val ink = if (light) Color(0xFF333B4B) else Color.White
 
-    val glassMotion = rememberInfiniteTransition(label = "Reflejo MOTUS")
-    val glimmer by glassMotion.animateFloat(
-        initialValue = .12f, targetValue = .86f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 6900),
-            repeatMode = RepeatMode.Reverse
-        ), label = "Reflejo de lente"
-    )
     BoxWithConstraints(
         Modifier.fillMaxWidth().height(79.dp)
             .padding(horizontal = 11.dp, vertical = 3.dp)
@@ -96,16 +92,31 @@ fun MotusLiquidNavigation(
             modifier = Modifier.fillMaxSize()
                 .shadow(9.dp, glassShape, clip = false)
                 .clip(glassShape)
-                // The glass must be ONE rounded surface. Full-size Canvas
-                // rectangles inside nested Surfaces caused white strips.
-                .background(
-                    Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = if (light) .60f else .31f),
-                            Color.White.copy(alpha = if (light) .30f else .17f),
-                            Color(0xFFCAEBF8).copy(alpha = .18f)
+                // Sample the page's real graphics layer BEFORE drawing the
+                // navigation overlay. This makes the content behind the dock
+                // move, blur and refract through opaque pearlescent glass.
+                .then(
+                    if (reactive) {
+                        Modifier.motusReactiveGlass(
+                            backdrop = backdrop,
+                            shape = glassShape,
+                            palette = palette,
+                            tintAlpha = if (light) .66f else .47f,
+                            blurRadius = 12.dp,
+                            lensHeight = 15.dp,
+                            lensAmount = 18.dp
                         )
-                    )
+                    } else {
+                        // Android 8-11 and no-recording views keep our existing
+                        // premium tint instead of displaying a broken shader.
+                        Modifier.background(Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (light) .60f else .31f),
+                                Color.White.copy(alpha = if (light) .30f else .17f),
+                                Color(0xFFCAEBF8).copy(alpha = .18f)
+                            )
+                        ))
+                    }
                 )
                 .border(
                     BorderStroke(1.dp, Brush.linearGradient(listOf(
@@ -125,13 +136,28 @@ fun MotusLiquidNavigation(
                     .width(cell).fillMaxHeight()
                     .padding(5.dp)
                     .clip(lensShape)
-                    .background(
-                        Brush.verticalGradient(listOf(
-                            Color.White.copy(alpha = .45f),
-                            color.copy(alpha = .16f),
-                            color.copy(alpha = .08f)
-                        ))
+                    .then(
+                        if (reactive) {
+                            Modifier.motusReactiveGlass(
+                                backdrop = backdrop,
+                                shape = lensShape,
+                                palette = palette,
+                                tintAlpha = .24f,
+                                blurRadius = 4.dp,
+                                lensHeight = 11.dp,
+                                lensAmount = 13.dp,
+                                chromaticAberration = true
+                            )
+                        } else {
+                            Modifier.background(Brush.verticalGradient(listOf(
+                                Color.White.copy(alpha = .45f),
+                                color.copy(alpha = .16f),
+                                color.copy(alpha = .08f)
+                            )))
+                        }
                     )
+                    // A tiny accent overlay keeps the selected tab visible.
+                    .background(color.copy(alpha = if (reactive) .09f else .02f))
                     .border(
                         BorderStroke(1.dp, Brush.linearGradient(listOf(
                             Color.White.copy(alpha = .97f),

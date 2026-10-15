@@ -10,8 +10,8 @@ android {
         applicationId = "com.alexchavarin.motus"
         minSdk = 26
         targetSdk = 35
-        versionCode = 176
-        versionName = "6.0.0-alpha6.6"
+        versionCode = 177
+        versionName = "6.0.0-alpha6.7-glass1"
     }
     // TEST ONLY: fixed debug signing identity for reproducible GitHub builds.
     // This key is shipped in the repository and MUST NOT sign a public production release.
@@ -51,5 +51,8 @@ dependencies {
     implementation("org.osmdroid:osmdroid-android:6.1.20")
     implementation("com.google.android.gms:play-services-wearable:20.0.1")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
+    // Apache-2.0, Jetpack Compose 1.9 / Kotlin 2.2 compatible generation.
+    // Use Backdrop 1.0.0 until a verified toolchain upgrade permits v2.x.
+    implementation("io.github.kyant0:backdrop:1.0.0")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }
