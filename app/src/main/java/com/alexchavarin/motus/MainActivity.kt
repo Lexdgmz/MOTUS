@@ -906,7 +906,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 pattern = glassLabPattern,
                 onPattern = { glassLabPattern = it },
                 opticalMode = glassLabMode,
-                onOpticalMode = { glassLabMode = it }
+                onOpticalMode = { glassLabMode = it },
+                backdrop = if (glassAvailable) glassPageBackdrop else null
             )
             "settings" -> SettingsScreen(rest, exerciseRest, onManagePermissions = {
                 permissionsReturn = "settings"; screen = "permissions"

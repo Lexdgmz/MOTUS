@@ -6,6 +6,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import android.graphics.Bitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -19,8 +21,14 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -28,6 +36,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import com.kyant.backdrop.backdrops.LayerBackdrop
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -46,9 +62,48 @@ internal fun MotusGlassLabScreen(
     pattern: String,
     onPattern: (String) -> Unit,
     opticalMode: String,
-    onOpticalMode: (String) -> Unit
+    onOpticalMode: (String) -> Unit,
+    backdrop: LayerBackdrop?
 ) {
     val pal = MotusStyle.current
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    var sourcePreview by remember { mutableStateOf<ImageBitmap?>(null) }
+    var snapshotStatus by remember {
+        mutableStateOf("Sin capturar. Pulsa el botón mientras se mueven las franjas.")
+    }
+    // One-shot readback for diagnostics. Never stored, polled or uploaded.
+    fun inspectSourceLayer() {
+        val source = backdrop
+        if (source == null) {
+            snapshotStatus = "El motor de fondo no está disponible en esta pantalla."
+            return
+        }
+        scope.launch {
+            snapshotStatus = "Leyendo la capa gráfica…"
+            try {
+                val shot = source.graphicsLayer.toImageBitmap()
+                if (shot.width <= 0 || shot.height <= 0) {
+                    snapshotStatus = "La capa gráfica está vacía (0 píxeles)."
+                    sourcePreview = null
+                } else {
+                    val bmp = shot.asAndroidBitmap()
+                    val displayHeight = (290f * density.density).roundToInt()
+                        .coerceAtMost(bmp.height)
+                    val cropped = Bitmap.createBitmap(
+                        bmp, 0, bmp.height - displayHeight, bmp.width, displayHeight
+                    )
+                    sourcePreview = cropped.asImageBitmap()
+                    snapshotStatus = "Fuente ${bmp.width} × ${bmp.height} px " +
+                        "· vista de los últimos ${displayHeight} px · sin filtro ni lente"
+                }
+            } catch (e: Exception) {
+                sourcePreview = null
+                snapshotStatus = "No se pudo leer la capa: " +
+                    (e.localizedMessage ?: e.javaClass.simpleName)
+            }
+        }
+    }
     Box(Modifier.fillMaxSize()
         .background(if (pal.lightStatusIcons) Color(0xFFF8F8FD) else pal.top)) {
         Column(
@@ -81,8 +136,38 @@ internal fun MotusGlassLabScreen(
                         onClick = { onPattern(id) }, textColor = pal.text)
                 }
             }
+            Spacer(Modifier.height(4.dp))
+            Text("2. Comprobar la fuente real de Backdrop",
+                color = pal.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Button(
+                onClick = { inspectSourceLayer() },
+                enabled = backdrop != null,
+                modifier = Modifier.fillMaxWidth().height(49.dp),
+                shape = RoundedCornerShape(15.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = pal.action)
+            ) {
+                Text("Inspeccionar imagen capturada", color = Color.White,
+                    fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            }
+            Text(snapshotStatus,
+                color = pal.text.copy(alpha = .78f),
+                fontSize = 11.sp, lineHeight = 16.sp)
+            sourcePreview?.let { preview ->
+                Image(
+                    bitmap = preview,
+                    contentDescription = "Vista de los píxeles reales capturados por Backdrop",
+                    modifier = Modifier.fillMaxWidth().height(126.dp)
+                        .clip(RoundedCornerShape(13.dp)),
+                    contentScale = ContentScale.FillBounds
+                )
+                Text("Esta imagen viene directamente de la capa gráfica; " +
+                    "no pasa por el vidrio. Si muestra las franjas y la barra no, " +
+                    "debemos corregir el muestreo de la barra.",
+                    color = pal.text.copy(alpha = .73f),
+                    fontSize = 11.sp, lineHeight = 16.sp)
+            }
             Spacer(Modifier.height(5.dp))
-            Text("2. ¿Qué etapa del motor probar?",
+            Text("3. ¿Qué etapa del motor probar?",
                 color = pal.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("raw" to "Captura", "blur" to "Blur",
