@@ -1,6 +1,10 @@
 package com.alexchavarin.motus
 
 import android.Manifest
+import android.os.Build
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.LayerBackdrop
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -314,8 +318,17 @@ fun MotusActiveWorkoutScreen(
         }
     }
 
+    val workoutBackdrop = rememberLayerBackdrop()
+    val smartGlassAvailable = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val workoutGlassPalette = MotusStyle.current
     Box(Modifier.fillMaxSize()) {
-        MotusSportPhotoBackground(sport)
+        // Record the real full-resolution workout photograph before drawing
+        // any controls. SmartGlass samples this layer without capturing itself.
+        Box(Modifier.fillMaxSize()
+            .then(if (smartGlassAvailable) Modifier.layerBackdrop(workoutBackdrop)
+                else Modifier)) {
+            MotusSportPhotoBackground(sport)
+        }
 
         Column(Modifier.fillMaxSize().systemBarsPadding()) {
             Column(
@@ -333,7 +346,9 @@ fun MotusActiveWorkoutScreen(
                             haptic(MotusHapticEvent.NAVIGATE)
                             onExit()
                         },
-                        modifier = Modifier.size(39.dp),
+                        modifier = Modifier.size(39.dp)
+                            .workoutSmartGlass(workoutBackdrop, workoutGlassPalette,
+                                CircleShape, smartGlassAvailable),
                         shape = CircleShape, color = RoseGlass,
                         border = BorderStroke(1.dp, RoseEdge)
                     ) {
@@ -417,12 +432,10 @@ fun MotusActiveWorkoutScreen(
                 // Single compact sheet. No inner opaque rectangle or giant GPS tile.
                 Box(
                     modifier = Modifier.fillMaxWidth()
+                        .workoutSmartGlass(workoutBackdrop, workoutGlassPalette,
+                            RoundedCornerShape(25.dp), smartGlassAvailable)
                         .clip(RoundedCornerShape(25.dp))
-                        .background(Brush.verticalGradient(listOf(
-                            Color(0xFF172338).copy(alpha=.44f),
-                            Color(0xFF1C293B).copy(alpha=.30f),
-                            Color(0xFF111A2B).copy(alpha=.40f)
-                        )))
+                        .background(Color(0xFF172338).copy(alpha = .18f))
                         .border(1.dp,RoseWhite.copy(alpha=.35f),
                             RoundedCornerShape(25.dp))
                 ) {
@@ -556,7 +569,9 @@ fun MotusActiveWorkoutScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         if (awaitingContinue) {
                             Surface(
-                                modifier = Modifier.weight(1f).heightIn(min = 53.dp),
+                                modifier = Modifier.weight(1f).heightIn(min = 53.dp)
+                                    .workoutSmartGlass(workoutBackdrop, workoutGlassPalette,
+                                        RoundedCornerShape(19.dp), smartGlassAvailable),
                                 color = RoseGlass,
                                 shape = RoundedCornerShape(19.dp),
                                 border = BorderStroke(1.dp, RoseEdge)
@@ -572,7 +587,10 @@ fun MotusActiveWorkoutScreen(
                                 label = if (running) "Pausar" else "Continuar",
                                 icon = if (running) Icons.Rounded.Pause
                                     else Icons.Rounded.PlayArrow,
-                                primary = false, modifier = Modifier.weight(1f)
+                                primary = false, modifier = Modifier.weight(1f),
+                                backdrop = workoutBackdrop,
+                                palette = workoutGlassPalette,
+                                reactive = smartGlassAvailable
                             ) {
                                 haptic(MotusHapticEvent.CONFIRM)
                                 onPause()
@@ -584,14 +602,19 @@ fun MotusActiveWorkoutScreen(
                                 else if (resting) "Saltar descanso"
                                 else "Completar serie",
                             icon = Icons.Rounded.ArrowForward,
-                            primary = true, modifier = Modifier.weight(1.38f)
+                            primary = true, modifier = Modifier.weight(1.38f),
+                            backdrop = workoutBackdrop,
+                            palette = workoutGlassPalette,
+                            reactive = smartGlassAvailable
                         ) {
                             haptic(MotusHapticEvent.CONFIRM)
                             onSkip()
                         }
                     }
                     Surface(
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp)
+                            .workoutSmartGlass(workoutBackdrop, workoutGlassPalette,
+                                RoundedCornerShape(30.dp), smartGlassAvailable),
                         shape = RoundedCornerShape(30.dp),
                         color = Color(0xFFE5F1FC).copy(alpha = .18f),
                         border = BorderStroke(1.3.dp, Brush.linearGradient(listOf(
@@ -660,11 +683,15 @@ private fun MotusCompactMetric(
 @Composable
 private fun MotusPremiumAction(
     label: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
-    primary: Boolean, modifier: Modifier, onClick: () -> Unit
+    primary: Boolean, modifier: Modifier,
+    backdrop: LayerBackdrop, palette: MotusPalette, reactive: Boolean,
+    onClick: () -> Unit
 ) {
     val color = if (primary) RosePlum else RoseWhite
     Surface(onClick = onClick,
-        modifier = modifier.heightIn(min = 58.dp),
+        modifier = modifier.heightIn(min = 58.dp)
+            .workoutSmartGlass(backdrop, palette,
+                RoundedCornerShape(24.dp), reactive),
         shape = RoundedCornerShape(24.dp),
         color = if (primary) RoseWhite.copy(alpha = .96f)
             else Color(0xFFE5F3FF).copy(alpha = .22f),
@@ -704,3 +731,21 @@ private fun MotusQuietAction(
             fontSize = 11.sp)
     }
 }
+
+/**
+ * MOTUS SmartGlass on the in-app workout surface. On Android 12 it uses the
+ * real captured photograph with blur; Android 13+ adds GPU lens refraction.
+ * The existing photo and controls are unchanged if the effect is unavailable.
+ */
+private fun Modifier.workoutSmartGlass(
+    backdrop: LayerBackdrop,
+    palette: MotusPalette,
+    shape: androidx.compose.ui.graphics.Shape,
+    enabled: Boolean
+): Modifier = if (enabled) {
+    motusReactiveGlass(
+        backdrop = backdrop, shape = shape, palette = palette,
+        tintAlpha = .13f, blurRadius = 7.dp,
+        lensHeight = 21.dp, lensAmount = 32.dp
+    )
+} else this

@@ -5,6 +5,9 @@ import android.app.*
 import android.content.*
 import android.content.pm.ServiceInfo
 import android.graphics.PixelFormat
+import android.graphics.Color
+import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.*
 import android.provider.Settings
@@ -122,24 +125,34 @@ class MotusFloatingWorkoutService : Service() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(px(8), px(3), px(8), px(3))
-            background = GradientDrawable(
+            // A system TYPE_APPLICATION_OVERLAY cannot capture the pixels of
+            // other applications with LayerBackdrop. Use a lightweight
+            // SmartGlass-inspired translucent optical surface here, without
+            // requesting screen capture or reading other apps' content.
+            val pearl = GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 intArrayOf(
-                    0xEFFFFFFF.toInt(),
-                    0xC8DBECF8.toInt(),
-                    0xE1F2FAFF.toInt()
+                    0xB8FFFFFF.toInt(),
+                    0x80BFDDF6.toInt(),
+                    0x9AE8D4F8.toInt(),
+                    0xA9FFFFFF.toInt()
                 )
             ).apply {
                 cornerRadius = px(23).toFloat()
+            }
+            val rim = GradientDrawable().apply {
+                cornerRadius = px(23).toFloat()
+                setColor(Color.TRANSPARENT)
                 setStroke(px(1), 0xEEFFFFFF.toInt())
             }
+            background = LayerDrawable(arrayOf<Drawable>(pearl, rim))
             elevation = px(9).toFloat()
             contentDescription = "MOTUS, tiempo del entrenamiento. Toca para volver o arrastra para mover."
         }
         val dot = TextView(this).apply {
             text = "●"
             textSize = 12f
-            setTextColor(0xFF009CDF.toInt())
+            setTextColor(0xFF6C4EE5.toInt())
             gravity = Gravity.CENTER
         }
         capsule.addView(dot, LinearLayout.LayoutParams(px(20), px(32)))
