@@ -3,6 +3,7 @@ package com.alexchavarin.motus
 import android.app.DatePickerDialog
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.util.Log
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -95,7 +97,7 @@ fun ProgressGallery(onBack: () -> Unit) {
     }
     var busy by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf("") }
-    var pendingFile by remember { mutableStateOf<String?>(null) }
+    var pendingFile by rememberSaveable { mutableStateOf<String?>(null) }
     var viewed by remember { mutableStateOf<String?>(null) }
     var editor by remember { mutableStateOf<String?>(null) }
     var deleteConfirmation by remember { mutableStateOf<String?>(null) }
@@ -103,11 +105,15 @@ fun ProgressGallery(onBack: () -> Unit) {
     var chosenIds by remember { mutableStateOf<List<String>>(emptyList()) }
 
     fun createEntry(file: File, source: String) {
-        MotusProgressPhotos.save(ctx, MotusProgressPhoto(file = file,
-            date = LocalDate.now(), source = source))
-        revision++
-        editor = file.name
-        failure = ""
+        if (MotusProgressPhotos.save(ctx, MotusProgressPhoto(
+                file = file, date = LocalDate.now(), source = source))) {
+            revision++
+            editor = file.name
+            failure = ""
+        } else {
+            file.delete()
+            failure = "No se pudo guardar la foto en la galería privada."
+        }
     }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
         val file = pendingFile?.let(::File)
@@ -129,8 +135,17 @@ fun ProgressGallery(onBack: () -> Unit) {
                     withContext(Dispatchers.IO) { MotusProgressPhotos.importImage(ctx, uri) }
                 }.onSuccess {
                     createEntry(it, "Galería del teléfono")
-                }.onFailure {
-                    failure = "No pudimos importar esa fotografía. Prueba con otra imagen."
+                }.onFailure { cause ->
+                    Log.e("MotusProgress", "Fallo al importar fotografía seleccionada", cause)
+                    failure = when (cause) {
+                        is SecurityException ->
+                            "No se pudo leer la foto. Vuelve a seleccionarla para conceder acceso."
+                        is java.io.IOException ->
+                            "No se pudo leer la imagen: " +
+                                (cause.message?.take(95) ?: "comprueba la conexión.")
+                        else -> "Android no pudo procesar esta imagen. " +
+                            "Prueba una foto JPG, PNG, WebP o HEIC."
+                    }
                 }
                 busy = false
             }
@@ -164,7 +179,7 @@ fun ProgressGallery(onBack: () -> Unit) {
         columns = GridCells.Fixed(columns),
         modifier = Modifier.fillMaxSize().background(pal.top).systemBarsPadding(),
         contentPadding = PaddingValues(start = 18.dp, end = 18.dp,
-            top = 18.dp, bottom = 160.dp),
+            top = 15.dp, bottom = 35.dp),
         horizontalArrangement = Arrangement.spacedBy(11.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -196,8 +211,9 @@ fun ProgressGallery(onBack: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text("MOTUS · TU PROGRESO", fontSize = 10.sp,
                         letterSpacing = 1.8.sp, color = GalleryBlue)
-                    Text("Resultados visibles", fontWeight = FontWeight.Bold,
-                        fontSize = 26.sp, color = pal.text, maxLines = 1)
+                    Text("Resultados\nvisibles", fontWeight = FontWeight.Bold,
+                        fontSize = 24.sp, lineHeight = 27.sp,
+                        color = pal.text, maxLines = 2)
                 }
             }
         }

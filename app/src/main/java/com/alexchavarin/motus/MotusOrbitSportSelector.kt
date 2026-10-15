@@ -93,7 +93,8 @@ fun MotusOrbitSportSelector(
                 )
             }
     ) {
-        val centerOffset = maxHeight * .47f
+        val centerOffset = maxHeight * .46f
+        val orbitStep = (maxHeight * .155f).coerceIn(52.dp, 80.dp)
         Canvas(Modifier.fillMaxSize()) {
             val curve = Path().apply {
                 moveTo(size.width * .96f, size.height * .02f)
@@ -110,7 +111,7 @@ fun MotusOrbitSportSelector(
             }
             drawPath(curve, palette.text.copy(alpha = .12f),
                 style = Stroke(width = 1.35.dp.toPx(), cap = StrokeCap.Round))
-            val markerY = size.height * .48f
+            val markerY = size.height * .46f
             drawLine(
                 color = MotusVisual.Exercise,
                 start = Offset(size.width * .82f, markerY),
@@ -122,17 +123,17 @@ fun MotusOrbitSportSelector(
             val raw = index - focused
             val delta = ((raw + sports.size + sports.size / 2) % sports.size) -
                 sports.size / 2
-            if (abs(delta) <= 4) {
+            if (abs(delta) <= 2) {
                 key(sport.id) {
                     val distance = abs(delta)
                     val y by animateDpAsState(
-                        targetValue = (delta * 83).dp,
+                        targetValue = orbitStep * delta,
                         animationSpec = spring(dampingRatio = .82f,
                             stiffness = Spring.StiffnessMediumLow),
                         label = "Órbita de ${sport.label}"
                     )
                     val opacity by animateFloatAsState(
-                        targetValue = (1f - distance * .20f).coerceAtLeast(.14f),
+                        targetValue = (1f - distance * .17f).coerceAtLeast(.66f),
                         label = "Profundidad de ${sport.label}"
                     )
                     val chosen = distance == 0
@@ -141,11 +142,11 @@ fun MotusOrbitSportSelector(
                     Row(
                         modifier = Modifier.align(Alignment.TopStart)
                             .offset(
-                                x = (distance * 9).dp,
-                                y = centerOffset + y - 36.dp
+                                x = (distance * 6).dp,
+                                y = centerOffset + y - 35.dp
                             )
-                            .fillMaxWidth(.83f)
-                            .height(74.dp)
+                            .fillMaxWidth(.84f)
+                            .height(70.dp)
                             .alpha(opacity),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -153,7 +154,7 @@ fun MotusOrbitSportSelector(
                         Text(sport.label,
                             modifier = Modifier.weight(1f),
                             color = if (chosen) palette.text
-                                else palette.text.copy(alpha = .77f),
+                                else palette.text.copy(alpha = .87f),
                             textAlign = TextAlign.End, maxLines = 2,
                             fontSize = if (chosen) 21.sp else 17.sp,
                             lineHeight = 22.sp,
@@ -192,11 +193,5 @@ fun MotusOrbitSportSelector(
                 }
             }
         }
-        Text("DESLIZA PARA EXPLORAR · TOCA PARA ELEGIR",
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 7.dp),
-            color = palette.text.copy(alpha = .47f),
-            textAlign = TextAlign.Center, fontSize = 10.sp,
-            letterSpacing = 1.sp)
     }
 }

@@ -84,10 +84,10 @@ fun MotusOrbitDurationPicker(
         }
     }
 
-    val height = if (tablet) 530.dp else
-        (LocalConfiguration.current.screenHeightDp * .45f).dp.coerceIn(290.dp, 430.dp)
-    val radiusDp = if (tablet) 295.dp else height * .58f
-    val rightDp = if (tablet) 99.dp else 75.dp
+    val height = if (tablet) 490.dp else
+        (LocalConfiguration.current.screenHeightDp * .37f).dp.coerceIn(265.dp, 355.dp)
+    val radiusDp = if (tablet) 275.dp else height * .53f
+    val rightDp = if (tablet) 99.dp else 65.dp
     val centerY = height / 2f
     val pink = MotusVisual.Time
     val valueText = if (selected < 60) "$selected min"
@@ -188,7 +188,7 @@ fun MotusOrbitDurationPicker(
                         val y = centerY + radiusDp * sin(angle).toFloat() - 30.dp
                         val distance = abs(diff)
                         val focused = index == selectedIndex
-                        val alpha = (1f - distance * .33f).coerceIn(.12f, 1f)
+                        val alpha = (1f - distance * .22f).coerceIn(.50f, 1f)
                         val item = minMinutes + index * stepMinutes
                         Surface(
                             modifier = Modifier.offset(x = x, y = y)
@@ -210,7 +210,7 @@ fun MotusOrbitDurationPicker(
                                     color = if (focused) pink else pal.text.copy(alpha = .68f),
                                     fontWeight = if (focused) FontWeight.Bold
                                         else FontWeight.Light,
-                                    fontSize = if (focused) 43.sp else 28.sp,
+                                    fontSize = if (focused) 39.sp else 26.sp,
                                     textAlign = TextAlign.Center)
                             }
                         }

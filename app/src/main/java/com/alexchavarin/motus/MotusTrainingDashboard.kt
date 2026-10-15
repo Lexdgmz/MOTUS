@@ -106,20 +106,22 @@ fun MotusTrainingDashboard(
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    Text("Tu selección abrirá automáticamente el tiempo de rutina.",
-                        modifier = Modifier.padding(bottom = 13.dp),
-                        fontSize = 11.sp, color = pal.text.copy(alpha = .50f))
+                    Text("DESLIZA PARA EXPLORAR · TOCA PARA ELEGIR",
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 13.dp),
+                        fontSize = 11.sp,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        letterSpacing = .8.sp,
+                        color = pal.text.copy(alpha = .63f))
                 }
             } else {
-                // The orbit owns vertical swipe gestures, so the confirmation
-                // cannot live below it inside the same scrolling column.
-                // Keep a sticky CTA ABOVE the floating navigation dock.
-                Box(Modifier.fillMaxSize()
-                    .padding(bottom = if (tablet) 10.dp else 120.dp)) {
+                // The duration picker has its own gesture surface.
+                // Put CTA in a separate vertical slot, NEVER as an overlay.
+                Column(Modifier.fillMaxSize()
+                    .padding(bottom = if (tablet) 10.dp else 118.dp)) {
                     Column(
-                        Modifier.fillMaxSize()
+                        Modifier.weight(1f).fillMaxWidth()
                             .verticalScroll(rememberScrollState())
-                            .padding(top = 17.dp, bottom = 86.dp),
+                            .padding(top = 17.dp, bottom = 18.dp),
                         verticalArrangement = Arrangement.spacedBy(17.dp)
                     ) {
                     Text("¿Cuánto tiempo quieres entrenar?",
@@ -166,13 +168,11 @@ fun MotusTrainingDashboard(
                     }
                     MotusWeatherWidget(sport = sport, compact = true, onDetails = onWeather)
                     MotusMusicPlayer(compact = true)
-                }
+                    }
+                    Spacer(Modifier.height(9.dp))
                     Button(
                         onClick = onNext,
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                            .fillMaxWidth()
-                            // The layout already reserves space for the floating dock.
-                            .padding(bottom = 0.dp)
+                        modifier = Modifier.fillMaxWidth()
                             .heightIn(min = 58.dp),
                         shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.buttonColors(

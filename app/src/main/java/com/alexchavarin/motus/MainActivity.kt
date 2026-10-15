@@ -845,7 +845,10 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onGallery = { screen = "gallery" },
                 onGym = { screen = "gym" }, onHistory = { screen = "history" },
                 onSettings = { screen = "settings" })
-            "gallery" -> ProgressGallery { screen = "progress" }
+            "gallery" -> Box(Modifier.fillMaxSize()
+                .padding(bottom = if (phoneDock) 101.dp else 0.dp)) {
+                ProgressGallery { screen = "progress" }
+            }
             "history" -> HistoryScreen(onBack = { screen = "home" },
                 onGym = { screen = "gym" }, onProgress = { screen = "progress" },
                 onSettings = { screen = "settings" })

@@ -3,6 +3,9 @@ package com.alexchavarin.motus
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.os.Build
+import java.io.IOException
 import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
@@ -124,50 +127,112 @@ internal object MotusProgressPhotos {
      */
     fun importImage(ctx: Context, uri: Uri): File {
         val resolver = ctx.contentResolver
-        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
-            ?: error("No fue posible abrir la imagen.")
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) error("Imagen no compatible.")
-        var sampling = 1
-        while (max(bounds.outWidth, bounds.outHeight) / sampling > 2200) sampling *= 2
-        val settings = BitmapFactory.Options().apply { inSampleSize = sampling }
-        val original = resolver.openInputStream(uri)?.use {
-            BitmapFactory.decodeStream(it, null, settings)
-        } ?: error("No fue posible decodificar la fotografía.")
-        val orientation = runCatching {
-            resolver.openInputStream(uri)?.use {
-                ExifInterface(it).getAttributeInt(
-                    ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
-                )
-            } ?: ExifInterface.ORIENTATION_NORMAL
-        }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
-        val transform = Matrix().apply {
-            when (orientation) {
-                ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
-                ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
-                ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
-                ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
-                ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
-                ExifInterface.ORIENTATION_TRANSPOSE -> { postRotate(90f); postScale(-1f, 1f) }
-                ExifInterface.ORIENTATION_TRANSVERSE -> { postRotate(270f); postScale(-1f, 1f) }
-            }
-        }
-        val normalized = if (transform.isIdentity) original else Bitmap.createBitmap(
-            original, 0, 0, original.width, original.height, transform, true)
-        val dest = newCameraFile(ctx)
+        // A remote/cloud photo provider may hand out a one-shot stream.
+        // Use ONE scoped read and decode subsequent passes from a temporary file.
+        val temp = File.createTempFile("motus_import_", ".source", ctx.cacheDir)
         try {
-            dest.outputStream().use {
-                if (!normalized.compress(Bitmap.CompressFormat.JPEG, 91, it))
-                    error("No fue posible guardar la imagen.")
+            resolver.openInputStream(uri)?.use { source ->
+                temp.outputStream().use { output ->
+                    val buffer = ByteArray(32 * 1024)
+                    var size = 0L
+                    while (true) {
+                        val n = source.read(buffer)
+                        if (n < 0) break
+                        size += n
+                        if (size > 80L * 1024 * 1024)
+                            throw IOException("La imagen supera 80 MB.")
+                        output.write(buffer, 0, n)
+                    }
+                    if (size == 0L) throw IOException("La imagen está vacía.")
+                }
+            } ?: throw IOException("No se pudo leer la fotografía del selector.")
+
+            // With inJustDecodeBounds, decodeFile() ALWAYS returns null.
+            // The old code treated that expected null as an import failure.
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(temp.path, bounds)
+            val bitmapSupported = bounds.outWidth > 0 && bounds.outHeight > 0
+            var bitmap: Bitmap? = null
+            var decoderCorrectsOrientation = false
+
+            // ImageDecoder handles HEIF/HEIC and EXIF rotation on Android 9+.
+            // Also provides a fallback when BitmapFactory cannot decode a format.
+            if (Build.VERSION.SDK_INT >= 28) {
+                bitmap = runCatching {
+                    val src = ImageDecoder.createSource(temp)
+                    ImageDecoder.decodeBitmap(src) { decoder, info, _ ->
+                        val longest = max(info.size.width, info.size.height)
+                        if (longest > 2200) {
+                            val scale = 2200f / longest
+                            decoder.setTargetSize(
+                                (info.size.width * scale).toInt().coerceAtLeast(1),
+                                (info.size.height * scale).toInt().coerceAtLeast(1)
+                            )
+                        }
+                        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                    }
+                }.getOrNull()
+                decoderCorrectsOrientation = bitmap != null
             }
-        } catch (e: Exception) {
-            dest.delete()
-            throw e
+
+            if (bitmap == null && bitmapSupported) {
+                var sampling = 1
+                while (max(bounds.outWidth, bounds.outHeight) / sampling > 2200)
+                    sampling *= 2
+                bitmap = BitmapFactory.decodeFile(temp.path, BitmapFactory.Options().apply {
+                    inSampleSize = sampling
+                    inPreferredConfig = Bitmap.Config.ARGB_8888
+                })
+            }
+            val original = bitmap ?: throw IOException(
+                "Android no puede interpretar este formato de imagen."
+            )
+            var oriented: Bitmap = original
+            try {
+                if (!decoderCorrectsOrientation) {
+                    val orientation = runCatching {
+                        ExifInterface(temp.path).getAttributeInt(
+                            ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL
+                        )
+                    }.getOrDefault(ExifInterface.ORIENTATION_NORMAL)
+                    val transform = Matrix().apply {
+                        when (orientation) {
+                            ExifInterface.ORIENTATION_ROTATE_90 -> postRotate(90f)
+                            ExifInterface.ORIENTATION_ROTATE_180 -> postRotate(180f)
+                            ExifInterface.ORIENTATION_ROTATE_270 -> postRotate(270f)
+                            ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> postScale(-1f, 1f)
+                            ExifInterface.ORIENTATION_FLIP_VERTICAL -> postScale(1f, -1f)
+                            ExifInterface.ORIENTATION_TRANSPOSE -> {
+                                postRotate(90f); postScale(-1f, 1f)
+                            }
+                            ExifInterface.ORIENTATION_TRANSVERSE -> {
+                                postRotate(270f); postScale(-1f, 1f)
+                            }
+                        }
+                    }
+                    if (!transform.isIdentity) {
+                        oriented = Bitmap.createBitmap(original, 0, 0,
+                            original.width, original.height, transform, true)
+                    }
+                }
+                val dest = newCameraFile(ctx)
+                try {
+                    dest.outputStream().use {
+                        if (!oriented.compress(Bitmap.CompressFormat.JPEG, 91, it))
+                            throw IOException("No se pudo guardar el archivo JPEG.")
+                    }
+                } catch (e: Exception) {
+                    dest.delete()
+                    throw e
+                }
+                return dest
+            } finally {
+                if (oriented !== original) oriented.recycle()
+                original.recycle()
+            }
         } finally {
-            if (normalized !== original) normalized.recycle()
-            original.recycle()
+            temp.delete()
         }
-        return dest
     }
 
     fun thumbnail(file: File, longestSide: Int = 640): Bitmap? = runCatching {
