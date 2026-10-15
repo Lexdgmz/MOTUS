@@ -43,6 +43,10 @@ jobs:
                           raw = response.read()
                           return json.loads(raw) if raw else None
                   except urllib.error.HTTPError as e:
+                      # Artifact deletion is eventually consistent: a 404 means it was already removed.
+                      if method == 'DELETE' and e.code == 404:
+                          print(method, path, 'already absent', flush=True)
+                          return None
                       if e.code in (429, 500, 502, 503, 504) and attempt < 4:
                           time.sleep(5 * (attempt + 1))
                           continue
