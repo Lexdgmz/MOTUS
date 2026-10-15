@@ -665,11 +665,13 @@ private fun MotusApp(overlayReopenNonce: Int) {
         Box(Modifier.fillMaxSize().blur((glassCurtain.value * 28f).dp)) {
         val tabletShell = LocalConfiguration.current.screenWidthDp >= 840 &&
             screen !in listOf("welcome", "permissions", "profile")
-        // Capture all of the page below the dock, including transitions and
-        // real scroll geometry. The dock stays outside the sampled subtree.
-        Row(Modifier.fillMaxSize()
+        // Capture an entire root scene that includes the app page AND
+        // diagnostic textures, while keeping the floating dock outside.
+        // Root-level diagnostics now share the exact viewport with the dock.
+        Box(Modifier.fillMaxSize()
             .then(if (glassAvailable) Modifier.layerBackdrop(glassPageBackdrop)
                 else Modifier)) {
+        Row(Modifier.fillMaxSize()) {
             if (tabletShell) {
                 MotusTabletSidebar(
                     selected = when (screen) {
@@ -965,8 +967,19 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onSettings = { screen = "settings" })
         }
         }
+        } // Row: animated app screens
+        if (screen == "glasslab") {
+            // The test texture is part of the recorded ROOT scene, not a
+            // potentially clipped child inside AnimatedContent. The fixed
+            // geometry forces it behind the nav at all scroll positions.
+            MotusGlassDiagnosticPattern(
+                pattern = glassLabPattern,
+                modifier = Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth().height(430.dp)
+            )
         }
-        }
+        } // Root Box: sampled by LayerBackdrop
+        } // Glass curtain Box
         if (phoneDock) {
             Box(Modifier.align(Alignment.BottomCenter)
                 .widthIn(max = 1050.dp).fillMaxWidth()

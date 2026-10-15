@@ -49,15 +49,6 @@ internal fun MotusGlassLabScreen(
     onOpticalMode: (String) -> Unit
 ) {
     val pal = MotusStyle.current
-    val movement = rememberInfiniteTransition(label = "Patrón reactivo de referencia")
-    val phase by movement.animateFloat(
-        initialValue = 0f, targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(3000, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ), label = "Movimiento óptico"
-    )
-
     Box(Modifier.fillMaxSize()
         .background(if (pal.lightStatusIcons) Color(0xFFF8F8FD) else pal.top)) {
         Column(
@@ -122,77 +113,94 @@ internal fun MotusGlassLabScreen(
                 lineHeight = 16.sp)
         }
 
-        // The navigation dock is drawn as a later sibling by MainActivity.
-        // This test area is in the recorded page, anchored to the actual
-        // bottom edge, 430dp tall so it crosses the dock at all scroll offsets.
-        Canvas(
-            Modifier.fillMaxWidth().height(430.dp)
-                .align(Alignment.BottomCenter)
-        ) {
-            val w = size.width
-            val h = size.height
-            drawRect(brush = Brush.verticalGradient(
+
+        Text(
+            "El patrón de diagnóstico se dibuja ahora en la capa raíz que " +
+                "captura el fondo, no dentro de esta pantalla animada.",
+            color = pal.text.copy(alpha = .65f),
+            fontSize = 11.sp, lineHeight = 16.sp
+        )
+
+    }
+}
+
+/**
+ * Drawn into MainActivity's *root* recorded scene, after AnimatedContent,
+ * but before the floating dock. This placement guarantees that the test
+ * texture occupies the same physical viewport as the navigation bar.
+ * The Lab screen itself contains only controls and explanations.
+ */
+@Composable
+internal fun MotusGlassDiagnosticPattern(
+    pattern: String,
+    modifier: Modifier = Modifier
+) {
+    val movement = rememberInfiniteTransition(label = "Patrón reactivo de referencia")
+    val phase by movement.animateFloat(
+        initialValue = 0f, targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(3000, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ), label = "Movimiento óptico"
+    )
+
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        drawRect(
+            brush = Brush.verticalGradient(
                 listOf(Color(0xFF603CCF), Color(0xFF117CB5), Color(0xFFEB86CC))
-            ))
-            when (pattern) {
-                "cuadricula" -> {
-                    val cell = (w / 10f).coerceAtLeast(1f)
-                    val shifted = phase * cell * 2f
-                    val rows = (h / cell).toInt() + 4
-                    for (y in -2..rows) for (x in -2..12) {
-                        val left = x * cell + shifted
-                        val top = y * cell
-                        drawRect(
-                            if ((x + y + 1000) % 2 == 0) Color.White
-                            else Color(0xFF20143D),
-                            topLeft = Offset(left, top),
-                            size = Size(cell * .98f, cell * .98f)
-                        )
-                    }
+            )
+        )
+        when (pattern) {
+            "cuadricula" -> {
+                val cell = (w / 10f).coerceAtLeast(1f)
+                val shifted = phase * cell * 2f
+                val rows = (h / cell).toInt() + 4
+                for (y in -2..rows) for (x in -2..12) {
+                    val left = x * cell + shifted
+                    val top = y * cell
+                    drawRect(
+                        if ((x + y + 1000) % 2 == 0) Color.White
+                        else Color(0xFF20143D),
+                        topLeft = Offset(left, top),
+                        size = Size(cell * .98f, cell * .98f)
+                    )
                 }
-                "circulos" -> {
-                    val cell = w / 4.8f
-                    val radius = cell * .39f
-                    for (y in -1..7) for (x in -1..6) {
-                        val cx = (x + .35f) * cell + phase * cell
-                        val cy = (y + .2f) * cell
-                        drawCircle(Color.White, radius, Offset(cx, cy))
-                        drawCircle(Color(0xFF24133C), radius * .68f,
-                            Offset(cx, cy))
-                        drawCircle(Color(0xFF15E5D0), radius * .36f,
-                            Offset(cx, cy))
-                    }
+            }
+            "circulos" -> {
+                val cell = w / 4.8f
+                val radius = cell * .39f
+                for (y in -1..7) for (x in -1..6) {
+                    val cx = (x + .35f) * cell + phase * cell
+                    val cy = (y + .2f) * cell
+                    drawCircle(Color.White, radius, Offset(cx, cy))
+                    drawCircle(Color(0xFF24133C), radius * .68f,
+                        Offset(cx, cy))
+                    drawCircle(Color(0xFF15E5D0), radius * .36f,
+                        Offset(cx, cy))
                 }
-                else -> {
-                    val unit = w / 13f
-                    val shift = phase * unit * 4f
-                    for (i in -5..18) {
-                        val x = i * unit + shift
-                        val col = when ((i + 1000) % 4) {
-                            0 -> Color.White
-                            1 -> Color(0xFF1F123F)
-                            2 -> Color(0xFFFFAF2D)
-                            else -> Color(0xFF37E4EB)
-                        }
-                        drawRect(col,
-                            topLeft = Offset(x, 0f),
-                            size = Size(unit * .94f, h))
+            }
+            else -> {
+                val unit = w / 13f
+                val shift = phase * unit * 4f
+                for (i in -5..18) {
+                    val x = i * unit + shift
+                    val col = when ((i + 1000) % 4) {
+                        0 -> Color.White
+                        1 -> Color(0xFF1F123F)
+                        2 -> Color(0xFFFFAF2D)
+                        else -> Color(0xFF37E4EB)
                     }
+                    drawRect(col,
+                        topLeft = Offset(x, 0f),
+                        size = Size(unit * .94f, h))
                 }
             }
         }
-        Text(
-            "PATRÓN REAL BAJO LA BARRA  ·  ${pattern.uppercase()}",
-            modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 144.dp)
-                .background(Color.White.copy(alpha = .96f),
-                    RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 7.dp),
-            color = Color(0xFF251833), fontSize = 10.sp,
-            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
-        )
     }
 }
+
 
 @Composable
 private fun LabChoice(
