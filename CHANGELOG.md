@@ -1,13 +1,12 @@
-# MOTUS 1.0 Alpha 1.2 · Cambios
+# MOTUS | Estado Beta
 
-- **Pantalla de bienvenida:** se utiliza la imagen gris de relieves proporcionada por el usuario (`welcome_embossed.webp`) sin alterar las demás pantallas.
-- **MOTUS oro champagne:** tipografía metálica con brillo especular que se mueve con la posición del gesto y un reflejo lento en reposo.
-- **Solo «Bienvenido»** como subtítulo.
-- **Burbuja completamente continua:** una membrana que ocupa el ancho inferior; la cresta se eleva localmente mediante una envolvente suave con bordes anclados.
-- **Sin picos triangulares ni círculos decorativos:** perfil trazado con spline cúbica y muelles para recuperar la posición.
-- **«¡Vamos!» y transición:** arrastrar hasta el centro visual, soltar tras el umbral y abrir Inicio.
-- Se mantienen funcionalidad y datos de Alpha 1.1; `versionCode` 102, misma firma y applicationId de la variante Alpha.
+## 6.0.0-beta.1.1
+- Paleta principal: verde #013F32, lima #E7FE25, blanco #FDFDFD, carbón #161616.
+- Icono de corazón monocromático en notificaciones Android.
+- Accesos guiados de actividad, GPS, notificaciones, Health Connect, música y cápsula flotante.
+- Panel flotante SmartGlass de entrenamiento, sin doble margen inferior.
+- Importación local de dietas PDF/foto en Beta, conservada desde Alpha 6.8.5.
+- Compilación Android + Wear OS desde GitHub.
+- Mantenimiento: paquetes heredados y documentación Alpha retirados del árbol Beta; compilación automática solo cuando cambia el código, los recursos o las dependencias.
 
-## Limitaciones
-
-La refracción y el comportamiento son aproximaciones de renderizado 2D con Jetpack Compose. La compilación completa se comprueba en GitHub Actions, no en este entorno.
+Registro anterior disponible en el historial Git.

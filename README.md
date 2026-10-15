@@ -1,63 +1,26 @@
-# MOTUS 1.0 · Alpha 1.2
+# MOTUS 6.0.0 Beta 1.1
 
-**Actualización puntual de la bienvenida** sobre Alpha 1.1. La aplicación continúa siendo una versión experimental, no MOTUS 1.0 completo.
+Aplicación Android + Wear OS para entrenamiento, alimentación, bienestar e inteligencia integrada. Desarrollo activo en `beta-1.0`.
 
-## Cambios principales
+## Compilar en GitHub
+- Rama activa: [beta-1.0](https://github.com/Lexdgmz/MOTUS/tree/beta-1.0)
+- Pipeline: `.github/workflows/android.yml`
+- Ejecutar: Actions → MOTUS 6.0.0 Beta 1.1 → Run workflow (rama `beta-1.0`).
+- APK Android: artifact `MOTUS-6.0.0-Beta1.1-Android-APK`.
+- APK Wear OS: artifact `MOTUS-6.0.0-Beta1.1-WearOS-APK`.
+- El archivo `MOTUS-Fondos-12-Deportes.zip` **es necesario**: GitHub Actions extrae sus fondos WebP antes de compilar.
+- Java 17, Gradle 8.13, SDK 36. Las dos aplicaciones comparten certificado de depuración para el enlace Wear.
 
-- Imagen original del usuario como fondo de bienvenida, con anillos en relieve gris.
-- Título MOTUS en oro champagne, con destello que reacciona al arrastre.
-- Subtítulo **«Bienvenido»**, sin repetir el nombre de MOTUS.
-- Burbuja de cristal transparente ocupando el borde inferior completo, ahora con una curva continua sin picos rígidos.
-- Superficie que se estira hacia la posición horizontal del dedo y vuelve con un rebote elástico al soltar antes del umbral.
-- Texto **«¡Vamos!»** durante el gesto y revelación de Inicio al completar el arrastre.
-- El resto de MOTUS no cambia. Perfil, datos y rutinas existentes en la Alpha se mantienen si Android instala la actualización sobre la misma firma.
+## Seguridad y datos
+Las APK disponibles son versiones privadas de **prueba**, firmadas con `signing/motus-debug-only.jks`. La clave de prueba no sirve para distribución pública. No copiar claves de proveedores de IA al código o GitHub.
 
-## Subir a GitHub (solo la rama alpha-1.0)
+Para actualizar sobre Alpha/Beta anteriores, instalar sin desinstalar y comprobar que se conservan datos. Las funciones con IA externas se activan solo por elección y autorización del usuario.
 
-1. Sube el archivo `MOTUS-1.0-Alpha1.2-GitHub.zip` a la raíz de la rama `alpha-1.0` mediante GitHub → Add file → Upload files.
-2. Abre Codespaces, comprueba que `git status` no tenga cambios pendientes, y ejecuta:
+## Archivos conservados
+El código Kotlin, los recursos gráficos y multimedia usados por la app, la firma de prueba, el paquete de 12 fotografías, la compilación, `LICENSE`, el documento base de producto y dos planes de pruebas Beta. Se excluyen paquetes ZIP de versiones antiguas, duplicados en la raíz y documentación Alpha histórica.
 
-```bash
-git fetch origin
-git switch alpha-1.0
-git pull --rebase origin alpha-1.0
-unzip -o MOTUS-1.0-Alpha1.2-GitHub.zip -d .
-rm MOTUS-1.0-Alpha1.2-GitHub.zip
-git add -A
-git commit -m "MOTUS Alpha 1.2: bienvenida oro y cristal liquido"
-git push origin alpha-1.0
-```
+- [Pruebas Beta 1](docs/MOTUS-6.0.0-BETA1-TEST-PLAN.md)
+- [Correcciones Beta 1.1](docs/MOTUS-6.0.0-BETA1.1-ACCESSIBILITY-PERMISSIONS.md)
+- [Requisitos de producto](docs/PRD-MOTUS-1.0.md)
 
-3. Abre GitHub Actions, selecciona la ejecución de la rama `alpha-1.0` y descarga el artifact `MOTUS-1.0-Alpha1.2-APK` cuando compile correctamente.
-
-## Pruebas en el teléfono
-
-- Arrastra la burbuja desde la izquierda, el centro y la derecha: la cresta debe seguir el dedo sin picos agudos.
-- Suelta a poca altura: debe retroceder con un muelle sin entrar.
-- Llega aproximadamente al centro y suelta: debe aparecer «¡Vamos!» y abrir Inicio.
-- Comprueba el oro metálico en reposo y moviendo el dedo: el brillo debe cambiar.
-- Cambia de tema y revisa las demás pantallas: sus fondos anteriores no deben cambiar.
-- Confirma que el APK se instala sobre Alpha 1.1 sin eliminar el perfil (misma firma de debug de pruebas).
-
-## Notas técnicas
-
-- Firma incluida en `signing/` **solo para pruebas**, no para producción.
-- No publiques claves personales de Gemini en el repositorio.
-- La física y los reflejos son 2D; no se pretende refracción física exacta.
-- El proyecto debe compilarse con Android SDK/Gradle en GitHub Actions: aquí se hicieron verificaciones estáticas, no compilación de APK.
-
-
-## MOTUS 1.0 Alpha 2
-
-Añade selección de seis deportes y medallas locales. El alcance y limitaciones están en [docs/ALPHA2-STATUS.md](docs/ALPHA2-STATUS.md). La integración Wear OS sigue en desarrollo.
-
-
-## MOTUS 6.0.0 Alpha 1 · Intelligence
-
-The first 6.0.0 alpha introduces a user-controlled AI provider selector
-(Local / Gemini / ChatGPT), plus OpenAI's documented open-source OAuth
-flow with optional ChatGPT-plan usage. **No AI call happens automatically.**
-
-See [the 6.0.0 Alpha 1 notes](docs/ALPHA6.0.0-AI-PROVIDERS.md) for privacy,
-limits, installation tests, and the planned routines/nutrition features.
-The repository is still private while third-party assets and licensing are reviewed.
+**Nota:** borrar archivos de la rama no purga instantáneamente los objetos de Git en commits históricos. Las ejecuciones y artifacts de GitHub Actions se gestionan por separado.

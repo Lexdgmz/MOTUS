@@ -3,6 +3,15 @@ name: MOTUS 6.0.0 Beta 1.1 - Contrast Heart and Permissions
 on:
   push:
     branches: [beta-1.0]
+    paths:
+      - 'app/**'
+      - 'wear/**'
+      - 'signing/**'
+      - 'MOTUS-Fondos-12-Deportes.zip'
+      - '.github/workflows/android.yml'
+      - 'build.gradle.kts'
+      - 'settings.gradle.kts'
+      - 'gradle.properties'
   workflow_dispatch:
 
 permissions:
