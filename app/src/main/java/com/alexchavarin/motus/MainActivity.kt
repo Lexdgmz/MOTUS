@@ -303,6 +303,10 @@ private fun MotusApp(overlayReopenNonce: Int) {
     var weatherReturn by rememberSaveable { mutableStateOf("gym") }
     // Back from routine review resumes the duration selector with the same values.
     var returnToDuration by rememberSaveable { mutableStateOf(false) }
+    // Glass diagnostics are explicitly scoped to the laboratory screen.
+    // All production destinations always use the default optical lens.
+    var glassLabPattern by rememberSaveable { mutableStateOf("rayas") }
+    var glassLabMode by rememberSaveable { mutableStateOf("lens") }
     // Keep the new welcome genuinely white, including Android system bars.
     // Other screens retain their selected theme without changing user preferences.
     SideEffect {
@@ -895,7 +899,13 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onExit = { screen = "home" })
             "done" -> DoneScreen(completedMinutes, sport, profile,
                 onHome = { screen = "home" }, onProgress = { screen = "progress" })
-            "glasslab" -> MotusGlassLabScreen(onBack = { screen = "settings" })
+            "glasslab" -> MotusGlassLabScreen(
+                onBack = { screen = "settings" },
+                pattern = glassLabPattern,
+                onPattern = { glassLabPattern = it },
+                opticalMode = glassLabMode,
+                onOpticalMode = { glassLabMode = it }
+            )
             "settings" -> SettingsScreen(rest, exerciseRest, onManagePermissions = {
                 permissionsReturn = "settings"; screen = "permissions"
             }, onRest = {
@@ -974,7 +984,8 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     onProgress = { screen = "progress" },
                     onHistory = { screen = "history" },
                     onSettings = { screen = "settings" },
-                    backdrop = if (glassAvailable) glassPageBackdrop else null
+                    backdrop = if (glassAvailable) glassPageBackdrop else null,
+                    glassLabMode = if (screen == "glasslab") glassLabMode else "lens"
                 )
             }
             // Tiny session indicator, always above the content and never over navigation.
@@ -1467,9 +1478,11 @@ private fun MovingPortraitSheen() {
 @Composable
 private fun BottomNavigation(selected: String, onHome: () -> Unit, onPlan: () -> Unit,
     onProgress: () -> Unit, onHistory: () -> Unit, onSettings: () -> Unit,
-    backdrop: LayerBackdrop? = null) {
+    backdrop: LayerBackdrop? = null,
+    glassLabMode: String = "lens"
+) {
     MotusLiquidNavigation(selected, onHome, onPlan, onProgress, onHistory,
-        onSettings, backdrop = backdrop)
+        onSettings, backdrop = backdrop, glassLabMode = glassLabMode)
 }
 
 @Composable

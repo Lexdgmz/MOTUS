@@ -58,7 +58,8 @@ fun MotusLiquidNavigation(
     onProgress: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
-    backdrop: LayerBackdrop? = null
+    backdrop: LayerBackdrop? = null,
+    glassLabMode: String = "lens"
 ) {
     val palette = MotusStyle.current
     val light = palette.lightStatusIcons
@@ -104,7 +105,8 @@ fun MotusLiquidNavigation(
                             tintAlpha = if (light) .34f else .32f,
                             blurRadius = 8.dp,
                             lensHeight = 21.dp,
-                            lensAmount = 27.dp
+                            lensAmount = 27.dp,
+                            labMode = glassLabMode
                         )
                     } else {
                         // Android 8-11 and no-recording views keep our existing
@@ -137,7 +139,11 @@ fun MotusLiquidNavigation(
                     .padding(5.dp)
                     .clip(lensShape)
                     .then(
-                        if (reactive) {
+                        if (reactive && glassLabMode == "raw") {
+                            // Keep the raw capture unobstructed by a second
+                            // blurred/refraction layer during diagnostics.
+                            Modifier.background(color.copy(alpha = .05f))
+                        } else if (reactive) {
                             Modifier.motusReactiveGlass(
                                 backdrop = backdrop,
                                 shape = lensShape,
@@ -146,7 +152,8 @@ fun MotusLiquidNavigation(
                                 blurRadius = 3.dp,
                                 lensHeight = 16.dp,
                                 lensAmount = 22.dp,
-                                chromaticAberration = true
+                                chromaticAberration = true,
+                                labMode = glassLabMode
                             )
                         } else {
                             Modifier.background(Brush.verticalGradient(listOf(
@@ -158,7 +165,8 @@ fun MotusLiquidNavigation(
                     )
                     // Accent remains extremely faint so actual background movement
                     // is not buried beneath a solid selection pill.
-                    .background(color.copy(alpha = if (reactive) .055f else .02f))
+                    .background(color.copy(alpha =
+                        if (reactive) .055f else .02f))
                     .border(
                         BorderStroke(1.dp, Brush.linearGradient(listOf(
                             Color.White.copy(alpha = .97f),

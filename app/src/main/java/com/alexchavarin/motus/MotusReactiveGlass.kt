@@ -31,7 +31,9 @@ internal fun Modifier.motusReactiveGlass(
     blurRadius: Dp = 8.dp,
     lensHeight: Dp = 21.dp,
     lensAmount: Dp = 27.dp,
-    chromaticAberration: Boolean = false
+    chromaticAberration: Boolean = false,
+    // Glass Lab only. Production stays in "lens" for all other screens.
+    labMode: String = "lens"
 ): Modifier {
     if (backdrop == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return this
 
@@ -39,19 +41,30 @@ internal fun Modifier.motusReactiveGlass(
         backdrop = backdrop,
         shape = { shape },
         effects = {
-            blur(blurRadius.toPx())
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (labMode != "raw") {
+                blur(if (labMode == "blur") 6.dp.toPx() else blurRadius.toPx())
+            }
+            if (labMode == "lens" &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 lens(lensHeight.toPx(), lensAmount.toPx(),
                     chromaticAberration = chromaticAberration)
             }
         },
-        highlight = { Highlight.Plain.copy(alpha = .86f) },
+        highlight = if (labMode == "raw") null
+            else { { Highlight.Plain.copy(alpha = .86f) } },
         shadow = null,
         onDrawSurface = {
             // Keep the pearl body noticeably opaque while preserving
             // legible movement and color from the actual content underneath.
-            drawRect(palette.glass.copy(alpha = tintAlpha))
-            drawRect(palette.glow.copy(alpha = .025f))
+            val glassAlpha = when (labMode) {
+                "raw" -> .035f
+                "blur" -> .13f
+                else -> tintAlpha
+            }
+            drawRect(palette.glass.copy(alpha = glassAlpha))
+            if (labMode == "lens") {
+                drawRect(palette.glow.copy(alpha = .025f))
+            }
         }
     )
 }

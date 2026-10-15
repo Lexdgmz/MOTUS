@@ -34,146 +34,189 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * MOTUS Glass Lab 4: a guaranteed high-contrast BACKDROP, not an overlay.
+ * Laboratory 5 compares all three high-contrast patterns at the SAME physical
+ * position as production navigation, and exposes the capture pipeline stages.
  *
- * The optical target is anchored to the bottom of the page, crossing exactly
- * under the existing production navigation regardless of scroll position.
- * This fixes the Lab 3 experiment, where the last card could be separated
- * from the bottom dock by a large blank/white region.
+ * Backdrop is always the same page layer; the diagnostic controls only change
+ * the drawBackdrop effects and never substitute a fabricated screenshot.
  */
 @Composable
-internal fun MotusGlassLabScreen(onBack: () -> Unit) {
+internal fun MotusGlassLabScreen(
+    onBack: () -> Unit,
+    pattern: String,
+    onPattern: (String) -> Unit,
+    opticalMode: String,
+    onOpticalMode: (String) -> Unit
+) {
     val pal = MotusStyle.current
-    val motion = rememberInfiniteTransition(label = "Patrón óptico de prueba")
-    val stripeOffset by motion.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
+    val movement = rememberInfiniteTransition(label = "Patrón reactivo de referencia")
+    val phase by movement.animateFloat(
+        initialValue = 0f, targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 2600, easing = LinearEasing),
+            animation = tween(3000, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
-        ),
-        label = "Franjas debajo del vidrio"
-    )
-    val pairs = listOf(
-        Color(0xFF5A37D5) to Color(0xFFE68ED9),
-        Color(0xFF1567C7) to Color(0xFF70DAF7),
-        Color(0xFF128A6A) to Color(0xFFBDE8A8),
-        Color(0xFFE07540) to Color(0xFFF8D46A)
+        ), label = "Movimiento óptico"
     )
 
-    Box(Modifier.fillMaxSize().background(
-        if (pal.lightStatusIcons) Color(0xFFF8F8FD) else pal.top
-    )) {
+    Box(Modifier.fillMaxSize()
+        .background(if (pal.lightStatusIcons) Color(0xFFF8F8FD) else pal.top)) {
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 18.dp)
-                .padding(bottom = 345.dp),
-            verticalArrangement = Arrangement.spacedBy(15.dp)
+                .padding(horizontal = 17.dp, vertical = 18.dp)
+                .padding(bottom = 365.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.Rounded.ArrowBack, "Volver a Ajustes", tint = pal.text)
                 }
                 Icon(Icons.Rounded.Science, null, tint = pal.action,
-                    modifier = Modifier.size(27.dp))
-                Spacer(Modifier.width(8.dp))
+                    modifier = Modifier.size(25.dp))
+                Spacer(Modifier.width(7.dp))
                 Text("Laboratorio de vidrio", fontSize = 21.sp,
-                    fontWeight = FontWeight.Bold, color = pal.text)
+                    color = pal.text, fontWeight = FontWeight.Bold)
             }
-            Text(
-                "Observa las franjas que se mueven continuamente detrás de " +
-                    "la barra inferior. Deben cambiar dentro del vidrio " +
-                    "sin que la cápsula pierda su apariencia perlada.",
-                fontSize = 13.sp, lineHeight = 19.sp,
-                color = pal.text.copy(alpha = .84f)
-            )
-            Surface(color = pal.action.copy(alpha = .13f),
-                shape = RoundedCornerShape(19.dp)) {
+            Text("Las tres pruebas se dibujan exactamente detrás de la barra inferior. " +
+                "Elige un patrón y deja que se mueva sin tocar el teléfono.",
+                color = pal.text.copy(alpha = .83f), fontSize = 12.sp, lineHeight = 18.sp)
+
+            Text("1. ¿Qué debe verse debajo del vidrio?",
+                color = pal.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("rayas" to "Franjas", "cuadricula" to "Retícula",
+                    "circulos" to "Círculos").forEach { (id, label) ->
+                    LabChoice(label = label, selected = pattern == id,
+                        modifier = Modifier.weight(1f), color = pal.action,
+                        onClick = { onPattern(id) }, textColor = pal.text)
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            Text("2. ¿Qué etapa del motor probar?",
+                color = pal.text, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("raw" to "Captura", "blur" to "Blur",
+                    "lens" to "Lente").forEach { (id, label) ->
+                    LabChoice(label = label, selected = opticalMode == id,
+                        modifier = Modifier.weight(1f), color = pal.action,
+                        onClick = { onOpticalMode(id) }, textColor = pal.text)
+                }
+            }
+            Surface(shape = RoundedCornerShape(18.dp),
+                color = pal.action.copy(alpha = .13f)) {
                 Text(
-                    "Prueba de captura real: compara las líneas y los colores " +
-                        "justo arriba de la barra con los que aparecen dentro de ella. " +
-                        "Si solo ves blanco, la captura o el renderizado aún necesita arreglo.",
+                    when (opticalMode) {
+                        "raw" -> "CAPTURA: el vidrio debe mostrar las franjas casi intactas, " +
+                            "con un tinte mínimo. Si solo ves blanco, el fondo no se está capturando."
+                        "blur" -> "BLUR: los colores deben seguir cambiando, pero con " +
+                            "los bordes difuminados. No se aplica refracción."
+                        else -> "LENTE: además del desenfoque, los bordes deben curvarse " +
+                            "o desplazarse. Esta es la configuración normal de MOTUS."
+                    },
                     modifier = Modifier.padding(14.dp),
                     color = pal.text, fontSize = 12.sp, lineHeight = 18.sp
                 )
             }
-            pairs.forEachIndexed { index, (first, second) ->
-                Box(Modifier.fillMaxWidth().height(155.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(Brush.linearGradient(listOf(first, second)))) {
-                    Canvas(Modifier.fillMaxSize()) {
-                        val step = size.width / 20f
-                        for (i in 0..20) {
-                            drawLine(
-                                if (i % 2 == 0) Color.White
-                                else Color(0xFF1B153A),
-                                Offset(i * step, 0f),
-                                Offset(i * step, size.height),
-                                strokeWidth = (if (i % 4 == 0) 3.dp else 2.dp).toPx()
-                            )
-                        }
-                    }
-                    Text("FRANJAS DE PRUEBA ${index + 1}",
-                        modifier = Modifier.align(Alignment.Center)
-                            .background(Color.White.copy(alpha = .91f),
-                                RoundedCornerShape(12.dp))
-                            .padding(horizontal = 12.dp, vertical = 9.dp),
-                        fontWeight = FontWeight.Bold, fontSize = 12.sp,
-                        color = Color(0xFF26223A))
-                }
-            }
-            Text(
-                "La prueba automática inferior permanece alineada con la barra " +
-                    "aunque desplaces las tarjetas de arriba.",
-                color = pal.text.copy(alpha = .75f),
-                fontSize = 12.sp, textAlign = TextAlign.Center
-            )
+            Text("Puedes repetir las tres pruebas con Viola y con OLED. " +
+                "Los patrones siempre permanecen físicamente bajo la cápsula.",
+                color = pal.text.copy(alpha = .66f), fontSize = 11.sp,
+                lineHeight = 16.sp)
         }
 
-        // Rendered AFTER the scrolling content but INSIDE the page subtree:
-        // this pattern is physically behind the floating navigation sibling
-        // and stays there through every frame of the 2.6-second animation.
+        // The navigation dock is drawn as a later sibling by MainActivity.
+        // This test area is in the recorded page, anchored to the actual
+        // bottom edge, 430dp tall so it crosses the dock at all scroll offsets.
         Canvas(
-            Modifier.fillMaxWidth().height(330.dp)
+            Modifier.fillMaxWidth().height(430.dp)
                 .align(Alignment.BottomCenter)
         ) {
             val w = size.width
             val h = size.height
-            drawRect(
-                brush = Brush.verticalGradient(listOf(
-                    Color(0xFF7E45DD), Color(0xFF0F5EBF),
-                    Color(0xFF17B1AD), Color(0xFFE48EC8)
-                ))
-            )
-            val unit = w / 11f
-            val displacement = stripeOffset * unit * 2f
-            for (i in -4..17) {
-                val x = i * unit * 2f + displacement
-                val tint = when ((i + 400) % 4) {
-                    0 -> Color(0xFFFFFBE9)
-                    1 -> Color(0xFF11122A)
-                    2 -> Color(0xFFFFA83C)
-                    else -> Color(0xFF2BEBEA)
+            drawRect(brush = Brush.verticalGradient(
+                listOf(Color(0xFF603CCF), Color(0xFF117CB5), Color(0xFFEB86CC))
+            ))
+            when (pattern) {
+                "cuadricula" -> {
+                    val cell = (w / 10f).coerceAtLeast(1f)
+                    val shifted = phase * cell * 2f
+                    val rows = (h / cell).toInt() + 4
+                    for (y in -2..rows) for (x in -2..12) {
+                        val left = x * cell + shifted
+                        val top = y * cell
+                        drawRect(
+                            if ((x + y + 1000) % 2 == 0) Color.White
+                            else Color(0xFF20143D),
+                            topLeft = Offset(left, top),
+                            size = Size(cell * .98f, cell * .98f)
+                        )
+                    }
                 }
-                drawRect(tint, topLeft = Offset(x, 0f),
-                    size = Size(unit * .85f, h))
-                drawRect(Color.White, topLeft = Offset(x + unit * .85f, 0f),
-                    size = Size((unit * .11f).coerceAtLeast(1f), h))
+                "circulos" -> {
+                    val cell = w / 4.8f
+                    val radius = cell * .39f
+                    for (y in -1..7) for (x in -1..6) {
+                        val cx = (x + .35f) * cell + phase * cell
+                        val cy = (y + .2f) * cell
+                        drawCircle(Color.White, radius, Offset(cx, cy))
+                        drawCircle(Color(0xFF24133C), radius * .68f,
+                            Offset(cx, cy))
+                        drawCircle(Color(0xFF15E5D0), radius * .36f,
+                            Offset(cx, cy))
+                    }
+                }
+                else -> {
+                    val unit = w / 13f
+                    val shift = phase * unit * 4f
+                    for (i in -5..18) {
+                        val x = i * unit + shift
+                        val col = when ((i + 1000) % 4) {
+                            0 -> Color.White
+                            1 -> Color(0xFF1F123F)
+                            2 -> Color(0xFFFFAF2D)
+                            else -> Color(0xFF37E4EB)
+                        }
+                        drawRect(col,
+                            topLeft = Offset(x, 0f),
+                            size = Size(unit * .94f, h))
+                    }
+                }
             }
-            val orb = Offset(w * .72f, h * .26f)
-            drawCircle(Color.White, radius = 38.dp.toPx(), center = orb)
-            drawCircle(Color(0xFF21143B), radius = 28.dp.toPx(), center = orb)
-            drawCircle(Color.White, radius = 14.dp.toPx(), center = orb)
         }
         Text(
-            "PATRÓN EN MOVIMIENTO · DEBAJO DE LA BARRA",
+            "PATRÓN REAL BAJO LA BARRA  ·  ${pattern.uppercase()}",
             modifier = Modifier.align(Alignment.BottomCenter)
-                .padding(bottom = 134.dp)
-                .background(Color(0xF6FFFFFF), RoundedCornerShape(14.dp))
-                .padding(horizontal = 12.dp, vertical = 7.dp),
-            color = Color(0xFF27213B),
-            fontSize = 10.sp, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center
+                .padding(bottom = 144.dp)
+                .background(Color.White.copy(alpha = .96f),
+                    RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 7.dp),
+            color = Color(0xFF251833), fontSize = 10.sp,
+            fontWeight = FontWeight.Bold, textAlign = TextAlign.Center
         )
+    }
+}
+
+@Composable
+private fun LabChoice(
+    label: String,
+    selected: Boolean,
+    modifier: Modifier,
+    color: Color,
+    textColor: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = modifier.height(44.dp),
+        color = if (selected) color.copy(alpha = .22f)
+            else textColor.copy(alpha = .055f),
+        shape = RoundedCornerShape(13.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            if (selected) 1.6.dp else .6.dp,
+            if (selected) color else textColor.copy(alpha = .19f))
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(label, fontSize = 11.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                color = textColor, maxLines = 1)
+        }
     }
 }
