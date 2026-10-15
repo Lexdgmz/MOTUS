@@ -148,7 +148,7 @@ class MotusGpsService : Service(), LocationListener {
             else -> String.format(Locale.getDefault(), "%.2f km registrados", snap.meters / 1000)
         }
         return Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_menu_mylocation)
+            .setSmallIcon(R.drawable.ic_motus_notification)
             .setContentTitle("MOTUS · Seguimiento GPS")
             .setContentText(status)
             .setContentIntent(open)
