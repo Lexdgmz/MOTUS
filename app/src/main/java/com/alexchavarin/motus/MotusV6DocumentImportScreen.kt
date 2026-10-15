@@ -57,13 +57,17 @@ internal fun MotusV6DocumentImportScreen(
             routines.clear(); meals.clear()
         }
     }
-    val ready = MotusAiPreferences.choice(ctx) == MotusAiChoice.GEMINI &&
+    val geminiReady = MotusAiPreferences.choice(ctx) == MotusAiChoice.GEMINI &&
         MotusAiPreferences.ready(ctx)
+    val ready = !isRoutine || geminiReady
 
     Text(if (isRoutine) "Importar rutina del coach" else "Importar plan de alimentación",
         color = pal.text, fontWeight = FontWeight.Bold, fontSize = 21.sp)
-    Text("Selecciona un PDF o una fotografía. Gemini convertirá el contenido " +
-        "en datos editables. Nada se guarda sin tu confirmación.",
+    Text(if (isRoutine)
+        "Selecciona un PDF o una fotografía. Gemini convertirá el contenido " +
+            "en datos editables. Nada se guarda sin tu confirmación."
+        else "MOTUS leerá primero el PDF o fotografía en tu teléfono, sin internet. " +
+            "Gemini solo será una alternativa cuando haga falta. Revisa antes de guardar.",
         color = pal.text.copy(alpha = .72f), fontSize = 12.sp)
     Surface(color = pal.middle, shape = RoundedCornerShape(22.dp),
         border = BorderStroke(1.dp, pal.text.copy(alpha = .12f))) {
@@ -74,10 +78,14 @@ internal fun MotusV6DocumentImportScreen(
                     tint = if (ready) MotusVisual.Ready else MotusVisual.Caution)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("Proveedor: " + MotusAiPreferences.choice(ctx).title,
+                    Text(if (isRoutine)
+                        "Proveedor: " + MotusAiPreferences.choice(ctx).title
+                        else "Lector local · Gemini opcional",
                         color = pal.text, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(if (ready) "Listo para analizar el archivo seleccionado."
-                        else MotusV6DocumentAi.availabilityMessage(ctx),
+                    Text(if (ready) {
+                        if (isRoutine) "Listo para analizar el archivo seleccionado."
+                        else "PDF y fotos compatibles, incluso si Gemini está ocupado."
+                    } else MotusV6DocumentAi.availabilityMessage(ctx),
                         color = pal.text.copy(alpha = .72f), fontSize = 11.sp)
                 }
             }
@@ -90,9 +98,13 @@ internal fun MotusV6DocumentImportScreen(
                     Text("Configurar Gemini en MotusAI")
                 }
             }
-            Text("Al pulsar Analizar, este documento se enviará a Google Gemini " +
-                "con tu clave y consentimiento. MOTUS no conserva el archivo. " +
-                "La consulta puede consumir tu cuota.",
+            Text(if (isRoutine)
+                "El documento se enviará a Gemini usando tu clave."
+                else if (geminiReady)
+                    "Se intentará leer localmente. Solo si falla el reconocimiento " +
+                        "se consultará Gemini con tu clave. No se almacena el archivo."
+                else "Lectura local sin clave. Si no se reconoce el formato " +
+                        "se mostrará un error y podrás configurar Gemini.",
                 color = pal.text.copy(alpha = .70f), fontSize = 11.sp)
             OutlinedButton(
                 onClick = { picker.launch(arrayOf("application/pdf", "image/*")) },
@@ -108,7 +120,8 @@ internal fun MotusV6DocumentImportScreen(
             Button(onClick = {
                 val uri = selectedUri ?: return@Button
                 busy = true; error = ""; analyzed = false; notes = ""
-                analysisStatus = "Consultando a Gemini…"
+                analysisStatus = if (isRoutine) "Consultando a Gemini…"
+                    else "Leyendo el documento…"
                 routines.clear(); meals.clear()
                 scope.launch {
                     try {
@@ -143,7 +156,8 @@ internal fun MotusV6DocumentImportScreen(
                 Spacer(Modifier.width(8.dp))
                 Text(if (busy) analysisStatus
                     else if (error.isNotBlank()) "Reintentar análisis"
-                    else "Analizar con IA",
+                    else if (isRoutine) "Analizar con IA"
+                    else "Analizar mi dieta",
                     fontSize = if (busy) 12.sp else 14.sp)
             }
         }
@@ -160,7 +174,7 @@ internal fun MotusV6DocumentImportScreen(
             if (isRoutine) "Se reconocieron " + routines.size +
                 " rutinas. Corrige días, ejercicios y tiempos."
             else "Se reconocieron " + meals.size +
-                " comidas. Corrige ingredientes, cantidades y días.",
+                " alternativas. Revisa cantidades y opciones sin día fijo.",
             color = pal.text.copy(alpha = .76f), fontSize = 12.sp)
         if (notes.isNotBlank()) {
             Surface(color = MotusVisual.AuroraLilac.copy(alpha = .34f),
@@ -303,8 +317,9 @@ internal fun MotusV6DocumentImportScreen(
                         verticalArrangement = Arrangement.spacedBy(7.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(MotusV6Store.dayLabels[entry.day] + " · " +
-                                    entry.category, color = MotusVisual.Nutrition,
+                                Text((if (entry.day == -1) "Sin día fijo"
+                                    else MotusV6Store.dayLabels[entry.day]) +
+                                    " · " + entry.category, color = MotusVisual.Nutrition,
                                     fontSize = 11.sp, fontWeight = FontWeight.Bold)
                                 Text(entry.title, color = pal.text,
                                     fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
@@ -324,6 +339,10 @@ internal fun MotusV6DocumentImportScreen(
                         if (expandedMeal == index) {
                             Row(Modifier.horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                FilterChip(selected = entry.day == -1,
+                                    onClick = { meals[index] =
+                                        meals[index].copy(day = -1) },
+                                    label = { Text("Sin día fijo", fontSize = 10.sp) })
                                 MotusV6Store.dayLabels.forEachIndexed { dayIndex, label ->
                                     FilterChip(selected = entry.day == dayIndex,
                                         onClick = {
@@ -342,7 +361,7 @@ internal fun MotusV6DocumentImportScreen(
                             }
                             OutlinedTextField(entry.title,
                                 { meals[index] = meals[index].copy(title = it.take(100)) },
-                                label = { Text("Plato o comida") },
+                                label = { Text("Opción o plato") },
                                 modifier = Modifier.fillMaxWidth())
                             OutlinedTextField(entry.ingredients,
                                 { meals[index] =

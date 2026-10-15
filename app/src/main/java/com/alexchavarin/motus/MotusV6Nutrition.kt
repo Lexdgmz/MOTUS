@@ -72,12 +72,19 @@ internal fun MotusV6MealsLibrary(
                 onClick={selectedDay=i},label={Text(day,fontSize=11.sp)})
         }
     }
-    val dayMeals=items.filter { it.day==selectedDay }
+    val dayMeals=items.filter { it.day == selectedDay || it.day == -1 }
     if(dayMeals.isEmpty()) V6InfoCard(
         Icons.Rounded.RestaurantMenu,
         "Todavía no hay comidas para "+MotusV6Store.dayLabels[selectedDay],
         "Añade alimentos, porciones e ingredientes para generar tu lista."
     )
+    if (dayMeals.any { it.day == -1 }) {
+        Text("Opciones de tu nutriólogo sin día asignado. " +
+            "Las alternativas son para elegir, no para comer juntas. " +
+            "Para añadir una a Compras, edítala y asígnale un día.",
+            color = pal.text.copy(alpha = .72f), fontSize = 11.sp,
+            lineHeight = 16.sp)
+    }
     dayMeals.forEach { meal ->
         Surface(color=pal.middle,shape=RoundedCornerShape(20.dp),
             border=BorderStroke(1.dp,pal.text.copy(alpha=.10f))) {
@@ -88,7 +95,8 @@ internal fun MotusV6MealsLibrary(
                         modifier=Modifier.size(26.dp))
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(meal.category.uppercase(),fontSize=10.sp,
+                        Text((if (meal.day == -1) "SIN DÍA FIJO · " else "") +
+                            meal.category.uppercase(),fontSize=10.sp,
                             color=MotusVisual.Nutrition,
                             fontWeight=FontWeight.SemiBold)
                         Text(meal.title,fontSize=16.sp,
@@ -149,8 +157,9 @@ internal fun MotusV6MealsLibrary(
         Spacer(Modifier.width(7.dp))
         Text("Configurar MotusAI",color=V6Blue)
     }
-    Text("La importación de dietas desde PDF e imágenes está disponible " +
-        "con Gemini en el botón superior. El escáner calórico llegará después.",
+    Text("También puedes importar PDFs con texto e imágenes mediante " +
+        "lectura local, sin consumir Gemini. Los planes sin días se guardan " +
+        "como alternativas que puedes asignar después.",
         color=pal.text.copy(alpha=.65f),fontSize=11.sp)
 }
 
@@ -175,6 +184,8 @@ internal fun MotusV6MealEditor(
     Text("Día",color=pal.text,fontSize=13.sp)
     Row(Modifier.horizontalScroll(rememberScrollState()),
         horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+        FilterChip(selected=day == -1, onClick={day = -1},
+            label={Text("Sin día fijo", fontSize=11.sp)})
         MotusV6Store.dayLabels.forEachIndexed { i,label ->
             FilterChip(selected=day==i,onClick={day=i},
                 label={Text(label,fontSize=11.sp)})
@@ -208,7 +219,8 @@ internal fun MotusV6MealEditor(
         else onSave(MotusPlannedMeal(
             key=initial?.key ?: UUID.randomUUID().toString(),
             day=day,category=category,title=title.trim(),
-            ingredients=ingredients.trim()
+            ingredients=ingredients.trim(),
+            option = if (day >= 0) 0 else (initial?.option ?: 0)
         ))
     },modifier=Modifier.fillMaxWidth().heightIn(min=55.dp),
         colors=ButtonDefaults.buttonColors(containerColor=MotusVisual.Nutrition),
@@ -232,8 +244,9 @@ internal fun MotusV6ShoppingList(refresh: Int) {
     val boughtCount=changed.let { all.count { MotusV6Store.isBought(ctx,it.key) } }
     Text("Compras semanales",color=pal.text,
         fontSize=22.sp,fontWeight=FontWeight.Bold)
-    Text("Ingredientes sumados a partir de tu dieta. " +
-        "Las casillas se reinician cada semana.",
+    Text("Solo se suman comidas asignadas a un día. " +
+        "Las opciones alternativas sin programar se excluyen " +
+        "para no duplicar alimentos. Las casillas se reinician cada semana.",
         color=pal.text.copy(alpha=.71f),fontSize=13.sp)
     if(all.isEmpty()) V6InfoCard(
         Icons.Rounded.ShoppingBasket,

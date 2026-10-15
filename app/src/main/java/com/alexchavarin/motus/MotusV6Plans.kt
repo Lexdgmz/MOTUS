@@ -31,7 +31,9 @@ internal data class MotusPlannedMeal(
     val category: String,
     val title: String,
     // One ingredient per line. Example: "Arroz: 90 g".
-    val ingredients: String
+    val ingredients: String,
+    // 0 = one scheduled meal; 1/2 = alternative from an undated coach plan.
+    val option: Int = 0
 )
 
 internal data class MotusGrocery(
@@ -57,7 +59,8 @@ internal object MotusV6Store {
     val dayLabels = listOf(
         "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"
     )
-    val mealLabels = listOf("Desayuno", "Comida", "Cena", "Colación")
+    val mealLabels = listOf("Desayuno", "Colación 1", "Comida",
+        "Colación 2", "Cena", "Colación")
 
     fun routines(ctx: Context): List<MotusPersonalRoutine> = runCatching {
         val arr = JSONArray(p(ctx).getString("routines", "[]") ?: "[]")
@@ -175,7 +178,8 @@ internal object MotusV6Store {
                 day = e.optInt("day", 0).coerceIn(0, 6),
                 category = e.optString("category", "Comida").take(30),
                 title = title.take(100),
-                ingredients = e.optString("ingredients").take(3000)
+                ingredients = e.optString("ingredients").take(3000),
+                option = e.optInt("option", 0).coerceIn(0, 2)
             )
         }
     }.getOrDefault(emptyList())
@@ -187,13 +191,14 @@ internal object MotusV6Store {
                 put("key", e.key); put("day", e.day)
                 put("category", e.category); put("title", e.title)
                 put("ingredients", e.ingredients)
+                put("option", e.option)
             })
         }
         return p(ctx).edit().putString("meals", arr.toString()).commit()
     }
 
     fun saveMeal(ctx: Context, meal: MotusPlannedMeal): Boolean {
-        require(meal.title.isNotBlank() && meal.day in 0..6)
+        require(meal.title.isNotBlank() && meal.day in -1..6)
         val next = meals(ctx).toMutableList()
         val index = next.indexOfFirst { it.key == meal.key }
         if (index >= 0) next[index] = meal else next.add(meal)
@@ -205,8 +210,12 @@ internal object MotusV6Store {
         if (incoming.isEmpty()) return false
         val previous = meals(ctx)
         if (previous.size + incoming.size > 200) return false
-        if (incoming.any { it.title.isBlank() || it.day !in 0..6 }) return false
-        return persistMeals(ctx, previous + incoming)
+        if (incoming.any { it.title.isBlank() || it.day !in -1..6 ||
+                it.option !in 0..2 }) return false
+        val keys = incoming.map { it.key }.toSet()
+        // Reimporting the same document updates its draft options instead
+        // of silently duplicating them in the library.
+        return persistMeals(ctx, previous.filterNot { it.key in keys } + incoming)
     }
 
     fun removeMeal(ctx: Context, key: String): Boolean =
@@ -262,7 +271,10 @@ internal object MotusV6Store {
             """^\s*(.+?)\s*(?:[:;|])\s*(\d+(?:[.,]\d+)?)\s*(g|kg|ml|l|pzas?|piezas?|unidades?|uds?)\s*$""",
             RegexOption.IGNORE_CASE
         )
-        meals(ctx).forEach { meal ->
+        meals(ctx).filter { it.day in 0..6 && it.option == 0 }
+            .forEach { meal ->
+            // Undated coach alternatives are not seven meals each, and
+            // option 1 + option 2 cannot be added together as groceries.
             meal.ingredients.lineSequence().forEach { row ->
                 val line = row.trim().take(130)
                 if (line.isBlank()) return@forEach
