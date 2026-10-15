@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
@@ -83,8 +84,9 @@ fun MotusOrbitDurationPicker(
         }
     }
 
-    val height = if (tablet) 530.dp else 440.dp
-    val radiusDp = if (tablet) 295.dp else 255.dp
+    val height = if (tablet) 530.dp else
+        (LocalConfiguration.current.screenHeightDp * .45f).dp.coerceIn(290.dp, 430.dp)
+    val radiusDp = if (tablet) 295.dp else height * .58f
     val rightDp = if (tablet) 99.dp else 75.dp
     val centerY = height / 2f
     val pink = MotusVisual.Time

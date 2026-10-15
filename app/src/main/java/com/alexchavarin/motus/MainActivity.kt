@@ -566,7 +566,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
             "profileOverview" -> "home"
             "profile" -> if (MotusStore.hasProfile(ctx))
                 profileEditReturn else "profile"
-            "session", "settings", "progress", "history", "gym", "done", "v6", "steps", "health",
+            "session", "settings", "progress", "history", "gym", "done", "v6", "steps", "health", "achievements",
             "water", "supplements", "cycle" -> "home"
             else -> "home"
         }
@@ -594,7 +594,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 MotusTabletSidebar(
                     selected = when (screen) {
                         "session", "plan", "gym", "weather", "v6" -> "gym"
-                        "gallery", "progress" -> "progress"
+                        "gallery", "progress", "achievements" -> "progress"
                         "history" -> "history"
                         "settings", "motus_ai" -> "settings"
                         else -> "home"
@@ -716,13 +716,19 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 onProgress = { screen = "progress" }, onHistory = { screen = "history" },
                 onHealth = { screen = "health" }, onSteps = { screen = "steps" },
                 onWater = { screen = "water" }, onSupplements = { screen = "supplements" },
-                onCycle = { screen = "cycle" })
+                onCycle = { if (profile.genderIdentity == "Mujer") screen = "cycle" },
+                onAchievements = { screen = "achievements" })
             "health" -> MotusHealthCenterScreen(onBack = { screen = "home" }, heightCm = profile.heightCm)
             "steps" -> MotusStepsScreen(onBack = { screen = "home" },
                 onHealth = { screen = "health" }, heightCm = profile.heightCm)
             "water" -> MotusWaterTrackerSheet(onDismiss = { screen = "home" })
             "supplements" -> MotusSupplementTrackerSheet(onDismiss = { screen = "home" })
-            "cycle" -> MotusCycleTrackerSheet(onDismiss = { screen = "home" })
+            "cycle" -> if (profile.genderIdentity == "Mujer") {
+                MotusCycleTrackerSheet(onDismiss = { screen = "home" })
+            } else {
+                LaunchedEffect(Unit) { screen = "home" }
+            }
+            "achievements" -> MotusEarnedAwardsGallery(onBack = { screen = "home" })
             "gym" -> GymScreen(minutes, sport, onWeather = {
                 weatherReturn = "gym"; screen = "weather"
             }, onMyRoutine = {
@@ -854,7 +860,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 BottomNavigation(
                     selected = when (screen) {
                         "session", "plan", "gym", "weather", "v6" -> "gym"
-                        "gallery", "progress" -> "progress"
+                        "gallery", "progress", "achievements" -> "progress"
                         "history" -> "history"
                         "settings", "motus_ai" -> "settings"
                         else -> "home"
@@ -1052,6 +1058,7 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
     var goal by remember(initial) { mutableStateOf(initial.goal) }
     var experience by remember(initial) { mutableStateOf(initial.experience) }
     var days by remember(initial) { mutableIntStateOf(initial.daysPerWeek) }
+    var genderIdentity by remember(initial) { mutableStateOf(initial.genderIdentity) }
     var limitations by remember(initial) { mutableStateOf(initial.limitations) }
     var targetWeight by remember(initial) { mutableStateOf(initial.targetWeightKg?.toString() ?: "") }
     var targetFat by remember(initial) { mutableStateOf(initial.targetBodyFat?.toString() ?: "") }
@@ -1153,6 +1160,32 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
             }
             Spacer(Modifier.height(4.dp))
             BodyField("Nombre", name, { name = it })
+            Text("¿Cómo te identificas? (opcional)",
+                color = MotusStyle.current.text, fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold)
+            Text("Personaliza los módulos visibles en Inicio. Puedes cambiarlo cuando quieras.",
+                color = MotusStyle.current.text.copy(alpha = .7f), fontSize = 12.sp)
+            listOf("Mujer", "Hombre", "No binario", "Prefiero no decirlo")
+                .chunked(2).forEach { choices ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        choices.forEach { identity ->
+                            Surface(onClick = { genderIdentity = identity },
+                                modifier = Modifier.weight(1f),
+                                color = if (genderIdentity == identity)
+                                    MotusSicily.Deep.copy(alpha = .17f)
+                                else MotusStyle.current.glass,
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(
+                                    if (genderIdentity == identity) 2.dp else 1.dp,
+                                    if (genderIdentity == identity) MotusSicily.Deep
+                                    else MotusStyle.current.glassEdge
+                                )) {
+                                Text(identity, Modifier.padding(11.dp),
+                                    fontSize = 12.sp, color = MotusStyle.current.text)
+                            }
+                        }
+                    }
+                }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BodyField("Edad (años)", age, { age = it }, KeyboardType.Number, Modifier.weight(1f))
                 BodyField("Altura (cm)", height, { height = it }, KeyboardType.Number, Modifier.weight(1f))
@@ -1219,7 +1252,8 @@ private fun ProfileScreen(initial: FitnessProfile, onSave: (FitnessProfile) -> U
                 if (MotusStore.hasProfile(ctx) && initial.goal == goal)
                     initial.initialWeightKg.takeIf { it > 0f } ?: initial.weightKg else w,
                 if (MotusStore.hasProfile(ctx) && initial.goal == goal)
-                    initial.initialBodyFat else bf))
+                    initial.initialBodyFat else bf,
+                genderIdentity = genderIdentity))
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -1232,7 +1266,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
     onProfile: () -> Unit, onGym: () -> Unit, onWeather: () -> Unit,
     onGallery: () -> Unit, onProgress: () -> Unit, onHistory: () -> Unit,
     onHealth: () -> Unit, onSteps: () -> Unit,
-    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit) {
+    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit,
+    onAchievements: () -> Unit) {
     val ctx = LocalContext.current
     val sessions = remember(version) { MotusStore.sessions(ctx) }
     val photo = File(ctx.filesDir, "avatar.jpg")
@@ -1283,7 +1318,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             onRoutines = onRoutines, onNutrition = onNutrition,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
             onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps,
-            onWater = onWater, onSupplements = onSupplements, onCycle = onCycle
+            onWater = onWater, onSupplements = onSupplements, onCycle = onCycle,
+            onAchievements = onAchievements
         )
     } else {
         HealthDashboardPhone(
@@ -1296,7 +1332,8 @@ private fun HomeScreen(p: FitnessProfile, version: Int,
             onRoutines = onRoutines, onNutrition = onNutrition,
             onRefresh = { refresh++ }, onConnectHealth = connectHealth,
             onSensorPermission = enableSteps, onHealth = onHealth, onSteps = onSteps,
-            onWater = onWater, onSupplements = onSupplements, onCycle = onCycle
+            onWater = onWater, onSupplements = onSupplements, onCycle = onCycle,
+            onAchievements = onAchievements
         )
     }
 }

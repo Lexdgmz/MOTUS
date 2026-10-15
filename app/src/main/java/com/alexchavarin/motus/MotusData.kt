@@ -31,7 +31,8 @@ data class FitnessProfile(
     val targetWeightKg: Float? = null,
     val targetBodyFat: Float? = null,
     val initialWeightKg: Float = 0f,
-    val initialBodyFat: Float? = null
+    val initialBodyFat: Float? = null,
+    val genderIdentity: String = ""
 )
 
 data class WorkoutExercise(
@@ -127,6 +128,7 @@ object MotusStore {
             put("targetFat", p.targetBodyFat?.toDouble() ?: JSONObject.NULL)
             put("startWeight", p.initialWeightKg.toDouble())
             put("startFat", p.initialBodyFat?.toDouble() ?: JSONObject.NULL)
+            put("genderIdentity", p.genderIdentity)
         }.toString()).apply()
     }
     fun getProfile(c: Context): FitnessProfile {
@@ -141,7 +143,8 @@ object MotusStore {
             targetBodyFat = if (!j.has("targetFat") || j.isNull("targetFat")) null else j.optDouble("targetFat").toFloat(),
             initialWeightKg = j.optDouble("startWeight", j.optDouble("weight", 70.0)).toFloat(),
             initialBodyFat = if (j.has("startFat") && !j.isNull("startFat")) j.optDouble("startFat").toFloat()
-                else if (j.has("bodyFat") && !j.isNull("bodyFat")) j.optDouble("bodyFat").toFloat() else null
+                else if (j.has("bodyFat") && !j.isNull("bodyFat")) j.optDouble("bodyFat").toFloat() else null,
+            genderIdentity = j.optString("genderIdentity", "")
         )
     }
     fun notificationsEnabled(c: Context) = prefs(c).getBoolean("notifications", true)

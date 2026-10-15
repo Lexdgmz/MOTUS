@@ -81,7 +81,7 @@ fun MotusTrainingDashboard(
             label = "Deporte a duración"
         ) { currentStage ->
             if (currentStage == 0) {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().padding(bottom = if (tablet) 12.dp else 115.dp)) {
                     Spacer(Modifier.height(if (tablet) 10.dp else 18.dp))
                     Text("¿Qué vas a practicar?",
                         color = pal.text, fontSize = if (tablet) 30.sp else 27.sp,
@@ -114,11 +114,12 @@ fun MotusTrainingDashboard(
                 // The orbit owns vertical swipe gestures, so the confirmation
                 // cannot live below it inside the same scrolling column.
                 // Keep a sticky CTA ABOVE the floating navigation dock.
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.fillMaxSize()
+                    .padding(bottom = if (tablet) 10.dp else 120.dp)) {
                     Column(
                         Modifier.fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(top = 17.dp, bottom = 190.dp),
+                            .padding(top = 17.dp, bottom = 86.dp),
                         verticalArrangement = Arrangement.spacedBy(17.dp)
                     ) {
                     Text("¿Cuánto tiempo quieres entrenar?",
@@ -170,8 +171,8 @@ fun MotusTrainingDashboard(
                         onClick = onNext,
                         modifier = Modifier.align(Alignment.BottomCenter)
                             .fillMaxWidth()
-                            // Dock: 79dp high + safe visual gap.
-                            .padding(bottom = 91.dp)
+                            // The layout already reserves space for the floating dock.
+                            .padding(bottom = 0.dp)
                             .heightIn(min = 58.dp),
                         shape = RoundedCornerShape(22.dp),
                         colors = ButtonDefaults.buttonColors(

@@ -249,31 +249,23 @@ private fun MotusHomeQuickAccess(
     onCycle: () -> Unit,
     onGallery: () -> Unit,
     onAchievements: () -> Unit,
+    showCycle: Boolean,
     onUpcoming: (String) -> Unit
 ) {
     val haptic = rememberMotusHaptic()
-    val modules = listOf(
-        MotusHomeQuick("Clima", Icons.Rounded.WbSunny, HomeGreen),
-        MotusHomeQuick("Agua bebida", Icons.Rounded.WaterDrop, MotusSicily.Sky),
-        MotusHomeQuick("Suplementos", Icons.Rounded.Medication, MotusSicily.Deep),
-        MotusHomeQuick("Ciclo", Icons.Rounded.Opacity, MotusSicily.Cream),
-        MotusHomeQuick("Galería de progreso", Icons.Rounded.Collections, HomePurple),
-        MotusHomeQuick("Logros", Icons.Rounded.EmojiEvents, HomeBlue)
-    )
+    val modules = buildList<Pair<MotusHomeQuick, () -> Unit>> {
+        add(MotusHomeQuick("Clima", Icons.Rounded.WbSunny, HomeGreen) to onWeather)
+        add(MotusHomeQuick("Agua bebida", Icons.Rounded.WaterDrop, MotusSicily.Sky) to onWater)
+        add(MotusHomeQuick("Suplementos", Icons.Rounded.Medication, MotusSicily.Deep) to onSupplements)
+        if (showCycle) add(MotusHomeQuick("Ciclo", Icons.Rounded.Opacity, MotusSicily.Cream) to onCycle)
+        add(MotusHomeQuick("Galería de progreso", Icons.Rounded.Collections, HomePurple) to onGallery)
+        add(MotusHomeQuick("Mis logros", Icons.Rounded.EmojiEvents, HomeBlue) to onAchievements)
+    }
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        modules.forEachIndexed { index, item ->
-            val action: () -> Unit = when (index) {
-                0 -> onWeather
-                1 -> onWater
-                2 -> onSupplements
-                3 -> onCycle
-                4 -> onGallery
-                5 -> onAchievements
-                else -> ({ onUpcoming(item.title) })
-            }
+        modules.forEach { (item, action) ->
             Surface(
                 onClick = {
                     haptic(MotusHapticEvent.NAVIGATE)
@@ -287,7 +279,7 @@ private fun MotusHomeQuickAccess(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(item.icon,
                         contentDescription = item.title,
-                        tint = if (index == 1 || index == 3) HomeInk else Color.White,
+                        tint = if (item.title == "Agua bebida" || item.title == "Ciclo") HomeInk else Color.White,
                         modifier = Modifier.fillMaxSize(.48f)
                     )
                 }
@@ -311,7 +303,8 @@ fun MotusHomePhaseA(
     onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit,
     onHealth: () -> Unit, onSteps: () -> Unit,
-    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit
+    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit,
+    onAchievements: () -> Unit
 ) {
     val context = LocalContext.current
     val stats = remember(sessions) { MotusProfileStats.read(context) }
@@ -424,7 +417,8 @@ fun MotusHomePhaseA(
                     onSupplements = onSupplements,
                     onCycle = onCycle,
                     onGallery = onGallery,
-                    onAchievements = onProfile,
+                    onAchievements = onAchievements,
+                    showCycle = profile.genderIdentity == "Mujer",
                     onUpcoming = { dialog = it }
                 )
                 Spacer(Modifier.height(7.dp))

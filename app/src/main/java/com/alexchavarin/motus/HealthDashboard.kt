@@ -209,7 +209,8 @@ fun HealthDashboardPhone(
     onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit,
     onHealth: () -> Unit, onSteps: () -> Unit,
-    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit
+    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit,
+    onAchievements: () -> Unit
 ) {
     MotusHomePhaseA(
         profile = profile, sessions = sessions, activity = activity,
@@ -221,7 +222,8 @@ fun HealthDashboardPhone(
         onRoutines = onRoutines, onNutrition = onNutrition, onRefresh = onRefresh,
         onConnectHealth = onConnectHealth, onSensorPermission = onSensorPermission,
         onHealth = onHealth, onSteps = onSteps,
-        onWater = onWater, onSupplements = onSupplements, onCycle = onCycle
+        onWater = onWater, onSupplements = onSupplements, onCycle = onCycle,
+        onAchievements = onAchievements
     )
 }
 
@@ -239,7 +241,8 @@ fun HealthDashboardTablet(
     onRoutines: () -> Unit, onNutrition: () -> Unit, onRefresh: () -> Unit,
     onConnectHealth: () -> Unit, onSensorPermission: () -> Unit,
     onHealth: () -> Unit, onSteps: () -> Unit,
-    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit
+    onWater: () -> Unit, onSupplements: () -> Unit, onCycle: () -> Unit,
+    onAchievements: () -> Unit
 ) {
     val pal = MotusStyle.current
     Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState())
@@ -264,6 +267,11 @@ fun HealthDashboardTablet(
         }
         MotusProfileHero(profile = profile, onClick = onProfile, tablet = true)
         MotusWeatherWidget(sport = MotusSport.WALK, onDetails = onWeather)
+        TextButton(onClick = onAchievements) {
+            Icon(Icons.Rounded.EmojiEvents, null)
+            Spacer(Modifier.width(8.dp))
+            Text("Galería de mis logros")
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onWater, modifier = Modifier.weight(1f)) {
                 Icon(Icons.Rounded.WaterDrop, null, Modifier.size(17.dp))
@@ -275,10 +283,12 @@ fun HealthDashboardTablet(
                 Spacer(Modifier.width(5.dp))
                 Text("Suplementos")
             }
-            OutlinedButton(onClick = onCycle, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(17.dp))
-                Spacer(Modifier.width(5.dp))
-                Text("Periodo")
+            if (profile.genderIdentity == "Mujer") {
+                OutlinedButton(onClick = onCycle, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(17.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("Periodo")
+                }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
