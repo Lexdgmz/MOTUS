@@ -274,6 +274,7 @@ private fun Avatar(size: Int = 62) {
 @Composable
 private fun MotusApp(overlayReopenNonce: Int) {
     val ctx = LocalContext.current
+    remember(ctx) { MotusUISounds.prepare(ctx); true }
     val scope = rememberCoroutineScope()
     val voiceCoach = remember(ctx) { MotusVoiceCoach(ctx.applicationContext) }
     var voiceEnabled by remember { mutableStateOf(MotusStore.voiceEnabled(ctx)) }
@@ -402,6 +403,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(listener) }
     }
     var version by remember { mutableIntStateOf(0) }
+    var unlockedMedals by remember { mutableStateOf<List<MotusDisciplineMedal>>(emptyList()) }
     val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
     fun requestNotificationAccess() {
         if (Build.VERSION.SDK_INT >= 33 && MotusStore.notificationsEnabled(ctx) &&
@@ -458,17 +460,25 @@ private fun MotusApp(overlayReopenNonce: Int) {
         val elapsed = ((System.currentTimeMillis() - startTime) / 60000).toInt().coerceAtLeast(1)
         completedMinutes = elapsed
         WorkoutRestService.cancel(ctx)
+        MotusRestChime.stop()
         if (MotusGpsService.supported(sport)) {
             MotusGpsService.stop(ctx)
             GpsProgressStore.complete(ctx, startTime, sport.id, elapsed)
         }
         MotusStore.logSession(ctx, elapsed)
+        val previousAwards = MotusDisciplineAwards.all(ctx)
+            .filter { it.earned }.map { "${it.sport.id}|${it.title}|${it.requirement}" }
+            .toSet()
         MotusProfileStats.recordSession(
             ctx, sport.id, elapsed, profile.weightKg,
             if (sport == MotusSport.GYM)
                 workout.flatMap { e -> (0 until e.sets).map { e.exerciseIdForSet(it) } }
             else emptyList()
         )
+        unlockedMedals = if (MotusStore.trophyPopupsEnabled(ctx))
+            MotusDisciplineAwards.all(ctx).filter { medal ->
+            medal.earned && ("${medal.sport.id}|${medal.title}|${medal.requirement}") !in previousAwards
+        } else emptyList()
         // Keep the received heart-rate samples associated with this workout.
         MotusWearStore.markWorkoutFinished(ctx, startTime)
         version += 1; running = false; sessionActive = false
@@ -479,6 +489,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
     fun cancelSession() {
         if (!sessionActive) return
         WorkoutRestService.cancel(ctx)
+        MotusRestChime.stop()
         MotusGpsService.stop(ctx)
         GpsProgressStore.discard(ctx, startTime)
         MotusStore.clearActiveSession(ctx)
@@ -503,6 +514,16 @@ private fun MotusApp(overlayReopenNonce: Int) {
         announce("El siguiente ejercicio es " +
             workout[sessionIndex].titleForSet(0) + ".")
     }
+    fun restCompleted() {
+        if (!sessionActive || segment != "rest" || !running) return
+        // A completed rest is explicitly waiting for a tap on Seguir.
+        seconds = 0
+        deadline = 0L
+        running = false
+        WorkoutRestService.finishInForeground(ctx, nextExerciseTitle())
+        MotusRestChime.play(ctx)
+        announce(MotusRestMotivation.onFinished(sessionIndex, currentSet))
+    }
     fun nextSegment(skipped: Boolean = false) {
         val current = workout.getOrNull(sessionIndex) ?: return
         if (segment == "work") {
@@ -512,18 +533,28 @@ private fun MotusApp(overlayReopenNonce: Int) {
             segment = "rest"
             seconds = if (currentSet < current.sets) rest else exerciseRest
             segmentTotal = seconds
+            running = true
             deadline = System.currentTimeMillis() + seconds * 1000L
             WorkoutRestService.start(ctx, seconds, nextExerciseTitle())
-            announce("Serie terminada. Tienes " + (seconds / 60) + " minutos de descanso.")
+            MotusRestChime.play(ctx)
+            val completed = workout.take(sessionIndex).sumOf { it.sets } + currentSet
+            val motivation = MotusRestMotivation.onStart(
+                sessionIndex, currentSet, completed, workout.sumOf { it.sets })
+            if (MotusStore.restMotivationEnabled(ctx)) {
+                WorkoutRestService.showMotivation(ctx, motivation)
+                announce(motivation)
+            } else announce("Descanso iniciado.")
         } else {
-            // Show an alert only after a naturally completed rest; manual skipping is silent.
-            if (skipped) WorkoutRestService.cancel(ctx)
-            else WorkoutRestService.finishInForeground(ctx, nextExerciseTitle())
+            // Only a direct button press can advance beyond any rest.
+            val skippedEarly = running && seconds > 0
+            WorkoutRestService.cancel(ctx)
+            if (skippedEarly) MotusRestChime.play(ctx)
             if (currentSet < current.sets) currentSet += 1
             else { sessionIndex += 1; currentSet = 1 }
             segment = "work"
             seconds = workout.getOrNull(sessionIndex)?.workSec ?: 45
             segmentTotal = seconds
+            running = true
             deadline = System.currentTimeMillis() + seconds * 1000L
             val upcoming = workout.getOrNull(sessionIndex)
             if (upcoming != null) {
@@ -544,7 +575,10 @@ private fun MotusApp(overlayReopenNonce: Int) {
             val remaining = ((deadline - System.currentTimeMillis() + 999L) / 1000L)
                 .coerceAtLeast(0L).toInt()
             seconds = remaining
-            if (remaining == 0) { nextSegment(); break }
+            if (remaining == 0) {
+                if (segment == "rest") restCompleted() else nextSegment()
+                break
+            }
             delay(250L)
         }
     }
@@ -662,7 +696,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     }
                 },
                 onPause = {
-                    if (running) {
+                    if (segment == "rest" && !running && seconds == 0) {
+                        nextSegment(skipped = true)
+                    } else if (running) {
                         seconds = ((deadline - System.currentTimeMillis() + 999L) / 1000L)
                             .coerceAtLeast(1L).toInt()
                         running = false
@@ -800,7 +836,9 @@ private fun MotusApp(overlayReopenNonce: Int) {
                 workout.size, currentSet, segment, seconds, segmentTotal, running,
                 sport, startTime, profile,
                 nextExercise = nextExerciseTitle(), onPause = {
-                    if (running) {
+                    if (segment == "rest" && !running && seconds == 0) {
+                        nextSegment(skipped = true)
+                    } else if (running) {
                         seconds = ((deadline - System.currentTimeMillis() + 999L) / 1000L)
                             .coerceAtLeast(1L).toInt()
                         running = false
@@ -1012,6 +1050,11 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     }
                 }
             )
+        }
+        unlockedMedals.firstOrNull()?.let { medal ->
+            MotusAchievementCelebration(medal) {
+                unlockedMedals = unlockedMedals.drop(1)
+            }
         }
         if (glassCurtain.value > .01f) {
             Box(Modifier.fillMaxSize().background(
@@ -1537,6 +1580,10 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
     val ctx = LocalContext.current
     var status by remember { mutableStateOf("") }
     var notifs by remember { mutableStateOf(MotusStore.notificationsEnabled(ctx)) }
+    var uiSounds by remember { mutableStateOf(MotusStore.uiSoundsEnabled(ctx)) }
+    var restSound by remember { mutableStateOf(MotusStore.restSoundEnabled(ctx)) }
+    var restMotivation by remember { mutableStateOf(MotusStore.restMotivationEnabled(ctx)) }
+    var trophyPopups by remember { mutableStateOf(MotusStore.trophyPopupsEnabled(ctx)) }
     var vibra by remember { mutableStateOf(MotusStore.vibrateEnabled(ctx)) }
     var uiHaptics by remember { mutableStateOf(MotusHaptics.enabled(ctx)) }
     var showWeather by remember { mutableStateOf(MotusWeatherCache.enabled(ctx)) }
@@ -1751,6 +1798,43 @@ private fun SettingsScreen(rest: Int, exerciseRest: Int, onManagePermissions: ()
                     Spacer(Modifier.width(6.dp))
                     Text("Escuchar una demostración", color = MotusStyle.current.action)
                 }
+            }
+        }
+        Glass(Modifier.fillMaxWidth()) {
+            Text("Sonidos y motivación", color = WHITE, fontSize = 20.sp)
+            Text("Los sonidos respetan el volumen multimedia y el modo silencio.",
+                color = WHITE.copy(alpha = .76f), fontSize = 12.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = uiSounds, onCheckedChange = {
+                    uiSounds = it; MotusStore.setUiSoundsEnabled(ctx, it)
+                })
+                Spacer(Modifier.width(10.dp))
+                Text("Ruedas mecánicas y botones de avance",
+                    Modifier.weight(1f), color = WHITE, fontSize = 13.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = restSound, onCheckedChange = {
+                    restSound = it; MotusStore.setRestSoundEnabled(ctx, it)
+                })
+                Spacer(Modifier.width(10.dp))
+                Text("Alarma Flamengo en descansos",
+                    Modifier.weight(1f), color = WHITE, fontSize = 13.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = restMotivation, onCheckedChange = {
+                    restMotivation = it; MotusStore.setRestMotivationEnabled(ctx, it)
+                })
+                Spacer(Modifier.width(10.dp))
+                Text("Mensajes motivacionales en descansos",
+                    Modifier.weight(1f), color = WHITE, fontSize = 13.sp)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Switch(checked = trophyPopups, onCheckedChange = {
+                    trophyPopups = it; MotusStore.setTrophyPopupsEnabled(ctx, it)
+                })
+                Spacer(Modifier.width(10.dp))
+                Text("Celebración al desbloquear un trofeo",
+                    Modifier.weight(1f), color = WHITE, fontSize = 13.sp)
             }
         }
         Glass(Modifier.fillMaxWidth()) {

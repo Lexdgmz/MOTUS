@@ -63,6 +63,7 @@ fun MotusOrbitDurationPicker(
         (maxMinutes - minMinutes) % stepMinutes == 0)
     val pal = MotusStyle.current
     val haptic = rememberMotusHaptic()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val latestOnChange by rememberUpdatedState(onMinutesChange)
     val latestOnTimeTapped by rememberUpdatedState(onTimeTapped)
     val count = (maxMinutes - minMinutes) / stepMinutes + 1
@@ -80,6 +81,7 @@ fun MotusOrbitDurationPicker(
         val bounded = index.coerceIn(0, count - 1)
         if (bounded != selectedIndexNow) {
             haptic(MotusHapticEvent.TICK)
+            MotusUISounds.tick(context)
             latestOnChange(minMinutes + bounded * stepMinutes)
         }
     }

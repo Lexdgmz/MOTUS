@@ -72,6 +72,7 @@ fun MotusColorRoutinePresentation(
 ) {
     val pal = MotusStyle.current
     val haptic = rememberMotusHaptic()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val tablet = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
     val expanded = remember { mutableStateMapOf<Int, Boolean>() }
     val expandedSeries = remember { mutableStateMapOf<String, Boolean>() }
@@ -293,6 +294,7 @@ fun MotusColorRoutinePresentation(
                 if (!starting && !generating && list.isNotEmpty()) {
                     starting = true
                     haptic(MotusHapticEvent.CONFIRM)
+                    MotusUISounds.confirm(context)
                     onStart()
                 }
             },

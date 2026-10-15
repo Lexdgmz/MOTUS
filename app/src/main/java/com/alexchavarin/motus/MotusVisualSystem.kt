@@ -6,7 +6,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Central MOTUS 1.0 design tokens.
- * Aurora Pastel stays the default. Other saved themes and OLED remain available.
+ * Viola is the default. Other palettes and OLED remain selectable.
  * Use these values for clean information surfaces and category indicators;
  * use glass only for navigation and transient controls.
  */
@@ -34,12 +34,12 @@ object MotusVisual {
     val Error = Color(0xFFE03A3E)
 
     val Heart = Color(0xFFFF2D55)
-    val Time = Color(0xFFFF4D87)
-    val Exercise = Color(0xFF009DDC)
-    val Ready = Color(0xFF61BB46)
+    val Time get() = MotusStyle.current.secondary
+    val Exercise get() = MotusStyle.current.info
+    val Ready get() = MotusStyle.current.success
     val Caution = Color(0xFFFDB827)
     val Destructive = Color(0xFFE03A3E)
-    val Insight = Color(0xFF963D97)
+    val Insight get() = MotusStyle.current.action
 
     val CardShape = RoundedCornerShape(24.dp)
     val PillShape = RoundedCornerShape(100.dp)

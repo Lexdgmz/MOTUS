@@ -45,6 +45,7 @@ fun MotusTrainingDashboard(
     startAtDuration: Boolean = false
 ) {
     val pal = MotusStyle.current
+    val context = androidx.compose.ui.platform.LocalContext.current
     val pad = if (tablet) 24.dp else 19.dp
     var stage by rememberSaveable(startAtDuration) {
         mutableIntStateOf(if (startAtDuration) 1 else 0)
@@ -174,7 +175,10 @@ fun MotusTrainingDashboard(
                     }
                     Spacer(Modifier.height(9.dp))
                     Button(
-                        onClick = onNext,
+                        onClick = {
+                            MotusUISounds.confirm(context)
+                            onNext()
+                        },
                         modifier = Modifier.fillMaxWidth()
                             .heightIn(min = 58.dp),
                         shape = RoundedCornerShape(22.dp),

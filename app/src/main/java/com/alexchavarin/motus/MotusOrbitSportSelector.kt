@@ -48,6 +48,7 @@ fun MotusOrbitSportSelector(
     val sports = remember { MotusSport.values().toList() }
     var focused by rememberSaveable { mutableIntStateOf(current.ordinal) }
     val haptic = rememberMotusHaptic()
+    val context = androidx.compose.ui.platform.LocalContext.current
     val scope = rememberCoroutineScope()
     var committing by remember { mutableStateOf(false) }
     val chooseNow by rememberUpdatedState(onChoose)
@@ -60,12 +61,14 @@ fun MotusOrbitSportSelector(
         if (committing) return
         focused = ((focused + delta) % sports.size + sports.size) % sports.size
         haptic(MotusHapticEvent.TICK)
+        MotusUISounds.tick(context)
     }
     fun confirm(index: Int) {
         if (committing) return
         committing = true
         focused = index
         haptic(MotusHapticEvent.CONFIRM)
+        MotusUISounds.confirm(context)
         scope.launch {
             kotlinx.coroutines.delay(170)
             chooseNow(sports[index])

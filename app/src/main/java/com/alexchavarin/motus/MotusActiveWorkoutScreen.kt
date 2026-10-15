@@ -255,6 +255,14 @@ fun MotusActiveWorkoutScreen(
     val context = LocalContext.current
     val haptic = rememberMotusHaptic()
     val resting = segment == "rest"
+    val awaitingContinue = resting && !running && seconds == 0
+    val restMessage = when {
+        awaitingContinue -> MotusRestMotivation.onFinished(index, set)
+        !resting -> ""
+        segmentTotal >= 90 && seconds <= segmentTotal / 2 ->
+            MotusRestMotivation.during(index, set)
+        else -> MotusRestMotivation.onStart(index, set, index + 1, workout.size)
+    }
     val hasGps = MotusGpsService.supported(sport)
     val narrow = LocalConfiguration.current.screenWidthDp < 370
     val landscapeTablet = LocalConfiguration.current.screenWidthDp >= 840
@@ -352,8 +360,11 @@ fun MotusActiveWorkoutScreen(
                             Box(Modifier.size(6.dp).background(
                                 if(running)Color(0xFFAEF5D1)
                                 else Color(0xFFFFDDB4),CircleShape))
-                            Text(if(running)"En curso" else "En pausa",
-                                color=RoseWhite,fontSize=10.sp)
+                            Text(when {
+                                awaitingContinue -> "Esperando tu señal"
+                                running -> "En curso"
+                                else -> "En pausa"
+                            }, color=RoseWhite,fontSize=10.sp)
                         }
                     }
                 }
@@ -370,11 +381,29 @@ fun MotusActiveWorkoutScreen(
                     fontSize = 11.sp, textAlign = TextAlign.Center)
 
                 // Hero stays one compact composition, not two disconnected regions.
+                if (awaitingContinue) {
+                    Text("DESCANSO TERMINADO", color = Color(0xFFACF6D0),
+                        fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                        letterSpacing = 1.6.sp, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
+                }
                 MotusHeroTime(
                     remaining, duration, resting,
                     modifier = Modifier.fillMaxWidth()
                         .height(if (narrow) 235.dp else 264.dp)
                 )
+                if (resting && (awaitingContinue ||
+                        MotusStore.restMotivationEnabled(context))) {
+                    Text(restMessage, color = RoseWhite.copy(alpha = .94f),
+                        fontSize = 13.sp, lineHeight = 18.sp,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
+                    if (awaitingContinue) Text(
+                        "La siguiente serie comenzará únicamente al tocar Seguir.",
+                        color = RoseWhite.copy(alpha = .78f),
+                        textAlign = TextAlign.Center, fontSize = 11.sp,
+                        modifier = Modifier.fillMaxWidth())
+                }
                 if (!sport.trackingOnly) {
                     Text(if (resting) "Siguiente: " + nextExercise
                         else "A tu ritmo · " + ex.reps,
@@ -525,18 +554,35 @@ fun MotusActiveWorkoutScreen(
                     verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Row(Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        MotusPremiumAction(
-                            label = if (running) "Pausar" else "Continuar",
-                            icon = if (running) Icons.Rounded.Pause
-                                else Icons.Rounded.PlayArrow,
-                            primary = false, modifier = Modifier.weight(1f)
-                        ) {
-                            haptic(MotusHapticEvent.CONFIRM)
-                            onPause()
+                        if (awaitingContinue) {
+                            Surface(
+                                modifier = Modifier.weight(1f).heightIn(min = 53.dp),
+                                color = RoseGlass,
+                                shape = RoundedCornerShape(19.dp),
+                                border = BorderStroke(1.dp, RoseEdge)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("En espera", fontSize = 13.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = RoseWhite.copy(alpha = .9f))
+                                }
+                            }
+                        } else {
+                            MotusPremiumAction(
+                                label = if (running) "Pausar" else "Continuar",
+                                icon = if (running) Icons.Rounded.Pause
+                                    else Icons.Rounded.PlayArrow,
+                                primary = false, modifier = Modifier.weight(1f)
+                            ) {
+                                haptic(MotusHapticEvent.CONFIRM)
+                                onPause()
+                            }
                         }
                         MotusPremiumAction(
                             label = if (sport.trackingOnly) "Finalizar"
-                                else if (resting) "Siguiente" else "Completar serie",
+                                else if (awaitingContinue) "Seguir"
+                                else if (resting) "Saltar descanso"
+                                else "Completar serie",
                             icon = Icons.Rounded.ArrowForward,
                             primary = true, modifier = Modifier.weight(1.38f)
                         ) {

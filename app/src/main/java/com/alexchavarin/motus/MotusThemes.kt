@@ -31,41 +31,45 @@ data class MotusPalette(
 
 object MotusStyle {
     val themes = listOf(
-        MotusPalette("sunset", "Solar", "Crema, naranja y coral · claro",
-            Color(0xFFFFF7EF), Color(0xFFFAD4B4), Color(0xFFF5E5D9),
-            Color(0xFFFFA66F), Color(0xFFE76D27), Color(0xFFED6572),
-            Color(0xFF398EBA), Color(0xFFD59D20), Color(0xFF2E9B69), Color(0xFFC34B55),
-            text=Color(0xFF35241F), onLight=Color.White, glass=Color.White,
-            glassEdge=Color.White, lightStatusIcons=true),
-        MotusPalette("cosmos", "Cósmico", "Índigo, violeta y azul neón · oscuro",
-            Color(0xFF0C153E), Color(0xFF48338A), Color(0xFF10112F),
-            Color(0xFFA58AFF), Color(0xFF7367F0), Color(0xFFEF6DDA),
-            Color(0xFF64D1FF), Color(0xFFF5BE70), Color(0xFF54DBAB), Color(0xFFFF667E),
-            text=Color.White, onLight=Color(0xFF10112F)),
-        MotusPalette("forest", "Aurora", "Marfil, menta y turquesa · claro",
-            Color(0xFFF1FFFA), Color(0xFFCEEEE3), Color(0xFFDCF4E8),
-            Color(0xFF7AE7CD), Color(0xFF168E83), Color(0xFF49A9B8),
-            Color(0xFF237CC0), Color(0xFFB7852A), Color(0xFF23845B), Color(0xFFB8435B),
-            text=Color(0xFF163C3A), onLight=Color.White, glass=Color.White,
-            glassEdge=Color.White, lightStatusIcons=true),
-        MotusPalette("rose", "Atardecer", "Borgoña, rosa y coral · oscuro",
-            Color(0xFF571637), Color(0xFFC14B71), Color(0xFF31162F),
-            Color(0xFFFFAEC5), Color(0xFFFF618F), Color(0xFFFFAD82),
-            Color(0xFF9CD9FF), Color(0xFFFFCD79), Color(0xFF72E1B0), Color(0xFFFF5757),
-            text=Color.White, onLight=Color(0xFF31162F)),
-        MotusPalette("pastel", "Aurora pastel", "Blanco, aurora ligera y naranja MOTUS · claro",
-            Color(0xFFFFFFFF), Color(0xFFF9FAFC), Color(0xFFF8F4FA),
-            Color(0xFFFFD3A8), Color(0xFFF5821F), Color(0xFF963D97),
-            Color(0xFF009DDC), Color(0xFFFDB827), Color(0xFF61BB46), Color(0xFFE03A3E),
-            text=Color(0xFF111318), onLight=Color.White, glass=Color.White,
-            glassEdge=Color.White, lightStatusIcons=true),
-        MotusPalette("inferno", "Eclipse", "Negro, rojo, naranja y amarillo · oscuro",
-            Color(0xFF050507), Color(0xFF2E090B), Color(0xFF100406),
-            Color(0xFFFF652B), Color(0xFFFF8435), Color(0xFFEA3038),
-            Color(0xFFFFBE54), Color(0xFFFFD36A), Color(0xFF8FDB85), Color(0xFFFF5B58),
-            text=Color(0xFFFFF5E9), onLight=Color(0xFF14090A))
+        MotusPalette("viola", "Viola", "Violeta, rosa y crema · predeterminado",
+            Color(0xFF20112D), Color(0xFF4A245B), Color(0xFF271833),
+            Color(0xFFC592F1), Color(0xFF9E60DE), Color(0xFFF08BC6),
+            Color(0xFFB1CDFF), Color(0xFFF8C184), Color(0xFF89D8BE),
+            Color(0xFFFF8E9C), text = Color.White,
+            onLight = Color(0xFF22142C), glass = Color(0xFFF6E7FD),
+            glassEdge = Color(0xFFF8DEFA)),
+        MotusPalette("luigi", "Luigi", "Crema, lima y verdes naturales",
+            Color(0xFFF8F9E9), Color(0xFFE1F3D2), Color(0xFFCDECC7),
+            Color(0xFFC4E991), Color(0xFF267A49), Color(0xFF86B64C),
+            Color(0xFF317C75), Color(0xFFE0AD51), Color(0xFF237A58),
+            Color(0xFFB04854), text = Color(0xFF183B27),
+            onLight = Color.White, lightStatusIcons = true),
+        MotusPalette("sicily", "Sicily", "Azul cielo, vainilla y dorado",
+            Color(0xFFFCFAE9), Color(0xFFD5EDFC), Color(0xFFF5E9C5),
+            Color(0xFF9CD9FF), Color(0xFF1463B3), Color(0xFFF0BD44),
+            Color(0xFF48A6CF), Color(0xFFF2B849), Color(0xFF3F9970),
+            Color(0xFFBC545D), text = Color(0xFF183049),
+            onLight = Color.White, lightStatusIcons = true),
+        MotusPalette("ocean", "Ocean Blue", "Marino, azul profundo y hielo",
+            Color(0xFF0B1930), Color(0xFF1A4269), Color(0xFF071322),
+            Color(0xFF6FC9EF), Color(0xFF2C9BCD), Color(0xFF98D9F4),
+            Color(0xFF6ECDF1), Color(0xFFF3C983), Color(0xFF80CFB1),
+            Color(0xFFFF8799), text = Color.White,
+            onLight = Color(0xFF0C203A)),
+        MotusPalette("blush", "Blush", "Frambuesa, coral y durazno",
+            Color(0xFFFFF2F0), Color(0xFFFBD3D8), Color(0xFFF8E4D5),
+            Color(0xFFFF9BB2), Color(0xFFD84978), Color(0xFFF58B65),
+            Color(0xFFD8669C), Color(0xFFE5A251), Color(0xFF409B75),
+            Color(0xFFB93E63), text = Color(0xFF472338),
+            onLight = Color.White, lightStatusIcons = true),
+        MotusPalette("sunset", "Sunset", "Naranja, amarillo y crema",
+            Color(0xFFFFF4DD), Color(0xFFFFCF8F), Color(0xFFFBE6CD),
+            Color(0xFFFFBD61), Color(0xFFE16A21), Color(0xFFFFA22F),
+            Color(0xFFDC8A39), Color(0xFFBC782B), Color(0xFF39855C),
+            Color(0xFFC44952), text = Color(0xFF4A2E20),
+            onLight = Color.White, lightStatusIcons = true)
     )
-    private var selectedTheme by mutableStateOf(themes.first { it.id == "pastel" })
+    private var selectedTheme by mutableStateOf(themes.first { it.id == "viola" })
     var oledEnabled by mutableStateOf(false)
         private set
 
@@ -76,13 +80,13 @@ object MotusStyle {
             val base = selectedTheme
             if (!oledEnabled) return base
             val accessibleAccent = when (base.id) {
-                "sunset" -> Color(0xFFFFB077)
-                "cosmos" -> Color(0xFFC5B5FF)
-                "forest" -> Color(0xFF75E8C7)
-                "rose" -> Color(0xFFFFAAC6)
-                "pastel" -> Color(0xFFABDFFF)
-                "inferno" -> Color(0xFFFFA141)
-                else -> Color(0xFFFFC48F)
+                "viola" -> Color(0xFFD9B5FB)
+                "luigi" -> Color(0xFF91E3AD)
+                "sicily" -> Color(0xFFA1DBFF)
+                "ocean" -> Color(0xFF9CDCF9)
+                "blush" -> Color(0xFFFFB2C3)
+                "sunset" -> Color(0xFFFFC285)
+                else -> Color(0xFFD9B5FB)
             }
             return base.copy(
                 top = Color.Black, middle = Color.Black, bottom = Color.Black,
@@ -94,8 +98,15 @@ object MotusStyle {
             )
         }
     fun select(id: String) {
-        selectedTheme = themes.firstOrNull { it.id == id }
-            ?: themes.first { it.id == "pastel" }
+        val normalized = when (id) {
+            "pastel", "cosmos" -> "viola"
+            "forest" -> "luigi"
+            "rose" -> "blush"
+            "inferno" -> "sunset"
+            else -> id
+        }
+        selectedTheme = themes.firstOrNull { it.id == normalized }
+            ?: themes.first { it.id == "viola" }
     }
     fun setOled(enabled: Boolean) { oledEnabled = enabled }
 }

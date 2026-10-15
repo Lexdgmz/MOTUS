@@ -39,6 +39,7 @@ internal fun MotusReadyToTrainScreen(
 ) {
     val tablet = LocalConfiguration.current.screenWidthDp >= 840
     val haptic = rememberMotusHaptic()
+    val context = androidx.compose.ui.platform.LocalContext.current
     var committed by remember { mutableStateOf(false) }
     BackHandler { onBack() }
     Box(Modifier.fillMaxSize()
@@ -140,6 +141,7 @@ internal fun MotusReadyToTrainScreen(
                     if (!committed) {
                         committed = true
                         haptic(MotusHapticEvent.START_WORKOUT)
+                        MotusUISounds.confirm(context)
                         onReady()
                     }
                 },

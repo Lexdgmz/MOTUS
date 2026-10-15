@@ -147,6 +147,18 @@ object MotusStore {
             genderIdentity = j.optString("genderIdentity", "")
         )
     }
+    fun uiSoundsEnabled(c: Context) = prefs(c).getBoolean("ui_sounds_v1", true)
+    fun setUiSoundsEnabled(c: Context, enabled: Boolean) =
+        prefs(c).edit().putBoolean("ui_sounds_v1", enabled).apply()
+    fun restSoundEnabled(c: Context) = prefs(c).getBoolean("rest_sound_v1", true)
+    fun setRestSoundEnabled(c: Context, enabled: Boolean) =
+        prefs(c).edit().putBoolean("rest_sound_v1", enabled).apply()
+    fun restMotivationEnabled(c: Context) = prefs(c).getBoolean("rest_motivation_v1", true)
+    fun setRestMotivationEnabled(c: Context, enabled: Boolean) =
+        prefs(c).edit().putBoolean("rest_motivation_v1", enabled).apply()
+    fun trophyPopupsEnabled(c: Context) = prefs(c).getBoolean("trophy_popups_v1", true)
+    fun setTrophyPopupsEnabled(c: Context, enabled: Boolean) =
+        prefs(c).edit().putBoolean("trophy_popups_v1", enabled).apply()
     fun notificationsEnabled(c: Context) = prefs(c).getBoolean("notifications", true)
     fun setNotificationsEnabled(c: Context, enabled: Boolean) = prefs(c).edit().putBoolean("notifications", enabled).apply()
     fun vibrateEnabled(c: Context) = prefs(c).getBoolean("vibrate", true)
@@ -159,7 +171,7 @@ object MotusStore {
     fun saveSport(c: Context, id: String) = prefs(c).edit().putString("sport_mode", id).apply()
     fun gymMinutes(c: Context) = prefs(c).getInt("gym_minutes", 45).coerceIn(30, 240)
     fun saveGymMinutes(c: Context, value: Int) = prefs(c).edit().putInt("gym_minutes", value.coerceIn(30, 240)).apply()
-    fun themeId(c: Context) = prefs(c).getString("motus_theme", "pastel") ?: "pastel"
+    fun themeId(c: Context) = prefs(c).getString("motus_theme", "viola") ?: "viola"
     fun saveTheme(c: Context, id: String) = prefs(c).edit().putString("motus_theme", id).apply()
     fun oledEnabled(c: Context) = prefs(c).getBoolean("motus_oled", false)
     fun saveOled(c: Context, enabled: Boolean) =
