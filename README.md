@@ -22,5 +22,6 @@ El código Kotlin, los recursos gráficos y multimedia usados por la app, la fir
 - [Pruebas Beta 1](docs/MOTUS-6.0.0-BETA1-TEST-PLAN.md)
 - [Correcciones Beta 1.1](docs/MOTUS-6.0.0-BETA1.1-ACCESSIBILITY-PERMISSIONS.md)
 - [Requisitos de producto](docs/PRD-MOTUS-1.0.md)
+- [Backlog y prioridades a partir del 1 de noviembre de 2026](docs/BACKLOG-MOTUS-1.0.md)
 
 **Nota:** borrar archivos de la rama no purga instantáneamente los objetos de Git en commits históricos. Las ejecuciones y artifacts de GitHub Actions se gestionan por separado.
