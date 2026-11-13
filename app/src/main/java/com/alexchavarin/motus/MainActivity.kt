@@ -15,9 +15,6 @@ import androidx.health.connect.client.PermissionController
 import androidx.compose.ui.platform.LocalConfiguration
 import java.util.Locale
 import androidx.activity.ComponentActivity
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.activity.compose.setContent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -48,7 +45,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -66,8 +62,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -375,23 +369,7 @@ private fun MotusApp(overlayReopenNonce: Int) {
         }
     }
     var sessionActive by remember { mutableStateOf(restoredSession != null) }
-    var overlayGranted by remember {
-        mutableStateOf(MotusFloatingWorkoutService.allowed(ctx))
-    }
-    var overlayOfferDismissed by rememberSaveable { mutableStateOf(false) }
-    val overlayPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        overlayGranted = MotusFloatingWorkoutService.allowed(ctx)
-        if (overlayGranted) overlayOfferDismissed = true
-    }
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var miniSessionTucked by rememberSaveable { mutableStateOf(false) }
     var confirmCancelSession by remember { mutableStateOf(false) }
-    var capsuleDragPx by remember { mutableFloatStateOf(0f) }
-    val cancelDragThreshold = with(LocalDensity.current) {
-        LocalConfiguration.current.screenHeightDp.dp.toPx() * .48f
-    }
     val glassCurtain = remember { Animatable(0f) }
     var profile by remember { mutableStateOf(MotusStore.getProfile(ctx)) }
     var profileEditReturn by rememberSaveable { mutableStateOf("home") }
@@ -412,42 +390,13 @@ private fun MotusApp(overlayReopenNonce: Int) {
     var running by rememberSaveable { mutableStateOf(restoredSession?.running ?: false) }
     var startTime by rememberSaveable { mutableLongStateOf(restoredSession?.startedEpochMs ?: 0L) }
     var completedMinutes by remember { mutableIntStateOf(0) }
-    // Foreground overlay starts only while MOTUS is visible, after opt-in.
-    // Android draws the pill over other apps only when the OS permission is granted.
-    LaunchedEffect(sessionActive, screen, overlayGranted) {
-        if (!sessionActive) {
-            MotusFloatingWorkoutService.stop(ctx)
-        } else if (overlayGranted) {
-            if (MotusFloatingWorkoutService.start(ctx)) {
-                MotusFloatingWorkoutService.show(ctx, screen != "session")
-            }
-        }
+    // Beta 2.1: notification-only continuation; no floating capsule.
+    LaunchedEffect(sessionActive) {
+        if (sessionActive) MotusFloatingWorkoutService.start(ctx)
+        else MotusFloatingWorkoutService.stop(ctx)
     }
     LaunchedEffect(overlayReopenNonce) {
-        if (overlayReopenNonce > 0 && sessionActive) {
-            screen = "session"
-            MotusFloatingWorkoutService.show(ctx, false)
-        }
-    }
-    val latestSession by rememberUpdatedState(sessionActive)
-    val latestScreen by rememberUpdatedState(screen)
-    val latestPermission by rememberUpdatedState(overlayGranted)
-    DisposableEffect(lifecycleOwner, ctx) {
-        val listener = LifecycleEventObserver { _, event ->
-            when (event) {
-                Lifecycle.Event.ON_STOP ->
-                    if (latestSession && latestPermission)
-                        MotusFloatingWorkoutService.show(ctx, true)
-                Lifecycle.Event.ON_START ->
-                    if (latestSession && latestPermission)
-                        MotusFloatingWorkoutService.show(ctx, latestScreen != "session")
-                Lifecycle.Event.ON_RESUME ->
-                    overlayGranted = MotusFloatingWorkoutService.allowed(ctx)
-                else -> Unit
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(listener)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(listener) }
+        if (overlayReopenNonce > 0 && sessionActive) screen = "session"
     }
     var version by remember { mutableIntStateOf(0) }
     var unlockedMedals by remember { mutableStateOf<List<MotusDisciplineMedal>>(emptyList()) }
@@ -493,18 +442,32 @@ private fun MotusApp(overlayReopenNonce: Int) {
     fun startSession() {
         if (workout.isEmpty()) return
         if (sessionActive) { screen = "session"; return }
-        sessionActive = true
         sessionIndex = 0; currentSet = 1; segment = "work"
         seconds = workout[0].workSec; segmentTotal = seconds
         running = true; startTime = System.currentTimeMillis()
         deadline = System.currentTimeMillis() + seconds * 1000L
         requestNotificationAccess()
-        MotusStore.saveActiveSession(ctx, ActiveWorkoutState(0, 1, "work", seconds, segmentTotal, deadline, true, startTime))
+        if (!MotusStore.saveActiveSession(ctx,
+                ActiveWorkoutState(0, 1, "work", seconds, segmentTotal, deadline, true, startTime),
+                durable = true)) {
+            android.widget.Toast.makeText(ctx,
+                "No se pudo guardar el entrenamiento. Intenta de nuevo.",
+                android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        sessionActive = true
         screen = "session"
         announce("¿Listo para iniciar? Comenzamos con " + workout[0].titleForSet(0) + ".")
     }
     fun finishSession() {
+        if (!sessionActive || startTime <= 0L) return
         val elapsed = ((System.currentTimeMillis() - startTime) / 60000).toInt().coerceAtLeast(1)
+        if (!MotusStore.logSession(ctx, elapsed, startTime)) {
+            android.widget.Toast.makeText(ctx,
+                "No se pudo guardar la sesión. Intenta finalizar otra vez.",
+                android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
         completedMinutes = elapsed
         WorkoutRestService.cancel(ctx)
         MotusRestChime.stop()
@@ -512,16 +475,21 @@ private fun MotusApp(overlayReopenNonce: Int) {
             MotusGpsService.stop(ctx)
             GpsProgressStore.complete(ctx, startTime, sport.id, elapsed)
         }
-        MotusStore.logSession(ctx, elapsed)
         val previousAwards = MotusDisciplineAwards.all(ctx)
             .filter { it.earned }.map { "${it.sport.id}|${it.title}|${it.requirement}" }
             .toSet()
-        MotusProfileStats.recordSession(
-            ctx, sport.id, elapsed, profile.weightKg,
-            if (sport == MotusSport.GYM)
-                workout.flatMap { e -> (0 until e.sets).map { e.exerciseIdForSet(it) } }
-            else emptyList()
-        )
+        if (!MotusProfileStats.recordSession(
+                ctx, sport.id, elapsed, profile.weightKg,
+                if (sport == MotusSport.GYM)
+                    workout.flatMap { e -> (0 until e.sets).map { e.exerciseIdForSet(it) } }
+                else emptyList(),
+                startedEpochMs = startTime
+            )) {
+            android.widget.Toast.makeText(ctx,
+                "La sesión se guardó, pero faltan estadísticas. Intenta finalizar otra vez.",
+                android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
         unlockedMedals = if (MotusStore.trophyPopupsEnabled(ctx))
             MotusDisciplineAwards.all(ctx).filter { medal ->
             medal.earned && ("${medal.sport.id}|${medal.title}|${medal.requirement}") !in previousAwards
@@ -544,7 +512,6 @@ private fun MotusApp(overlayReopenNonce: Int) {
         running = false
         sessionActive = false
         startTime = 0L
-        capsuleDragPx = 0f
         confirmCancelSession = false
         screen = "home"
     }
@@ -1054,104 +1021,6 @@ private fun MotusApp(overlayReopenNonce: Int) {
                     labSampleYOffsetDp = if (screen == "glasslab") glassLabSamplingOffset else 0f
                 )
             }
-            // Tiny session indicator, always above the content and never over navigation.
-            // Tuck it into a 40dp dot when even the small capsule feels intrusive.
-            if (sessionActive && screen != "session" && !overlayGranted) {
-                if (capsuleDragPx > 35f) {
-                    Surface(modifier = Modifier.align(Alignment.BottomCenter)
-                        .navigationBarsPadding().padding(bottom = 116.dp),
-                        shape = RoundedCornerShape(44.dp),
-                        color = MotusStyle.current.danger.copy(
-                            alpha = if (capsuleDragPx >= cancelDragThreshold) .75f else .3f),
-                        border = BorderStroke(1.dp, MotusStyle.current.danger)) {
-                        Row(Modifier.padding(horizontal = 23.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.DeleteForever, null, tint = WHITE)
-                            Spacer(Modifier.width(8.dp))
-                            Text(if (capsuleDragPx >= cancelDragThreshold) "Suelta para eliminar"
-                                else "Arrastra aquí para eliminar",
-                                color = WHITE, fontSize = 13.sp)
-                        }
-                    }
-                }
-                Surface(
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .statusBarsPadding()
-                        .padding(top = 86.dp, end = 14.dp)
-                        .graphicsLayer { translationY = capsuleDragPx }
-                        .pointerInput(sessionActive, cancelDragThreshold) {
-                            detectDragGesturesAfterLongPress(
-                                onDrag = { change, amount ->
-                                    change.consume()
-                                    capsuleDragPx = (capsuleDragPx + amount.y).coerceAtLeast(0f)
-                                },
-                                onDragEnd = {
-                                    if (capsuleDragPx >= cancelDragThreshold)
-                                        confirmCancelSession = true
-                                    capsuleDragPx = 0f
-                                },
-                                onDragCancel = { capsuleDragPx = 0f }
-                            )
-                        }
-                        .height(42.dp),
-                    shape = RoundedCornerShape(50),
-                    color = MotusStyle.current.glass.copy(alpha = .36f),
-                    border = BorderStroke(1.dp, MotusStyle.current.glassEdge.copy(alpha = .72f)),
-                    shadowElevation = 5.dp
-                ) {
-                    if (miniSessionTucked) {
-                        Box(Modifier.size(42.dp).liquidClickable { screen = "session" },
-                            contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.PlayArrow, "Retomar entrenamiento",
-                                tint = MotusStyle.current.action, modifier = Modifier.size(21.dp))
-                        }
-                    } else {
-                        Row(Modifier.width(134.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Row(Modifier.weight(1f).fillMaxHeight()
-                                .liquidClickable { screen = "session" }
-                                .padding(start = 11.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Icon(if (segment == "rest") Icons.Default.HourglassBottom
-                                     else Icons.Default.FitnessCenter,
-                                    "Volver al entrenamiento", tint = MotusStyle.current.action,
-                                    modifier = Modifier.size(17.dp))
-                                Spacer(Modifier.width(6.dp))
-                                Text((seconds / 60).toString() + ":" +
-                                    (seconds % 60).toString().padStart(2, '0'),
-                                    color = WHITE, fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium, maxLines = 1)
-                            }
-                            IconButton(onClick = { miniSessionTucked = true },
-                                modifier = Modifier.size(30.dp)) {
-                                Icon(Icons.Default.ChevronRight, "Reducir a un círculo",
-                                    tint = WHITE.copy(alpha = .77f), modifier = Modifier.size(17.dp))
-                            }
-                            Spacer(Modifier.width(2.dp))
-                        }
-                    }
-                }
-            }
-        }
-        if (sessionActive && !overlayGranted && !overlayOfferDismissed) {
-            AlertDialog(
-                onDismissRequest = { overlayOfferDismissed = true },
-                title = { Text("Cápsula flotante de entrenamiento") },
-                text = { Text("Para mantener el contador visible y moverlo sobre otras " +
-                    "aplicaciones, Android necesita que autorices «Mostrar sobre otras apps». " +
-                    "La cápsula solo aparecerá durante un entrenamiento activo.") },
-                confirmButton = {
-                    TextButton(onClick = {
-                        overlayOfferDismissed = true
-                        overlayPermissionLauncher.launch(
-                            MotusFloatingWorkoutService.permissionIntent(ctx))
-                    }) { Text("Autorizar cápsula") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { overlayOfferDismissed = true }) {
-                        Text("Ahora no")
-                    }
-                }
-            )
         }
         if (confirmCancelSession) {
             AlertDialog(
