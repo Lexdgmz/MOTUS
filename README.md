@@ -1,27 +1,40 @@
-# MOTUS 6.0.0 Beta 1.1
+# MOTUS 6.0.0 Beta 2.1 · Android
 
-Aplicación Android + Wear OS para entrenamiento, alimentación, bienestar e inteligencia integrada. Desarrollo activo en `beta-1.0`.
+Aplicación para entrenamientos, nutrición, bienestar y seguimiento deportivo. La rama activa de desarrollo es **`beta-2.1`**, basada en `beta-1.0` (Beta 1.1).
 
-## Compilar en GitHub
-- Rama activa: [beta-1.0](https://github.com/Lexdgmz/MOTUS/tree/beta-1.0)
-- Pipeline: `.github/workflows/android.yml`
-- Ejecutar: Actions → MOTUS 6.0.0 Beta 1.1 → Run workflow (rama `beta-1.0`).
-- APK Android: artifact `MOTUS-6.0.0-Beta1.1-Android-APK`.
-- APK Wear OS: artifact `MOTUS-6.0.0-Beta1.1-WearOS-APK`.
-- El archivo `MOTUS-Fondos-12-Deportes.zip` **es necesario**: GitHub Actions extrae sus fondos WebP antes de compilar.
-- Java 17, Gradle 8.13, SDK 36. Las dos aplicaciones comparten certificado de depuración para el enlace Wear.
+> **Importante:** Beta 2.1 es una versión de pruebas en desarrollo. Solo se publicará una APK Android para teléfonos. Las variantes Wear OS y optimizaciones exclusivas de tabletas quedan fuera del plan; su código histórico no se elimina de manera destructiva.
 
-## Seguridad y datos
-Las APK disponibles son versiones privadas de **prueba**, firmadas con `signing/motus-debug-only.jks`. La clave de prueba no sirve para distribución pública. No copiar claves de proveedores de IA al código o GitHub.
+## Compilar Android desde GitHub
 
-Para actualizar sobre Alpha/Beta anteriores, instalar sin desinstalar y comprobar que se conservan datos. Las funciones con IA externas se activan solo por elección y autorización del usuario.
+1. Abre **Actions → MOTUS 6.0.0 Beta 2.1 - Android Estabilidad**.
+2. Selecciona **Run workflow**, en la rama `beta-2.1`.
+3. Cuando la compilación sea satisfactoria, descarga **MOTUS-6.0.0-Beta2.1-Android-APK** desde Artifacts.
 
-## Archivos conservados
-El código Kotlin, los recursos gráficos y multimedia usados por la app, la firma de prueba, el paquete de 12 fotografías, la compilación, `LICENSE`, el documento base de producto y dos planes de pruebas Beta. Se excluyen paquetes ZIP de versiones antiguas, duplicados en la raíz y documentación Alpha histórica.
+La compilación usa Java 17, Gradle 8.13, SDK 36, y los doce fondos WebP reales de `MOTUS-Fondos-12-Deportes.zip`. No eliminar el ZIP: es un insumo necesario de la APK.
 
-- [Pruebas Beta 1](docs/MOTUS-6.0.0-BETA1-TEST-PLAN.md)
-- [Correcciones Beta 1.1](docs/MOTUS-6.0.0-BETA1.1-ACCESSIBILITY-PERMISSIONS.md)
-- [Requisitos de producto](docs/PRD-MOTUS-1.0.md)
-- [Backlog y prioridades a partir del 1 de noviembre de 2026](docs/BACKLOG-MOTUS-1.0.md)
+## Continuidad de datos
 
-**Nota:** borrar archivos de la rama no purga instantáneamente los objetos de Git en commits históricos. Las ejecuciones y artifacts de GitHub Actions se gestionan por separado.
+El paquete de prueba conserva `applicationIdSuffix = ".alpha"` y la identidad de firma de depuración de Beta 1.1. Beta 2.1 emplea `versionCode = 195` y `versionName = "6.0.0-beta.2.1"`.
+
+**Instala una versión nueva encima de la anterior, nunca desinstales para actualizar sin respaldo.** Los cambios deben probarse en un teléfono real antes de certificar que se conservaron todos los perfiles, rutinas, dietas e historial.
+
+La primera fase Beta 2.1 incorpora:
+- Registro idempotente de sesiones y estadísticas, con clave por inicio de entrenamiento.
+- Guardado duradero al comenzar y finalizar para evitar sesiones duplicadas.
+- Retiro de la cápsula flotante y del permiso «Mostrar sobre otras apps».
+- Notificación persistente del entrenamiento con acción para regresar a la sesión.
+- CI limitado a `:app:assembleDebug`.
+
+## Seguimiento del proyecto
+
+- [Roadmap Beta 2.1 → Beta 4.2 → RC1](docs/ROADMAP-MOTUS-6.0.0-RC.md)
+- [Plan de pruebas Beta 2.1 Android](docs/MOTUS-BETA2.1-ANDROID-TEST-PLAN.md)
+- [PR de desarrollo Beta 2.1](../../pull/2)
+- [Requisitos funcionales originales](docs/PRD-MOTUS-1.0.md)
+- [Integraciones nutricionales prioritarias](docs/BACKLOG-MOTUS-1.0.md)
+
+## Licencia y seguridad
+
+MOTUS contiene código original bajo licencia MIT. Las bibliotecas y recursos de terceros mantienen sus condiciones propias.
+
+Las APKs de esta rama se firman con `signing/motus-debug-only.jks`, únicamente para pruebas. Esta clave no sirve para distribuir una versión pública. Nunca introducir secretos de proveedores en el código fuente.
