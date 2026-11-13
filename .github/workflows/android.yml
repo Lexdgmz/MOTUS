@@ -1,11 +1,10 @@
-name: MOTUS 6.0.0 Beta 1.1 - Contrast Heart and Permissions
+name: MOTUS 6.0.0 Beta 2.1 - Android Estabilidad
 
 on:
   push:
-    branches: [beta-1.0]
+    branches: [beta-2.1]
     paths:
       - 'app/**'
-      - 'wear/**'
       - 'signing/**'
       - 'MOTUS-Fondos-12-Deportes.zip'
       - '.github/workflows/android.yml'
@@ -19,7 +18,7 @@ permissions:
 
 # One beta build at a time: do not swamp Maven Central on every source commit.
 concurrency:
-  group: motus-beta-1-1
+  group: motus-beta-2-1
   cancel-in-progress: true
 
 jobs:
@@ -75,7 +74,7 @@ jobs:
           # Maven Central can respond 429 during bursts of builds.
           # Reuse Gradle's downloaded dependencies and retry short outages.
           for attempt in 1 2 3; do
-            if gradle --no-daemon :app:assembleDebug :wear:assembleDebug; then
+            if gradle --no-daemon :app:assembleDebug; then
               exit 0
             fi
             echo "Gradle no completó el intento $attempt de 3."
@@ -87,15 +86,7 @@ jobs:
       - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: MOTUS-6.0.0-Beta1.1-Android-APK
+          name: MOTUS-6.0.0-Beta2.1-Android-APK
           path: app/build/outputs/apk/debug/app-debug.apk
-          if-no-files-found: error
-          retention-days: 30
-
-      - name: Publicar APK del Galaxy Watch
-        uses: actions/upload-artifact@v4
-        with:
-          name: MOTUS-6.0.0-Beta1.1-WearOS-APK
-          path: wear/build/outputs/apk/debug/wear-debug.apk
           if-no-files-found: error
           retention-days: 30
