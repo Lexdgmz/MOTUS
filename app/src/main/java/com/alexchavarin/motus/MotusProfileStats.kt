@@ -23,11 +23,15 @@ object MotusProfileStats {
     private const val FILE = "motus_profile_metrics_v1"
     private fun prefs(c: Context) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+    @Synchronized
     fun recordSession(c: Context, mode: String, durationMinutes: Int,
-        weightKg: Float, exercises: List<String>) {
+        weightKg: Float, exercises: List<String>, startedEpochMs: Long = 0L): Boolean {
         val p = prefs(c)
         val previous = runCatching { JSONArray(p.getString("workout_details", "[]")) }
             .getOrDefault(JSONArray())
+        if (startedEpochMs > 0L && (0 until previous.length()).any { index ->
+                previous.optJSONObject(index)?.optLong("startedAt", 0L) == startedEpochMs
+            }) return true
         // MET-based, deliberately approximate and never presented as measured energy.
         val energy = MotusCalories.estimate(
             MotusSport.fromId(mode), weightKg, durationMinutes.toDouble()
@@ -36,12 +40,13 @@ object MotusProfileStats {
         exercises.distinct().forEach { exerciseArray.put(it) }
         previous.put(JSONObject().apply {
             put("date", System.currentTimeMillis())
+            if (startedEpochMs > 0L) put("startedAt", startedEpochMs)
             put("sport", mode)
             put("minutes", durationMinutes)
             put("estimateKcal", energy)
             put("exercises", exerciseArray)
         })
-        p.edit().putString("workout_details", previous.toString()).apply()
+        return p.edit().putString("workout_details", previous.toString()).commit()
     }
 
     fun read(c: Context): MotusProfileMetrics {

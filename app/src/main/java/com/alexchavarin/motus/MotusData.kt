@@ -209,13 +209,15 @@ object MotusStore {
                 })
         }
     }
-    fun saveActiveSession(c: Context, s: ActiveWorkoutState) {
-        prefs(c).edit().putString("active_workout", JSONObject().apply {
+    fun saveActiveSession(c: Context, s: ActiveWorkoutState, durable: Boolean = false): Boolean {
+        return prefs(c).edit().putString("active_workout", JSONObject().apply {
             put("exercise", s.exerciseIndex); put("set", s.setIndex)
             put("segment", s.segment); put("seconds", s.remainingSec)
             put("total", s.totalSec); put("deadline", s.deadlineEpochMs)
             put("running", s.running); put("started", s.startedEpochMs)
-        }.toString()).apply()
+        }.toString()).let { editor ->
+            if (durable) editor.commit() else { editor.apply(); true }
+        }
     }
     fun getActiveSession(c: Context): ActiveWorkoutState? {
         val saved = prefs(c).getString("active_workout", null) ?: return null
@@ -229,7 +231,7 @@ object MotusStore {
         }.getOrNull()
     }
     fun clearActiveSession(c: Context) {
-        prefs(c).edit().remove("active_workout").apply()
+        prefs(c).edit().remove("active_workout").commit()
     }
     fun sessions(c: Context) = prefs(c).getInt("session_count", 0)
     fun minutes(c: Context) = prefs(c).getInt("total_minutes", 0)
@@ -243,14 +245,23 @@ object MotusStore {
             !whenDone.isBefore(since)
         }
     }
-    fun logSession(c: Context, duration: Int) {
+    /** One successful completion per session, including retries after a crash. */
+    @Synchronized
+    fun logSession(c: Context, duration: Int, startedEpochMs: Long = 0L): Boolean {
         val p = prefs(c)
-        val history = runCatching { JSONArray(p.getString("session_history", "[]")) }.getOrDefault(JSONArray())
+        if (startedEpochMs > 0L &&
+            p.getLong("last_logged_workout_start", 0L) == startedEpochMs) return true
+        val history = runCatching {
+            JSONArray(p.getString("session_history", "[]"))
+        }.getOrDefault(JSONArray())
         history.put(System.currentTimeMillis())
-        p.edit().putInt("session_count", sessions(c) + 1)
-            .putInt("total_minutes", minutes(c) + duration)
+        val editor = p.edit()
+            .putInt("session_count", p.getInt("session_count", 0) + 1)
+            .putInt("total_minutes", p.getInt("total_minutes", 0) + duration.coerceAtLeast(1))
             .putString("last_session", LocalDate.now().toString())
-            .putString("session_history", history.toString()).apply()
+            .putString("session_history", history.toString())
+        if (startedEpochMs > 0L) editor.putLong("last_logged_workout_start", startedEpochMs)
+        return editor.commit()
     }
 }
 

@@ -37,7 +37,6 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
     var tick by remember { mutableIntStateOf(0) }
     var healthGranted by remember { mutableStateOf(false) }
     var mediaGranted by remember { mutableStateOf(MotusMedia.granted(context)) }
-    var overlayGranted by remember { mutableStateOf(MotusFloatingWorkoutService.allowed(context)) }
     var locationGranted by remember { mutableStateOf(MotusGpsService.hasPermission(context)) }
     var sensorGranted by remember { mutableStateOf(
         Build.VERSION.SDK_INT < 29 || ContextCompat.checkSelfPermission(context,
@@ -58,7 +57,6 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
         while (true) {
             healthGranted = MotusHealth.available(context) && MotusHealth.granted(context)
             mediaGranted = MotusMedia.granted(context)
-            overlayGranted = MotusFloatingWorkoutService.allowed(context)
             locationGranted = MotusGpsService.hasPermission(context)
             sensorGranted = Build.VERSION.SDK_INT < 29 ||
                 ContextCompat.checkSelfPermission(context, Manifest.permission.ACTIVITY_RECOGNITION) ==
@@ -101,25 +99,16 @@ fun MotusPermissionsScreen(onContinue: () -> Unit) {
             mediaGranted, MotusVisual.Sleep) {
             MotusMedia.askAccess(context)
         }
-        PermissionRow(
-            "Cápsula flotante",
-            "Permite mostrar el temporizador de tu entrenamiento sobre otras apps. Android necesita una autorización especial.",
-            overlayGranted, MotusStyle.current.action
-        ) {
-            runCatching {
-                context.startActivity(MotusFloatingWorkoutService.permissionIntent(context))
-            }
-        }
         val grantedCount = listOf(sensorGranted, locationGranted, noticeGranted,
-            healthGranted, mediaGranted, overlayGranted).count { it }
+            healthGranted, mediaGranted).count { it }
         Text(
-            "Permisos habilitados: $grantedCount de 6",
+            "Permisos habilitados: $grantedCount de 5",
             color = MotusStyle.current.text,
             fontSize = 14.sp, fontWeight = FontWeight.SemiBold
         )
         Text(
             "Puedes activar aquí todos los accesos disponibles. Android pedirá " +
-                "confirmación por separado para Salud, Música y Cápsula flotante. " +
+                "confirmación por separado para Salud y Música. " +
                 "Ningún permiso se concede automáticamente.",
             color = MotusStyle.current.text.copy(alpha = .77f),
             fontSize = 12.sp
